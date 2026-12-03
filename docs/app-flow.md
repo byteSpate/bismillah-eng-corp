@@ -1,0 +1,234 @@
+# App Flow: User Journeys, Access Control and Edge Cases
+
+> **Status:** v1 draft, 2026-12-03.
+> This file covers *who goes where and what happens*. The endpoint contracts are in [trd.md Part 2](trd.md#part-2-api-specification); screen styling is in [design-system.md](design-system.md).
+
+---
+
+## 1. Authentication
+
+### 1.1 Login
+1. The user opens `https://<domain>/`. If there's no valid session, they're redirected to `/login?next=<path>`.
+2. They enter a **phone number or email** and a **password**, then submit. The button shows a spinner and is disabled while the request is in flight.
+3. `POST /api/auth/login` sets httpOnly cookies and returns `{ user, mustChangePassword }`.
+4. If `mustChangePassword` is set, they go to `/change-password` (the only reachable page) and then to their landing page.
+5. Otherwise they go to `next` if it's allowed for their role, or else the **role landing page**:
+
+| Role | Landing |
+|---|---|
+| Admin | `/dashboard` (full) |
+| Manager | `/dashboard` (inventory + team widgets: pending leave and check-ins) |
+| Showroom staff | `/pos` (new sale), plus today's attendance card |
+| Employee | `/me` (check-in/out card, leave balance, my requests) |
+
+### 1.2 Failed login and lockout
+| Situation | What the user sees | System |
+|---|---|---|
+| Wrong phone/email or password | "Phone/email or password is incorrect." (same message either way) | `failedLoginCount++`, AuditLog `LOGIN_FAIL` |
+| 5th consecutive failure | "Too many attempts. Try again after 3:45 PM, or ask Admin to reset your password." | `lockedUntil = now + 15 min` |
+| Login while locked | Same lock message with the time | No password check performed |
+| Deactivated user | "This account is disabled. Contact Admin." | — |
+| Correct password | — | Counter reset, `lastLoginAt` set |
+| Too many failures from one IP (20/15 min) | "Too many attempts from this network. Wait a few minutes." | 429 |
+| Network/server down | Toast "Can't reach the server. Check the connection and try again." The form keeps the typed phone number. | — |
+
+**Forgot password:** there is no self-service email reset in v1, because staff may not have email. The login page says "Forgot password? Ask Admin to reset it." Admin uses **Users → Reset password** to get a one-time temporary password, and the user must change it at the next login.
+
+### 1.3 Session lifecycle
+- The access token lasts 15 min. On a `401 TOKEN_EXPIRED`, the HTTP client calls `/auth/refresh` **once**, replays the original request, and queues concurrent requests behind that single refresh.
+- If the refresh fails (expired after 7 days of inactivity, or revoked), the app clears the query cache and redirects to `/login?next=…` with the toast "Your session ended. Please log in again." **Unsaved form data:** POS cart persists in sessionStorage; other forms warn before navigation ("You have unsaved changes").
+- When a password, role or active status changes, the user's sessions end within ≤ 60 s (the `ver` check).
+- Logout calls `/auth/logout`, clears the cache, and goes to `/login`.
+- With two tabs open: logging out in one makes the next request in the other get a 401, which leads to the login page.
+
+## 2. Role-based access control
+
+The source of truth is the `@bec/shared/permissions.ts` table below. Navigation, route guards and API guards are all generated from it.
+
+| Feature | Admin | Manager | Showroom staff | Employee |
+|---|---|---|---|---|
+| Users and settings | ✅ | — | — | — |
+| Products, categories, units | ✅ | ✅ | 👁 view (no cost columns) | — |
+| Opening balance | ✅ | — | — | — |
+| Purchases and suppliers | ✅ | ✅ | 👁 view | — |
+| Sales and payments in | ✅ | ✅ | ✅ make + view | — |
+| Payments out (suppliers) | ✅ | ✅ | — | — |
+| Return as exchange | ✅ | ✅ | ✅ make | — |
+| Cash refund | ✅ approve | request | request | — |
+| Damage and supplier return | ✅ | ✅ | report damage only | — |
+| Stock adjustment | ✅ | — | — | — |
+| Void / delete any record | ✅ | — | — | — |
+| Expenses | ✅ | ✅ | — | — |
+| Inventory reports and dashboard | all | all | daily only | — |
+| PO received/issued, challan, invoice, bill | ✅ | — | — | — |
+| Assets | ✅ | — | — | — |
+| Attendance | all + correct | team (approve) | own | own |
+| Leave | all + calendar | approve team | own | own |
+| Payroll | ✅ | — | — | — |
+| Audit log | ✅ | — | — | — |
+
+Rules:
+- **Hidden means absent.** A role never sees a menu item, button or column it can't use. Payroll and Assets routes are in a lazily loaded chunk that is never requested for non-Admins.
+- **A manager can't approve their own** leave or attendance. Those go to Admin.
+- "Team" means employees whose `managerId` is this manager's employee record.
+- Showroom staff and Employees are also employees: they get the `/me` area (attendance and leave) in addition to their work area.
+- Direct URL access to a forbidden route shows a **"You don't have access to this page"** screen with a link home. A forbidden API call returns 403 and a toast.
+
+## 3. Navigation map
+
+```
+Admin       Dashboard · POS · Sales · Customers · Purchases · Suppliers · Products · Stock (Opening, Adjust, Damage, Supplier returns)
+            · Expenses · Reports · Engineering (PO received, PO issued, Challans, Invoices, Bills) · Assets
+            · HR (Employees, Attendance, Leave, Holidays) · Payroll · Settings (Company, Users, Attendance rules, Leave types, VAT) · Audit log
+Manager     Dashboard · POS · Sales · Customers · Purchases · Suppliers · Products · Stock (Damage, Supplier returns, Low stock) · Expenses · Reports
+            · Team (Attendance, Leave approvals) · Me
+Showroom    POS · Today's sales · Customers · Products (view) · Damage report · Daily report · Me
+Employee    Me (Attendance, Leave)
+```
+A notification bell (with unread count, polled every 60 s) sits in the top bar for every role.
+
+## 4. Journeys: Part A, Inventory
+
+### 4.1 First-day setup (Admin)
+1. **Settings → Company**: name, address, BIN, logo (shown on every PDF).
+2. Settings → VAT default rate; Attendance rules; leave types (pre-seeded per BD Labour Act, editable).
+3. Categories and units (pre-seeded common units).
+4. **Products → Import Excel**: download the template → fill → upload → a dry-run shows row errors (duplicate code, unknown category, negative price) → fix → commit.
+5. Customers and suppliers (import or manual), including opening dues and payables.
+6. **Stock → Opening balance**: enter or import qty + cost per product → review totals → **Lock**. A confirm dialog says "After locking, changes need a reason and are logged."
+7. Employees → Users (role + phone) → each user gets a temporary password.
+
+*Edge cases:* a product appears twice in the opening import → row error. Locking with zero lines → blocked. Opening is not locked yet but someone tries a sale → allowed, with a warning banner on the dashboard: "Opening balance not locked".
+
+### 4.2 Purchase with pending products (Admin/Manager)
+1. Purchases → New → choose supplier → add items (search by code/name) with qty and unit cost → header discount, VAT, other charges.
+2. Toggle **"Received now"** (default on). If off, the purchase is *pending*.
+3. Optionally enter the amount paid now and the method. The status preview shows Paid/Part/Due.
+4. Save → purchase number → the PDF is available.
+5. Later: **Pending products** list → pick a purchase → enter the quantities received → stock goes up. Receive status moves PARTIAL → RECEIVED.
+
+*Edge cases:* receiving more than ordered → blocked. Paying more than the total → blocked (the extra can be recorded as a supplier advance through Payments). Voiding a purchase whose received stock was already sold → blocked with the message "Stock from this purchase has been sold; adjust instead."
+
+### 4.3 Sale at the counter (POS) (Showroom staff, Manager, Admin)
+1. `/pos`: choose **Walk-in** (default) or search for a customer (name/phone). Quick-add customer is available. The customer type sets the **price tier** (Retail → shop price, Distributor → wholesale), and a tier badge is shown.
+2. Search a product (code or name; barcode scanners type into the same box) → Enter adds it with qty 1 → edit qty. The available stock shows on each line, and a red line means not enough stock.
+3. Optional line price override (shows the "Overridden" chip). For Staff, an override below cost is blocked.
+4. Discount, VAT (default from settings, can be changed to 0), extra charges → the total updates live (shared calculator).
+5. **Payment panel:** split across methods (cash + bKash, …). Pay later is allowed only with a named customer. The change due is shown for cash.
+6. **Complete sale** (sends with an Idempotency-Key) → success screen with **Print invoice** / **New sale**. Money receipts are generated for the payments.
+
+*Edge cases:*
+| Case | Behaviour |
+|---|---|
+| Another counter sold the last unit seconds earlier | 409 → the line turns red with "Only 0.000 left". The cart is kept. |
+| Double-click or network retry on Complete | Same Idempotency-Key → same sale returned, no duplicate |
+| Walk-in with a due amount | Blocked: "Walk-in sales must be paid in full. Select or add a customer." |
+| Distributor over their credit limit (if set) | Warning; Manager/Admin can proceed, Staff cannot |
+| Decimal qty on a non-decimal unit (pcs) | Field validation |
+| Browser refresh mid-sale | Cart restored from sessionStorage |
+| Inactive product | Not shown in search |
+
+### 4.4 Taking a later payment
+Customers → customer → **Receive payment** → amount + method → auto-allocate oldest-due first (editable) → save → money receipt PDF. The ledger and dues update.
+
+### 4.5 Return as exchange
+1. Sales → find the sale (by number, customer or phone) → **Return / Exchange**.
+2. Pick the returned lines and quantities (≤ returnable). Mark each as **Good** (back to stock) or **Faulty** (to Damage, with a damage type).
+3. Add the replacement items, at the current tier price.
+4. The difference shows live:
+   - **New items cost more** → the customer pays (payment panel as in POS; due only for a named customer).
+   - **They cost less** → default **Customer credit**. Option **Request cash refund** (needs Admin; the slip shows "Refund pending approval").
+   - **Equal** → settled.
+5. Save → exchange slip PDF.
+
+*Edge cases:* returning more than was sold minus already returned → blocked. Returning against a voided sale → blocked. A walk-in sale with a credit outcome → the system asks for name and phone to create the customer (credit needs an owner), or offers a refund request. Return with no replacement → that's a pure return: settlement is credit or a refund request.
+
+### 4.6 Cash refund approval (Admin)
+Notification "Refund requested: ৳ 450, EXC-2026-000012" → Refunds → approve (choose method → creates the payment out and refund voucher PDF) or reject (note required → the customer keeps the amount as credit). The requester is notified.
+
+### 4.7 Damage and supplier return
+1. **Report damage** (Staff/Manager/Admin): product, qty (≤ saleable stock), type, reason → stock moves to the damaged bucket.
+2. **Supplier return** (Manager/Admin): pick a supplier → select held damage records → qty + **Replace** or **Credit** per line → save → slip PDF. A credit lowers the supplier payable at once.
+3. When the replacement arrives: open the return → **Receive replacement** qty → saleable stock goes up.
+4. Admin can **write off** (it becomes a loss in P&L) or **restore** (found OK) held damage.
+
+### 4.8 Stock count adjustment (Admin)
+Stock → Adjust → pick products (or filter by category) → the system qty is shown → enter the counted qty → **reason (required)** → save. Each difference becomes an ADJUSTMENT movement, and the movement history shows who adjusted it and why.
+
+### 4.9 Reports
+Reports → pick a report → date range (presets: Today, Yesterday, This month, Last month, Custom) → view on screen → **Export Excel / PDF**. Showroom staff see only **Daily report** (today, or a picked day).
+
+## 5. Journeys: Part B, Engineering (Admin)
+
+### 5.1 PO received → challan → invoice → payment
+1. **PO received → New**: kind **PO** (customer PO number + date required, attach the PO file) or **Direct job** (no PO number). Choose the customer (Corporate) → title/site → lines: **Goods** (pick a product, rate as on the PO) or **Service** (description, unit, qty, rate).
+2. Save → status **Received**.
+3. **Make challan** from the order: the remaining goods quantities are pre-filled → edit the delivered qty → delivery details → save → stock leaves the store → challan PDF to print and get signed. Status becomes **Partly delivered** or **Delivered**.
+4. **Make invoice**: pick one or more un-invoiced challans + service lines (fully or partly) → discount → VAT rate → save → invoice PDF. Status becomes **Invoiced** when everything is invoiced.
+5. **Record payment** (full or part) → money receipt. Status becomes **Paid** when every invoice is settled.
+
+*Edge cases:* challan qty more than remaining → blocked (`OVER_DELIVERY`), so amend the PO first. Not enough store stock → blocked with the available qty shown (the showroom may have sold it). Voiding a challan that is already invoiced → void the invoice first. Duplicate customer PO number for the same customer → blocked. Editing an order after delivery → only header notes can change.
+
+### 5.2 PO issued → bill → payment
+1. **PO issued → New**: supplier/subcontractor → optional link to a customer job → lines → VAT → terms → save as **Draft** → **Issue** (locks it, PDF to send).
+2. When the supplier's bill arrives: **Bills → New** (from the PO issued, which pre-fills the lines, or standalone) → supplier bill no. + attachment → save. The supplier payable increases.
+3. Pay via Payments (out) → payment voucher.
+
+### 5.3 Assets
+Assets → Add (tag, name, type, serial) → status **In store**. **Assign** → pick an employee + date → **In use**. **Return** → date → **In store** or **In repair**. Mark **Sold/Lost** from the menu. The detail page shows the full holder history. Excel import/export is available from the list.
+
+*Edge cases:* assigning an asset that is already held → blocked ("Return it first"). Deactivating an employee who still holds assets → warning listing those assets.
+
+## 6. Journeys: HR
+
+### 6.1 Self check-in/out (primary)
+1. `/me` shows today's card: *Not checked in* → **Check in** button (big, thumb-friendly on a phone).
+2. Tap → server time recorded → the card shows "Checked in 9:07 AM · Late 7 min · Pending approval".
+3. Evening → **Check out** → worked hours shown.
+4. The manager sees *Team → Attendance → Pending* → approves (one by one or in bulk) or rejects with a note. The employee is notified on rejection.
+
+*Edge cases:*
+| Case | Behaviour |
+|---|---|
+| `selfCheckInAllowed = false` | No button. The card says "Your attendance is recorded by the office machine/Admin." |
+| Double tap | Idempotent (unique per day). The second tap shows the existing time. |
+| Check-out without check-in | Not offered |
+| Forgot to check out | At 23:55 the day is flagged **Missing check-out**. Admin fixes it with a reason. |
+| No punch on a workday, no leave | Marked **Absent** by the nightly job |
+| Weekend/holiday | Shown as Weekend/Holiday. Check-in is still possible (recorded as present). |
+| Phone clock wrong | Irrelevant, because the server time is used |
+| Day already on approved leave | Check-in allowed; the leave stays and the attendance shows Present (Admin decides on a refund of leave) |
+
+### 6.2 Attendance via machine (later)
+The device pushes punches → the system matches the PIN to an employee → the day is built automatically, with no approval needed. Unknown PINs are listed for Admin to map.
+
+### 6.3 Admin daily list, corrections and reports
+HR → Attendance → date picker → everyone's status, with filters (Late, Absent, Missing check-out, Pending). **Edit** a row → change times/status → **reason required** → saved with the correction history. **Month report** → grid of employees × days → Excel/PDF.
+
+### 6.4 Leave
+1. `/me/leave` → **Apply** → type → dates (+ half-day sessions if allowed) → the **charged days** preview and remaining balance appear → reason → submit.
+2. The manager is notified → *Team → Leave* → approve, or reject (reason required).
+3. On approval: the balance is deducted and attendance days are marked **On leave**. The employee is notified.
+4. The employee can **cancel** while the request is pending. After approval, only Admin can cancel (the balance is restored).
+5. Admin: the leave **calendar** (month view, everyone) and the month report.
+
+*Edge cases:* overlapping request → blocked. Insufficient balance → blocked ("You have 2.5 days of Casual left"). Back-dated casual leave → blocked; back-dated sick leave is allowed. Maternity for an ineligible gender or service length → blocked. A manager with no manager of their own → their requests go to Admin.
+
+### 6.5 Payroll (Admin only)
+1. Payroll → salary structures (once per employee; edit when pay changes).
+2. Payroll → **Open month** (e.g. Dec 2026) → the system pulls attendance + leave → a draft list with each line: basic, allowances, deductions, present/absent/leave days, absence deduction, net.
+3. Review → per-line **adjustment** (± with note) → **Regenerate** if attendance was fixed afterwards.
+4. **Approve** → the lines are locked.
+5. **Mark paid** (date, method) → a salary expense is posted → print the **pay sheet** and **pay slips** (bulk PDF).
+6. Past months: read-only list.
+
+*Edge cases:* opening a month twice → blocked. Unapproved attendance for that month → warning list ("12 pending check-ins"). The Admin can still proceed (pending days count as present). An employee who joined or left mid-month → pro-rated by days employed. **No notification, email or employee-visible artefact is produced at any step.**
+
+## 7. Cross-cutting UI behaviour and edge cases
+- **Empty states:** every list has one, with the primary action ("No purchases yet. Record a purchase").
+- **Loading:** skeleton rows for lists and a button spinner for actions. Never a blank screen.
+- **Errors:** field errors appear inline under the field (from zod `details`). Business errors (409/422) show as a toast with the server message. 500 shows "Something went wrong (ref XYZ)" using the requestId.
+- **Confirmations:** void, lock, approve-payroll, mark-paid and write-off need a confirm dialog. Void, write-off and opening changes require a reason.
+- **Offline/slow network:** actions stay disabled while pending. Nothing is retried automatically except one token refresh.
+- **Printing:** every document has **Print** (opens the PDF in a new tab) and **Download**.
+- **Numbers:** money is right-aligned with tabular figures; negative values in parentheses with danger color.

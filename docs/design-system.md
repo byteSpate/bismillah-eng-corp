@@ -1,0 +1,100 @@
+# Design System
+
+> **Status:** v2, 2026-12-03 (simplified).
+> **Look:** same as our HRMS web client (shadcn/ui on Base UI, neutral greys, Inter, Remix Icon), but **dark mode only** and **kept small on purpose**: few tokens, few components, a few hard rules.
+> If a screen needs something not listed here, add it here first, then use it.
+
+---
+
+## 1. Five rules
+1. **Dark only.** No light theme, no toggle, no `dark:` classes. The tokens below *are* the theme.
+2. **Use the components.** Pages are built from `@bec/ui`, and page files hold only layout classes (`flex`, `grid`, `gap-*`, `p-*`).
+3. **Use token colors only.** Write `bg-card`, `text-muted-foreground`, `text-success`. Never `bg-zinc-800`, `text-green-500` or `#hex`.
+4. **No arbitrary values.** No `w-[317px]` or `text-[13px]`. If you need a new size, add a token here.
+5. **Color means state.** Green, amber, red and blue appear only in status badges, alerts and negative amounts.
+
+A small lint script (`pnpm lint:ds`) checks rules 1, 3 and 4 in `apps/web`.
+
+## 2. Colors
+
+All colors live in one file, `packages/ui/src/styles/tokens.css`. The values come from the HRMS dark theme.
+
+| Token | Value | Use |
+|---|---|---|
+| `background` | `oklch(0.145 0 0)` | Page |
+| `card` | `oklch(0.205 0 0)` | Cards, tables, sidebar |
+| `popover` | `oklch(0.235 0 0)` | Menus, dialogs |
+| `muted` | `oklch(0.269 0 0)` | Hover, table header, input fill |
+| `border` | `oklch(1 0 0 / 10%)` | All lines |
+| `input` | `oklch(1 0 0 / 15%)` | Input borders |
+| `foreground` | `oklch(0.985 0 0)` | Main text |
+| `muted-foreground` | `oklch(0.708 0 0)` | Labels, hints |
+| `primary` / `primary-foreground` | `oklch(0.922 0 0)` / `oklch(0.205 0 0)` | Main button |
+| `ring` | `oklch(0.556 0 0)` | Focus ring |
+| `success` | `#4cc38a` | Paid, approved, present |
+| `warning` | `#e5b567` | Partial, pending, late, low stock |
+| `danger` | `#ff8a80` | Due, rejected, absent, delete |
+| `info` | `#7aa7e0` | On leave, invoiced, in use, credit |
+
+Status tints for badges are the same color at 15% opacity (`bg-success/15`).
+
+## 3. Typography
+- **Font:** Inter, self-hosted via `@fontsource-variable/inter`, with Noto Sans Bengali as a fallback for Bangla names.
+- **Sizes (only these):**
+
+| Class | Size | Use |
+|---|---|---|
+| `text-xs` | 12 px | Badges, meta |
+| `text-sm` | 14 px | **Default**: body, tables, inputs, buttons |
+| `text-base` | 16 px | Card and dialog titles (semibold) |
+| `text-xl` | 20 px | Page title (semibold), one per page |
+| `text-3xl` | 30 px | Dashboard numbers (semibold) |
+
+- **Weights:** normal (400) and semibold (600) only.
+- **Numbers:** always `tabular-nums` and right-aligned in tables.
+
+## 4. Spacing, radius, shadow
+- **Spacing:** page `p-6` (mobile `p-4`), card `p-4`, gaps `gap-2` / `gap-4` / `gap-6`.
+- **Radius:** inputs and buttons `rounded-md`, cards and dialogs `rounded-lg`.
+- **Shadow:** none on cards (border only). Menus and dialogs only use `shadow-lg`.
+
+## 5. Components (`@bec/ui`)
+
+**From shadcn** (copied from HRMS, same names): `Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `Label`, `DatePicker`, `Dialog`, `AlertDialog`, `DropdownMenu`, `Popover`, `Tabs`, `Tooltip`, `Badge`, `Table`, `Skeleton`, `Sidebar`, `Toaster` (sonner).
+
+**Button variants:** `default` (primary, one per area), `outline`, `ghost`, `destructive`. **Sizes:** `sm`, `default`, `lg` (POS and check-in).
+
+**Our own, only these eight:**
+| Component | What it does |
+|---|---|
+| `AppShell` | Sidebar + top bar (title, notification bell, user menu) + content |
+| `PageHeader` | Page title + action buttons on the right |
+| `DataTable` | Table with search, pagination, and empty/loading states built in |
+| `LineItems` | Editable item rows for sale, purchase, PO, challan, invoice |
+| `Money` | Formats `৳ 1,23,456.00`; negative values in `danger` with parentheses |
+| `StatusBadge` | Shows any status with its color (table below) |
+| `ConfirmDialog` | Confirm a risky action, with an optional "reason" box |
+| `EmptyState` | Message + one action button |
+
+**Status colors** (one map in `@bec/ui/status.ts`):
+| Color | Statuses |
+|---|---|
+| success | Paid, Approved, Present, Received, Delivered, In store |
+| warning | Partial, Pending, Late, Partly delivered, Requested, In repair |
+| danger | Due, Rejected, Absent, Lost, Out of stock |
+| info | On leave, Invoiced, Issued, In use |
+| neutral (muted) | Draft, Holiday, Weekend, Sold, Voided |
+
+## 6. Page patterns
+Every page is one of three types, so all screens look alike:
+- **List page:** `PageHeader` → filters → `DataTable`.
+- **Detail page:** `PageHeader` (document number + `StatusBadge` + Print/Download) → facts grid → line items → totals.
+- **Form:** fields in a single column (two on wide screens) → Cancel / Save at the bottom. Use a `Dialog` for short forms (≤ 6 fields).
+
+## 7. Small conventions
+- **Icons:** Remix Icon only (`@remixicon/react`), 16 px in tables, 18 px in buttons.
+- **Text:** sentence case everywhere; buttons start with a verb ("Record purchase", "Approve").
+- **Dates:** `03 Dec 2026`, times `9:07 AM`. Document numbers in mono (`SAL-2026-000318`).
+- **States:** every list has an empty state, loading uses skeleton rows, and errors show as a toast (with field errors under the field).
+- **Responsive:** design for a 1366 px counter PC first. `/me` (check-in, leave) and approvals must work at 375 px.
+- **Accessibility:** every input has a label, focus rings stay visible, and badges always carry text (color is never the only signal).

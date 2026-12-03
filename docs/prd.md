@@ -1,0 +1,206 @@
+# Bismillah Engineering Corporation: Product Requirements (PRD)
+
+> **Status:** v2, 2026-12-03 (stack updated: Express + MongoDB). Source of truth for *what* we build.
+> Sources: the client plan (*Bismillah System Plan v2*, 2026-11-25) plus the verbal clarifications recorded in §9.
+> Where this file and the client PDF disagree, **this file wins**.
+>
+> Sibling docs: [architecture.md](architecture.md) · [schema.md](schema.md) · [trd.md](trd.md) · [app-flow.md](app-flow.md) · [design-system.md](design-system.md) · [ai-rules.md](ai-rules.md) · [plan.md](plan.md)
+
+---
+
+## 1. What this is
+
+One web application with **one login**, built by Bytespate Limited for **Bismillah Engineering Corporation**. The client sells hardware through a showroom and also runs a service-based engineering firm (building services, electrical work).
+
+The app has two parts that share **one store and one stock count**:
+
+| Part | Used for | Covers |
+|---|---|---|
+| **A. Inventory** | Showroom and store (~4,000 products) | Products, opening stock, purchases, sales (retail and distributor), payments and dues, return-as-exchange, damage, supplier returns, expenses, reports |
+| **B. Engineering Firm** | Office, service jobs and staff | PO received and PO issued, challan, invoice, supplier bill, assets, attendance, leave, payroll |
+
+So a showroom sale and an engineering challan take stock from the same count.
+
+## 2. Core objectives
+
+1. **One stock truth.** Every unit in or out of the store is a recorded movement. Nobody types a stock count by hand, except an Admin adjustment after a physical count, which needs a reason.
+2. **Money owed is always known.** At any moment the app answers "what does this customer owe us" and "what do we owe this supplier", with a full ledger behind the figure.
+3. **Paperwork in one place.** Sale invoices, money receipts, exchange slips, POs, challans, engineering invoices, supplier bills, pay sheets and pay slips are all generated from the app as PDFs with the company name and logo.
+4. **Simple HR.** Attendance (self check-in first, machine later), leave with manager approval, and payroll that only Admin can see.
+5. **Cheap to run.** The app runs on one Bangladeshi cPanel shared-hosting account (Dhaka Web Host, 5 GB NVMe, BDIX), with no paid cloud services.
+
+## 3. Target audience and roles
+
+The client is a small Bangladeshi business: one office, one showroom, one store, and roughly 10–40 staff. Users are not technical. Most showroom work happens on a desktop at the counter; staff check in on their phones.
+
+| Role | Who | In one line |
+|---|---|---|
+| **Admin** | Office person who runs the system | Sees and does everything. Only role for users and settings, opening balance, deleting/voiding, the engineering paperwork, assets and payroll. |
+| **Manager** | Runs the showroom; leads a team | Runs inventory day to day. Approves leave and self check-ins for their team. |
+| **Showroom staff** | Counter staff | Makes sales, takes payments, makes exchanges, reports damage. Own attendance and leave. |
+| **Employee** | Engineering firm staff | Own attendance and own leave only. |
+
+The full permission matrix is in [app-flow.md §2](app-flow.md#2-role-based-access-control).
+
+## 4. Scope: Part A, Inventory
+
+### A1. Products and catalog
+- A product has a **name**, a **code** (unique), a **category**, a **unit** (pcs, m, kg, box, …), a **buy price**, a **shop (retail) price**, a **wholesale (distributor) price**, a **minimum stock** level and an **active** flag.
+- Quantities can be fractional, e.g. cable sold by the metre. Each unit has an "allows decimals" flag.
+- Searching and filtering ~4,000 products by name, code or category must feel instant (see [trd.md](trd.md) for the targets).
+- Products can be imported from and exported to Excel. Import validates every row and reports row-level errors before it commits anything.
+- Categories and units are managed lists.
+
+### A2. Opening balance (running business)
+- On day one, Admin enters the stock already on the shelf: **quantity and unit cost** per product. This is neither a purchase nor an expense.
+- Admin also enters **opening dues**: what each customer owes us and what we owe each supplier.
+- The opening balance can be edited while it is a draft. After **Lock**, only Admin can change it, and every change saves a reason.
+
+### A3. Suppliers and purchases
+- A supplier has a name, phone, address and opening payable, and a ledger behind them.
+- A purchase has many items, each with **quantity, unit cost and discount**. The purchase also carries a **VAT** amount, **other charges** (transport, labour) and the **amount paid now**.
+- **Received now vs pending.** Items can be received at once (stock goes up on save) or left **pending** and received later in parts. Each receipt adds stock.
+- Payment status is derived from the amounts: **Paid / Part-paid / Due**. Later payments are recorded against the purchase.
+- The supplier ledger shows purchases, payments, returns and credits, plus the running balance owed.
+
+### A4. Sales and customers (retail and distributor)
+- The business is **both retailer and distributor**. Each customer has a type:
+  - **Retail.** Uses the shop price. Walk-in customers are sold to as "Walk-in" without a customer record.
+  - **Distributor.** Uses the wholesale price.
+- A sale has many items. The system fills in the right price from the customer type. Staff may override a line price; the override is recorded on the line.
+- The system **blocks a sale if stock is not enough** for any line.
+- A sale can carry a **discount**, **VAT** and **extra charges**.
+- Payment can be **full, part, or later (due)**, by **cash, bank or mobile banking** (bKash, Nagad, Rocket and others). A walk-in sale must be paid in full; dues need a named customer with a phone number.
+- Later payments are recorded against the sale or the customer. **Every payment produces a money receipt** (PDF).
+- The sale invoice can be printed or downloaded as a PDF with the company name and logo.
+- Each customer has a **ledger** of sales, payments, exchanges, credits, refunds and the balance owed.
+
+### A5. Return as exchange (and refund)
+- A return is always made **against an earlier sale**, and you can't return more than was sold minus what was already returned.
+- Good items go back into stock. Faulty items go to **Damage**.
+- **Normal path: exchange.** The customer takes other products. The system works out the difference:
+  - If the new items cost more, the customer pays the difference (full, part or due).
+  - If they cost less, the difference becomes **customer credit**, usable on later sales.
+- **Cash refund** is possible but **needs Admin approval**. Staff create a refund request, and Admin approves or rejects it. Cash leaves only after approval.
+- An exchange slip can be printed.
+
+### A6. Damage and supplier returns
+- Damage is recorded per product with a **type** (broken, defective, expired, lost, other), a **quantity** and a **reason**. It leaves saleable stock.
+- Damaged goods can be **returned to the supplier**. The supplier either **replaces** them (stock comes back in) or gives **credit** (which lowers what we owe that supplier).
+- A damage report and a supplier return slip can be printed.
+
+### A7. Stock control
+- Live stock is shown for every product, with a **low-stock warning** below the minimum.
+- Each product has a **stock history** listing every movement: opening, purchase receipt, sale, exchange in/out, damage, supplier return, replacement, challan (engineering) and adjustment.
+- After a physical count, Admin adjusts stock and **must give a reason**.
+
+### A8. Expenses, dashboard and reports
+- Shop expenses (rent, utilities, transport, others) are recorded by category. Paid salaries are posted as a salary expense automatically.
+- The dashboard shows today's sales, today's purchases, customer dues, supplier dues, low-stock items and top products. The Showroom staff dashboard shows the daily figures only.
+- Reports by date range, exportable to **Excel and PDF**: daily, sales, sales by category, purchases, stock, exchange, damage, customer dues, supplier dues, expenses and **profit and loss**.
+
+## 5. Scope: Part B, Engineering Firm
+
+The firm sells **services** (building services, electrical work and similar) and sometimes delivers goods from the shared store.
+
+### B1. PO received → challan → invoice → payment
+- **PO received.** A customer (usually a company) sends a PO. Admin **records** it: PO number, date, customer, line items, quantity, rate, amount and delivery date. Admin also attaches the customer's PO file.
+- **Direct job.** A job can start without a PO, e.g. a direct job or a spoken order. The same challan and invoice steps follow.
+- PO lines can be **goods** (a product from the store) or **service** (free text, such as "Electrical wiring, 3rd floor"), so services don't need fake products.
+- **Challan.** One PO can have **many challans** (partial delivery). Goods on a challan **leave the same store stock** as the showroom. The system shows ordered, delivered and remaining quantities per line.
+- **Invoice.** An invoice is made from **one or more challans** and/or service lines. **VAT** is added. There is no income tax or AIT handling.
+- **Payment.** Full or part, with method and date. The amount owed updates.
+- **PO states:** Received → Partly delivered → Delivered → Invoiced → Paid. These are derived from the data, not typed by hand.
+- The PO summary, challan and invoice print or download as PDFs with name and logo.
+
+### B2. PO issued → supplier bill → payment
+- The firm **also sends POs** to its own suppliers and subcontractors for materials or services needed on a job (the PO issued, or outgoing PO).
+- A **supplier bill** records what we must pay. It can be linked to a PO issued, or stand alone.
+- Bills are paid in full or in part. They appear in the same supplier ledger as inventory purchases.
+- The PO issued and the bill print as PDFs.
+
+### B3. Assets (simple register, Admin only)
+- One list that answers two questions: **what do we own, and who has it now?**
+- Stored per asset: **name, type** (machine, tool, vehicle, computer, other), **tag number, serial number, status** (in use, in store, in repair, sold, lost), **current holder and since when**, notes.
+- **Not stored, by client request:** purchase date, purchase price, shop or supplier. This overrides the PDF.
+- The flow: Admin adds the item, assigns a holder with a date, and taps **Return** when it comes back. The system keeps the **full history of holders**.
+- Search, filter, Excel import and export.
+- Employees cannot request assets and don't see this part. There are no approval steps.
+
+### B4. Attendance (two sources, self check-in first)
+- **Primary, built now: self check-in/out.** Staff check in and out in the app (desktop or phone). Each punch is **permission-based**: an employee can self check-in only if Admin has enabled it for them, and the day lands as *Pending* until their Manager (or Admin) approves it.
+- **Secondary, designed now and built later: attendance machine.** The data model and an ingestion endpoint are designed now so a fingerprint or face device (e.g. ZKTeco push protocol) can be plugged in later. Machine punches don't need approval.
+- Each day is marked **Present, Late, Absent or On leave** (plus Holiday or Weekend). Late is computed from the office hours, grace minutes and weekend days set in Settings.
+- Staff cannot change their own times. A **missing check-out** is flagged so Admin can fix it, and every Admin correction saves a reason.
+- The daily list shows **everyone to Admin** and **the team to a Manager**. There is a month report in Excel and PDF.
+
+### B5. Leave (same behaviour as our HRMS)
+- Admin sets leave types and days per year in Settings, following the **Bangladesh Labour Act** (casual, sick, earned/annual, maternity, and so on). The HRMS leave rules are reused: half days, back-dating for sick leave, statutory flags, carry-forward.
+- An employee picks a type and dates and sends the request. Their **Manager** gets an in-app notification and approves or rejects it (with a reason when rejecting).
+- On approval, the balance updates and attendance for those days shows **Leave**. The employee is notified.
+- Admin sees all leave in a **calendar** and has a month report.
+
+### B6. Payroll (Admin only, invisible to everyone else)
+- Only Admin can see or touch salary. **Showroom staff and employees have no salary page, no pay slip download, no history and no salary notification.** Pay slips reach employees only on paper or offline, from Admin.
+- Admin sets each person's salary: basic, allowances and deductions.
+- **Monthly run:** open the month (attendance and leave are pulled in) → generate the salary list → check → approve → mark **Paid** → print the **pay sheet** and **pay slips**.
+- Admin can view past months. Paid salaries post as a **salary expense**.
+
+## 6. Out of scope (v1)
+- Income tax, AIT or withholding. **VAT only.**
+- Full double-entry accounting, chart of accounts and bank reconciliation.
+- Multiple branches or warehouses (one store, one showroom).
+- Customer or supplier portals, e-commerce, SMS gateways.
+- Employee self-service for payroll or assets (excluded deliberately, see B3 and B6).
+- A native mobile app. The web app is responsive, so staff use the phone browser.
+- A light theme. **The app is dark mode only** (see [design-system.md](design-system.md)).
+- Asset purchase data and depreciation.
+
+## 7. Tech stack (summary)
+
+The binding stack, its reasoning and the directory layout are in [trd.md §1–3](trd.md#1-tech-stack-binding). In short: **TypeScript · Turborepo + pnpm · Express 5 · MongoDB + Mongoose · React 19 + Vite SPA · TanStack Query · Tailwind 4 + shadcn/ui · pdfkit · exceljs**. It is hosted on **Dhaka Web Host** cPanel (5 GB NVMe, BDIX, `.com`): the SPA in `public_html`, the API as a cPanel Node.js app at `/api`, and the database on MongoDB Atlas.
+
+**Do not suggest or introduce other languages, frameworks or databases** (Python, PHP, Next.js, NestJS, SQL/Prisma and so on) unless a new dated decision is recorded in [plan.md](plan.md).
+
+## 8. Success criteria (acceptance at the product level)
+- Stock on screen equals the sum of the product's movements, for every product, always. A nightly integrity check reports 0 drift.
+- No sale or challan can push stock below zero, even with two counters selling the same item at the same second.
+- Every customer and supplier balance can be reproduced from their ledger lines.
+- A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly.
+- All listed documents print as A4 PDFs with logo. Sale receipts also print on an 80 mm thermal printer (to confirm, see §10).
+- The app runs inside the shared-hosting limits (see [trd.md](trd.md) NFRs).
+
+## 9. Clarifications that override the client PDF
+
+| # | Topic | PDF says | Decided (verbal, 2026-12-03) |
+|---|---|---|---|
+| 1 | Attendance | Fingerprint machine only | **Both.** Self check-in/out (permission-based, approval) is **primary and built first**. Machine integration is designed now and built later. |
+| 2 | Assets | Stores bought date, price, shop or supplier | **Not stored.** Name, type, tag, serial, status, holder and history only. |
+| 3 | PO | "You only record it; you don't create it" | **Both directions.** We record POs **received** from customers *and* create POs **issued** to suppliers or subcontractors. |
+| 4 | Sales vs engineering billing | One block | **Two separate flows** that share only stock and the customer/supplier masters: showroom sales (Part A) and engineering PO → challan → invoice (Part B). |
+| 5 | Payroll visibility | Admin only | Confirmed. No employee access at all, **no email or notification** of pay slips. |
+| 6 | Theme | n/a | Dark mode only. |
+| 7 | Inventory base | n/a | Behaviour follows our existing inventory app (`NOMAN1802/production`, `KS-KB-INV` variant), extended for retail + distributor. It is re-implemented on this stack, not copied. |
+| 8 | HR base | n/a | Attendance, leave and payroll behaviour follows our HRMS (`HR-MNG-V1`), trimmed as above. HRMS sales and accounting are **not** reused. |
+
+## 10. Open questions (to confirm with the client)
+1. **Self check-in approval.** Should every self check-in need Manager approval, or only late or edited ones? (Current assumption: every one.)
+2. **Check-in restriction.** Should check-in be limited to office Wi-Fi/IP or a GPS radius, or is it open? (Current assumption: open, with the IP address recorded.)
+3. **Payroll deductions.** Is absent or unpaid-leave pay deducted automatically (per-day = gross ÷ days in month), or does Admin enter deductions by hand?
+4. **PO issued → stock.** When materials bought on a PO issued arrive, should they enter the store stock (become an inventory purchase), or are they consumed on site directly?
+5. **Thermal receipts.** Do they need 80 mm receipt printing at the counter, or A4/A5 only?
+6. **Language.** Is an English UI enough, or are Bangla labels or PDFs needed? (Bangla fonts can be embedded in PDFs if needed.)
+7. **Mobile-banking fees.** Should bKash/Nagad charges be tracked, or ignored?
+8. **Manager ↔ team.** Is there one Manager for all staff, or one per team? (The model supports one manager per employee.)
+
+## 11. Glossary
+- **Challan.** Delivery note proving goods were delivered.
+- **PO received.** A customer's purchase order to us; we record it.
+- **PO issued.** Our purchase order to a supplier or subcontractor.
+- **Bill.** A supplier's bill that we must pay.
+- **Invoice (engineering).** Our demand for payment from an engineering customer, built from challans and/or service lines.
+- **Sale invoice.** The showroom sale document.
+- **Money receipt.** The document produced for every payment received.
+- **Exchange.** A return against an earlier sale, settled by giving other goods, credit, or (approved) cash.
+- **Customer credit.** Money we owe a customer after an exchange; it can be used against later sales.
+- **Stock movement.** One immutable line that changes a product's stock.

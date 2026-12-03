@@ -1,0 +1,94 @@
+# Plan Log
+
+> Every planning decision and next step goes here, **newest first**, with a date (YYYY-MM-DD, Asia/Dhaka).
+> Format per entry: **Decided** (what we settled), **Next** (what's planned next), **Open** (waiting on someone).
+> Don't rewrite old entries. If a decision changes, add a new entry that says what it replaces.
+
+---
+
+## 2026-12-03 (rev 2): Stack change and the 2-week development plan
+
+**Decided** (replaces decision 2 of the entry below)
+1. **Stack:** Express 5 (not NestJS) · **MongoDB + Mongoose** (not MySQL/Prisma) · React 19 + Vite SPA (not Next.js) · Turborepo + pnpm. Reason: this is the team's proven stack, already running on Dhaka Web Host, so there's no deployment risk. → [trd.md §1–2](trd.md#1-tech-stack-binding)
+2. **Dhaka Web Host Node.js support is confirmed** by the team, so the "confirm hosting" step is dropped.
+3. **Doc split:** the stack, its reasoning and the directory layout live in **trd.md**. **architecture.md** keeps boundaries, rendering, code placement, state rules, jobs and deployment.
+4. **Design system simplified:** 14 color tokens, 5 type sizes, 8 custom components and 3 page patterns, to avoid HRMS-style complexity. → [design-system.md](design-system.md)
+5. **Money is integer paisa and quantity is integer milli-units** in MongoDB (no floats). → [schema.md §0](schema.md#0-conventions-apply-to-every-collection)
+6. **Development window: 14 days, Sun 2026-12-06 → Sat 2026-12-19**, covering development + testing only. Deployment is planned separately.
+
+### Milestones
+
+Each milestone ends with its own **test gate**: unit tests for calculations, API e2e (happy path + 403 per role), and a manual click-through checklist. A milestone isn't done until its gate passes.
+
+| # | Dates | Milestone | Build | Test gate (done when) |
+|---|---|---|---|---|
+| **M0** | Sun 06 – Mon 07 Dec | **Foundation** | Turborepo scaffold; `@bec/shared` (enums, permissions, units/calc, zod), `@bec/ui` (tokens, shadcn copies, the 8 components, `lint:ds`); Express app (middlewares, error envelope, `withTx`, counters, logger, pdf kit, excel helper); auth (login, refresh rotation, lockout, change/reset password, tokenVersion); users; settings; AppShell + role nav; seed script | Login/lockout/refresh e2e green; the route-permission test runs in CI; an empty page shell for every role |
+| **M1** | Tue 08 – Thu 10 Dec | **Inventory core** | Categories, units, products (+ Excel import/export, lookup search); customers, suppliers; **StockService + stockMovements**; **LedgerService**; opening balance (stock + dues, lock, changes with reason); purchases (receive now / pending + goods receipts, landed cost, part payment); supplier payments; stock adjustment; low stock | Movement sums = product counters; purchase → stock & ledger correct; opening lock rules; 4k-product import < 30 s and search < 300 ms |
+| **M2** | Fri 11 – Sun 13 Dec | **Selling** | POS (tier pricing, override, VAT/discount/charges, split payments, walk-in rules, idempotency); sale invoice + money receipt PDFs; customer payments + ledger + statement; exchange (good → stock, faulty → damage, difference → pay / credit / refund request); refund approval; damage; supplier return (replace / credit) + replacement receipt; sale void | **Race test** (2 parallel sales of the last unit → 1 succeeds); exchange math cases; walk-in-due blocked; all slips print |
+| **M3** | Mon 14 – Tue 15 Dec | **Engineering firm** | PO received / direct job (goods + service lines, PO file); challan (partial, stock out); engineering invoice from challans + service lines with VAT; payments; derived PO status; PO issued (draft → issued) → bill → payment; assets (assign / return / history, Excel) | PO → 2 challans → invoice → part + full payment shows correct statuses; over-delivery blocked; showroom and challan share stock; non-Admin 403 on all routes |
+| **M4** | Wed 16 – Thu 17 Dec | **HR + payroll** | Employees (manager, self check-in permission); self check-in/out + approvals (single/bulk) + Admin correction with reason; `attendance:close-day` job; holidays; leave types (BD Labour Act seed), balances, apply / approve / reject / cancel, calendar; payroll (structures, month run from attendance + leave, adjust, approve, mark paid → salary expense, pay sheet + slips PDF); machine ingestion route stubbed (returns 501) | Late/absent/missing-checkout cases; leave charged-days cases (ported HRMS tests); payroll totals; **Staff/Employee get 403 on every payroll route and see no payroll UI** |
+| **M5** | Fri 18 Dec | **Expenses, dashboard, reports** | Expenses; dashboard (role-aware); daily, sales, sales-by-category, purchases, stock, exchange, damage, customer dues, supplier dues, expenses, P&L, with Excel + PDF export; attendance and leave month reports | Report totals reconcile with the seeded scenario (sales − COGS − expenses = P&L) |
+| **M6** | Sat 19 Dec | **Stabilize** | Full Playwright smoke (6 journeys); role-matrix sweep; `stock:integrity` run on seeded data; bug fixes; UAT seed data + test accounts per role; doc updates | All gates green; zero open P1 bugs; build ready to hand to deployment |
+
+**Calendar note:** 16 Dec is Victory Day. If the team takes it off, move the leave half of M4 into M5's morning and shrink M5 to the must-have reports (daily, sales, stock, dues, P&L).
+
+**If we fall behind, cut in this order** (each can ship in the week after go-live without touching the data model):
+1. Excel export for the secondary reports (keep it for daily, sales, stock and dues)
+2. Asset Excel import/export
+3. Leave calendar view (the list view stays)
+4. Customer statement PDF (the on-screen ledger stays)
+5. Supplier-return replacement receipt (credit-only first)
+
+**Working rules for the 14 days**
+- Build each feature in this order: `@bec/shared` schema → model → service + tests → routes → UI page → e2e. Nothing is merged without its tests.
+- Fix the data model in M0–M1. Later milestones may add fields but don't restructure collections.
+- Run the full test suite every evening, and keep `main` green at all times.
+
+**Next**
+1. The owner adds the AI rules to [ai-rules.md](ai-rules.md).
+2. Before 06 Dec: get the client's logo and company details, a sample product Excel, their leave policy, and the employee list (needed for seeds and tests).
+3. Get answers to PRD §10 open questions by M2 (attendance approval rule and absence deduction are needed by M4).
+
+**Open**
+- Client answers to PRD §10.
+- MongoDB Atlas tier for production (free M0 for UAT; a paid tier for backups in production). This is part of the deployment plan, not the 14 days.
+
+---
+
+## 2026-12-03: Project kickoff and foundation docs
+
+**Context received**
+- Client plan: *Bismillah System Plan v2* (Bytespate, 2026-11-25).
+- Verbal briefing on the differences from the PDF.
+- Reference code: inventory app `NOMAN1802/production` (4 client variants, Express + MongoDB Atlas; `KS-KB-INV` is the most complete) and our HRMS `HR-MNG-V1` (Express 5 + Prisma/Postgres + Next 16).
+
+**Decided**
+1. **Scope clarifications** (override the PDF): attendance has both sources, with self check-in/out (permission-based, approved) as primary and the machine later; assets store **no** purchase date/price/supplier; PO goes **both directions** (received from customers, issued to suppliers); showroom sales and engineering billing are **separate flows** sharing stock and parties; payroll is fully Admin-only with no notifications; **dark mode only**. → [prd.md §9](prd.md#9-clarifications-that-override-the-client-pdf)
+2. **Stack:** Turborepo + pnpm; NestJS 11 API; Vite + React 19 SPA; Prisma 7; **MySQL 8 / MariaDB 10.6+ on the cPanel account**; Tailwind 4 + shadcn/base-ui (HRMS component base); pdfkit; exceljs. → [architecture.md §1](architecture.md#1-stack-decision-and-why)
+   - Why not PostgreSQL: not offered on the target shared host (would need external hosting, as HRMS uses Heroku).
+   - Why not MongoDB: the data is relational (ledgers, stock, payroll) and needs transactions; Atlas adds external latency and cost.
+   - Why not Next.js: an SSR Node process costs memory on shared hosting for no SEO benefit; a static SPA is served free by LiteSpeed.
+   - Why NestJS: enforced module, guard and validation structure, which works as a guardrail against inconsistent AI-written code. It runs under the cPanel Node selector. Background jobs go through cron + CLI, not in-process.
+3. **Hosting:** Dhaka Web Host, cPanel shared 5 GB NVMe, BDIX, `.com` domain. SPA in `public_html`, API as a cPanel Node.js app at `/api`, files under `~/app-data`.
+4. **Docs created:** prd, architecture, schema, trd (technical rules + API), app-flow, design-system, ai-rules (placeholder), plan.
+
+**Next**
+1. Owner provides the AI rules → fill [ai-rules.md](ai-rules.md).
+2. Review the docs with the team. Confirm the open questions with the client ([prd.md §10](prd.md#10-open-questions-to-confirm-with-the-client)).
+3. **Before buying hosting:** ask Dhaka Web Host to confirm (a) "Setup Node.js App" with Node ≥ 20.19 (22 preferred), (b) MySQL ≥ 8.0 or MariaDB ≥ 10.6, (c) SSH/Terminal, (d) the per-account RAM/process limits, and (e) whether the `/api` path prefix is passed through to the Node app.
+4. Spike (½ day, once hosting exists): deploy a hello-world NestJS + Prisma 7 (mariadb adapter) + pdfkit to the account. Measure cold start, RSS and PDF time against [trd.md §1.1](trd.md#11-non-functional-requirements).
+5. Scaffold the monorepo (`apps/web`, `apps/api`, `packages/shared|ui|config`), design tokens, `lint:ds`, permission matrix, auth module.
+6. Proposed build order (to be dated after review):
+   - **M1:** foundation: auth, users, settings, AppShell, design system, audit, sequences
+   - **M2:** inventory core: catalog + import, opening balance, purchases + receipts, StockService, parties + ledger
+   - **M3:** sales: POS, payments, money receipts, invoices PDF, exchange + refund, damage + supplier return
+   - **M4:** expenses, dashboard, reports (Excel/PDF), P&L
+   - **M5:** engineering: PO received → challan → invoice; PO issued → bill; assets
+   - **M6:** HR: employees, self attendance + approvals, leave, holidays, nightly jobs
+   - **M7:** payroll, then hardening (e2e, backups, deploy script), client UAT
+   - **Later:** attendance machine (ZKTeco ADMS) integration
+
+**Open**
+- Client answers to PRD §10 (approval rule for self check-in, check-in location limits, absence deduction, PO-issued goods into stock, thermal receipts, Bangla, mobile-banking fees, manager structure).
+- Host capability confirmation (Next item 3).
+- **Security note on the reference inventory repo:** each variant commits `server/.env` (MongoDB Atlas URLs, JWT secrets, Cloudinary keys, SMTP app password, admin credentials) and real customer PDFs under `server/src/invoices/`. If the repo is public, **rotate those secrets** and purge the files from git history.
