@@ -1,0 +1,56 @@
+# CLAUDE.md: Bismillah Engineering Corporation
+
+One web app, one login, for a showroom + store (**Part A, Inventory**) and an engineering firm (**Part B**: PO/challan/invoice/bill, assets, attendance, leave, payroll). Both parts share one stock count.
+
+## The docs are the source of truth. Follow them.
+
+Before any task, read the docs that apply. **Do not work from memory or general habit when a doc covers the topic.**
+
+| Read | When |
+|---|---|
+| [docs/ai-rules.md](docs/ai-rules.md) | **Always, first.** How to write code here (stack limits, module structure, TypeScript, naming, errors, tests, git) |
+| [docs/plan.md](docs/plan.md) | Always: the current milestone and dates. Build only what the current milestone needs. |
+| [docs/prd.md](docs/prd.md) | What a feature must do. §9 overrides the client PDF; §10 lists open questions (don't guess these, ask). |
+| [docs/trd.md](docs/trd.md) | Stack, directory layout, calculation rules, security, and the **API contract** (endpoints, payloads, error codes) |
+| [docs/architecture.md](docs/architecture.md) | Boundaries, where code goes, state management, jobs, deployment |
+| [docs/schema.md](docs/schema.md) | Every Mongoose model, field, index and integrity rule |
+| [docs/app-flow.md](docs/app-flow.md) | User journeys, role permissions, edge cases |
+| [docs/design-system.md](docs/design-system.md) | Any UI work: tokens, components, page patterns |
+
+**If two docs disagree, or a doc is silent on something that matters, stop and ask. Don't pick one silently.**
+
+## Non-negotiables (details in the docs)
+- **Stack:** Turborepo + pnpm · Express 5 · MongoDB + Mongoose · Zod · React 19 + Vite SPA · TanStack Query · Tailwind 4 + shadcn/ui. **No NestJS, Next.js, SQL/Prisma, class-validator, Redux or Framer Motion.** npm and yarn are not used.
+- **Hosting is cPanel shared:** no native add-ons, no Redis/queues/in-process cron, no WebSockets, no headless Chrome.
+- **API layering:** `routes → controller → service → model`. Every route uses `authenticate → authorize('<perm>') → validate(zodSchema)`.
+- **Response shape:** `{ success: true, data, meta? }` / `{ success: false, error: { code, message, details?, requestId } }`.
+- **Money is integer paisa and quantity is integer milli-units.** Convert only through `@bec/shared/units`.
+- **Only `StockService` changes stock; only `LedgerService` writes ledger entries.** Multi-collection writes run in `withTx`.
+- **Documents with stock or money effect are voided, never edited or deleted.**
+- **Payroll and assets are Admin-only.** Never notify an employee about salary.
+- **UI:** dark only, token colors only, no arbitrary Tailwind values, build from `@bec/ui`.
+- **TypeScript strict, never `any`.**
+
+## Keep the docs current
+When a change adds or alters a field, index, endpoint, error code, permission, token, component or decision, **update the matching doc in the same commit**:
+
+| Change | Doc |
+|---|---|
+| Field or index | schema.md |
+| Endpoint or error code | trd.md |
+| Token or component | design-system.md |
+| Decision, scope or schedule | plan.md (new dated entry, newest first; never rewrite old entries) |
+
+## Commands (once scaffolded, M0)
+```bash
+pnpm install
+pnpm turbo run dev
+pnpm turbo run build
+pnpm turbo run typecheck lint test
+pnpm lint:ds
+```
+
+## Workflow
+- Branch per feature: `feat/<milestone>-<feature>`. Keep `main` green.
+- Build each feature in this order: shared zod schema → model → service + tests → routes → UI → e2e.
+- Don't commit or push unless asked. Never commit `.env` or secrets.
