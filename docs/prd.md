@@ -3,8 +3,9 @@
 > **Status:** v2, 2026-12-03 (stack updated: Express + MongoDB). Source of truth for *what* we build.
 > Sources: the client plan (*Bismillah System Plan v2*, 2026-11-25) plus the verbal clarifications recorded in §9.
 > Where this file and the client PDF disagree, **this file wins**.
+> **Requirement IDs** (`FR-A4-03`, `SC-2`) were added on 2026-12-08. They never change and are never reused; the rules and the full index are in [srs.md](srs.md).
 >
-> Sibling docs: [architecture.md](architecture.md) · [schema.md](schema.md) · [trd.md](trd.md) · [app-flow.md](app-flow.md) · [design-system.md](design-system.md) · [ai-rules.md](ai-rules.md) · [plan.md](plan.md)
+> Sibling docs: [srs.md](srs.md) · [architecture.md](architecture.md) · [schema.md](schema.md) · [trd.md](trd.md) · [app-flow.md](app-flow.md) · [design-system.md](design-system.md) · [ai-rules.md](ai-rules.md) · [plan.md](plan.md) · [adr/](adr/README.md)
 
 ---
 
@@ -45,106 +46,106 @@ The full permission matrix is in [app-flow.md §2](app-flow.md#2-role-based-acce
 ## 4. Scope: Part A, Inventory
 
 ### A1. Products and catalog
-- A product has a **name**, a **code** (unique), a **category**, a **unit** (pcs, m, kg, box, …), a **buy price**, a **shop (retail) price**, a **wholesale (distributor) price**, a **minimum stock** level and an **active** flag.
-- Quantities can be fractional, e.g. cable sold by the metre. Each unit has an "allows decimals" flag.
-- Searching and filtering ~4,000 products by name, code or category must feel instant (see [trd.md](trd.md) for the targets).
-- Products can be imported from and exported to Excel. Import validates every row and reports row-level errors before it commits anything.
-- Categories and units are managed lists.
+- `FR-A1-01` A product has a **name**, a **code** (unique), a **category**, a **unit** (pcs, m, kg, box, …), a **buy price**, a **shop (retail) price**, a **wholesale (distributor) price**, a **minimum stock** level and an **active** flag.
+- `FR-A1-02` Quantities can be fractional, e.g. cable sold by the metre. Each unit has an "allows decimals" flag.
+- `FR-A1-03` Searching and filtering ~4,000 products by name, code or category must feel instant (see [trd.md](trd.md) for the targets).
+- `FR-A1-04` Products can be imported from and exported to Excel. Import validates every row and reports row-level errors before it commits anything.
+- `FR-A1-05` Categories and units are managed lists.
 
 ### A2. Opening balance (running business)
-- On day one, Admin enters the stock already on the shelf: **quantity and unit cost** per product. This is neither a purchase nor an expense.
-- Admin also enters **opening dues**: what each customer owes us and what we owe each supplier.
-- The opening balance can be edited while it is a draft. After **Lock**, only Admin can change it, and every change saves a reason.
+- `FR-A2-01` On day one, Admin enters the stock already on the shelf: **quantity and unit cost** per product. This is neither a purchase nor an expense.
+- `FR-A2-02` Admin also enters **opening dues**: what each customer owes us and what we owe each supplier.
+- `FR-A2-03` The opening balance can be edited while it is a draft. After **Lock**, only Admin can change it, and every change saves a reason.
 
 ### A3. Suppliers and purchases
-- A supplier has a name, phone, address and opening payable, and a ledger behind them.
-- A purchase has many items, each with **quantity, unit cost and discount**. The purchase also carries a **VAT** amount, **other charges** (transport, labour) and the **amount paid now**.
-- **Received now vs pending.** Items can be received at once (stock goes up on save) or left **pending** and received later in parts. Each receipt adds stock.
-- Payment status is derived from the amounts: **Paid / Part-paid / Due**. Later payments are recorded against the purchase.
-- The supplier ledger shows purchases, payments, returns and credits, plus the running balance owed.
+- `FR-A3-01` A supplier has a name, phone, address and opening payable, and a ledger behind them.
+- `FR-A3-02` A purchase has many items, each with **quantity, unit cost and discount**. The purchase also carries a **VAT** amount, **other charges** (transport, labour) and the **amount paid now**.
+- `FR-A3-03` **Received now vs pending.** Items can be received at once (stock goes up on save) or left **pending** and received later in parts. Each receipt adds stock.
+- `FR-A3-04` Payment status is derived from the amounts: **Paid / Part-paid / Due**. Later payments are recorded against the purchase.
+- `FR-A3-05` The supplier ledger shows purchases, payments, returns and credits, plus the running balance owed.
 
 ### A4. Sales and customers (retail and distributor)
-- The business is **both retailer and distributor**. Each customer has a type:
+- `FR-A4-01` The business is **both retailer and distributor**. Each customer has a type:
   - **Retail.** Uses the shop price. Walk-in customers are sold to as "Walk-in" without a customer record.
   - **Distributor.** Uses the wholesale price.
-- A sale has many items. The system fills in the right price from the customer type. Staff may override a line price; the override is recorded on the line.
-- The system **blocks a sale if stock is not enough** for any line.
-- A sale can carry a **discount**, **VAT** and **extra charges**.
-- Payment can be **full, part, or later (due)**, by **cash, bank or mobile banking** (bKash, Nagad, Rocket and others). A walk-in sale must be paid in full; dues need a named customer with a phone number.
-- Later payments are recorded against the sale or the customer. **Every payment produces a money receipt** (PDF).
-- The sale invoice can be printed or downloaded as a PDF with the company name and logo.
-- Each customer has a **ledger** of sales, payments, exchanges, credits, refunds and the balance owed.
+- `FR-A4-02` A sale has many items. The system fills in the right price from the customer type. Staff may override a line price; the override is recorded on the line.
+- `FR-A4-03` The system **blocks a sale if stock is not enough** for any line.
+- `FR-A4-04` A sale can carry a **discount**, **VAT** and **extra charges**.
+- `FR-A4-05` Payment can be **full, part, or later (due)**, by **cash, bank or mobile banking** (bKash, Nagad, Rocket and others). A walk-in sale must be paid in full; dues need a named customer with a phone number.
+- `FR-A4-06` Later payments are recorded against the sale or the customer. **Every payment produces a money receipt** (PDF).
+- `FR-A4-07` The sale invoice can be printed or downloaded as a PDF with the company name and logo.
+- `FR-A4-08` Each customer has a **ledger** of sales, payments, exchanges, credits, refunds and the balance owed.
 
 ### A5. Return as exchange (and refund)
-- A return is always made **against an earlier sale**, and you can't return more than was sold minus what was already returned.
-- Good items go back into stock. Faulty items go to **Damage**.
-- **Normal path: exchange.** The customer takes other products. The system works out the difference:
+- `FR-A5-01` A return is always made **against an earlier sale**, and you can't return more than was sold minus what was already returned.
+- `FR-A5-02` Good items go back into stock. Faulty items go to **Damage**.
+- `FR-A5-03` **Normal path: exchange.** The customer takes other products. The system works out the difference:
   - If the new items cost more, the customer pays the difference (full, part or due).
   - If they cost less, the difference becomes **customer credit**, usable on later sales.
-- **Cash refund** is possible but **needs Admin approval**. Staff create a refund request, and Admin approves or rejects it. Cash leaves only after approval.
-- An exchange slip can be printed.
+- `FR-A5-04` **Cash refund** is possible but **needs Admin approval**. Staff create a refund request, and Admin approves or rejects it. Cash leaves only after approval.
+- `FR-A5-05` An exchange slip can be printed.
 
 ### A6. Damage and supplier returns
-- Damage is recorded per product with a **type** (broken, defective, expired, lost, other), a **quantity** and a **reason**. It leaves saleable stock.
-- Damaged goods can be **returned to the supplier**. The supplier either **replaces** them (stock comes back in) or gives **credit** (which lowers what we owe that supplier).
-- A damage report and a supplier return slip can be printed.
+- `FR-A6-01` Damage is recorded per product with a **type** (broken, defective, expired, lost, other), a **quantity** and a **reason**. It leaves saleable stock.
+- `FR-A6-02` Damaged goods can be **returned to the supplier**. The supplier either **replaces** them (stock comes back in) or gives **credit** (which lowers what we owe that supplier).
+- `FR-A6-03` A damage report and a supplier return slip can be printed.
 
 ### A7. Stock control
-- Live stock is shown for every product, with a **low-stock warning** below the minimum.
-- Each product has a **stock history** listing every movement: opening, purchase receipt, sale, exchange in/out, damage, supplier return, replacement, challan (engineering) and adjustment.
-- After a physical count, Admin adjusts stock and **must give a reason**.
+- `FR-A7-01` Live stock is shown for every product, with a **low-stock warning** below the minimum.
+- `FR-A7-02` Each product has a **stock history** listing every movement: opening, purchase receipt, sale, exchange in/out, damage, supplier return, replacement, challan (engineering) and adjustment.
+- `FR-A7-03` After a physical count, Admin adjusts stock and **must give a reason**.
 
 ### A8. Expenses, dashboard and reports
-- Shop expenses (rent, utilities, transport, others) are recorded by category. Paid salaries are posted as a salary expense automatically.
-- The dashboard shows today's sales, today's purchases, customer dues, supplier dues, low-stock items and top products. The Showroom staff dashboard shows the daily figures only.
-- Reports by date range, exportable to **Excel and PDF**: daily, sales, sales by category, purchases, stock, exchange, damage, customer dues, supplier dues, expenses and **profit and loss**.
+- `FR-A8-01` Shop expenses (rent, utilities, transport, others) are recorded by category. Paid salaries are posted as a salary expense automatically.
+- `FR-A8-02` The dashboard shows today's sales, today's purchases, customer dues, supplier dues, low-stock items and top products. The Showroom staff dashboard shows the daily figures only.
+- `FR-A8-03` Reports by date range, exportable to **Excel and PDF**: daily, sales, sales by category, purchases, stock, exchange, damage, customer dues, supplier dues, expenses and **profit and loss**.
 
 ## 5. Scope: Part B, Engineering Firm
 
 The firm sells **services** (building services, electrical work and similar) and sometimes delivers goods from the shared store.
 
 ### B1. PO received → challan → invoice → payment
-- **PO received.** A customer (usually a company) sends a PO. Admin **records** it: PO number, date, customer, line items, quantity, rate, amount and delivery date. Admin also attaches the customer's PO file.
-- **Direct job.** A job can start without a PO, e.g. a direct job or a spoken order. The same challan and invoice steps follow.
-- PO lines can be **goods** (a product from the store) or **service** (free text, such as "Electrical wiring, 3rd floor"), so services don't need fake products.
-- **Challan.** One PO can have **many challans** (partial delivery). Goods on a challan **leave the same store stock** as the showroom. The system shows ordered, delivered and remaining quantities per line.
-- **Invoice.** An invoice is made from **one or more challans** and/or service lines. **VAT** is added. There is no income tax or AIT handling.
-- **Payment.** Full or part, with method and date. The amount owed updates.
-- **PO states:** Received → Partly delivered → Delivered → Invoiced → Paid. These are derived from the data, not typed by hand.
-- The PO summary, challan and invoice print or download as PDFs with name and logo.
+- `FR-B1-01` **PO received.** A customer (usually a company) sends a PO. Admin **records** it: PO number, date, customer, line items, quantity, rate, amount and delivery date. Admin also attaches the customer's PO file.
+- `FR-B1-02` **Direct job.** A job can start without a PO, e.g. a direct job or a spoken order. The same challan and invoice steps follow.
+- `FR-B1-03` PO lines can be **goods** (a product from the store) or **service** (free text, such as "Electrical wiring, 3rd floor"), so services don't need fake products.
+- `FR-B1-04` **Challan.** One PO can have **many challans** (partial delivery). Goods on a challan **leave the same store stock** as the showroom. The system shows ordered, delivered and remaining quantities per line.
+- `FR-B1-05` **Invoice.** An invoice is made from **one or more challans** and/or service lines. **VAT** is added. There is no income tax or AIT handling.
+- `FR-B1-06` **Payment.** Full or part, with method and date. The amount owed updates.
+- `FR-B1-07` **PO states:** Received → Partly delivered → Delivered → Invoiced → Paid. These are derived from the data, not typed by hand.
+- `FR-B1-08` The PO summary, challan and invoice print or download as PDFs with name and logo.
 
 ### B2. PO issued → supplier bill → payment
-- The firm **also sends POs** to its own suppliers and subcontractors for materials or services needed on a job (the PO issued, or outgoing PO).
-- A **supplier bill** records what we must pay. It can be linked to a PO issued, or stand alone.
-- Bills are paid in full or in part. They appear in the same supplier ledger as inventory purchases.
-- The PO issued and the bill print as PDFs.
+- `FR-B2-01` The firm **also sends POs** to its own suppliers and subcontractors for materials or services needed on a job (the PO issued, or outgoing PO).
+- `FR-B2-02` A **supplier bill** records what we must pay. It can be linked to a PO issued, or stand alone.
+- `FR-B2-03` Bills are paid in full or in part. They appear in the same supplier ledger as inventory purchases.
+- `FR-B2-04` The PO issued and the bill print as PDFs.
 
 ### B3. Assets (simple register, Admin only)
-- One list that answers two questions: **what do we own, and who has it now?**
-- Stored per asset: **name, type** (machine, tool, vehicle, computer, other), **tag number, serial number, status** (in use, in store, in repair, sold, lost), **current holder and since when**, notes.
-- **Not stored, by client request:** purchase date, purchase price, shop or supplier. This overrides the PDF.
-- The flow: Admin adds the item, assigns a holder with a date, and taps **Return** when it comes back. The system keeps the **full history of holders**.
-- Search, filter, Excel import and export.
-- Employees cannot request assets and don't see this part. There are no approval steps.
+- `FR-B3-01` One list that answers two questions: **what do we own, and who has it now?**
+- `FR-B3-02` Stored per asset: **name, type** (machine, tool, vehicle, computer, other), **tag number, serial number, status** (in use, in store, in repair, sold, lost), **current holder and since when**, notes.
+- `FR-B3-03` **Not stored, by client request:** purchase date, purchase price, shop or supplier. This overrides the PDF.
+- `FR-B3-04` The flow: Admin adds the item, assigns a holder with a date, and taps **Return** when it comes back. The system keeps the **full history of holders**.
+- `FR-B3-05` Search, filter, Excel import and export.
+- `FR-B3-06` Employees cannot request assets and don't see this part. There are no approval steps.
 
 ### B4. Attendance (two sources, self check-in first)
-- **Primary, built now: self check-in/out.** Staff check in and out in the app (desktop or phone). Each punch is **permission-based**: an employee can self check-in only if Admin has enabled it for them, and the day lands as *Pending* until their Manager (or Admin) approves it.
-- **Secondary, designed now and built later: attendance machine.** The data model and an ingestion endpoint are designed now so a fingerprint or face device (e.g. ZKTeco push protocol) can be plugged in later. Machine punches don't need approval.
-- Each day is marked **Present, Late, Absent or On leave** (plus Holiday or Weekend). Late is computed from the office hours, grace minutes and weekend days set in Settings.
-- Staff cannot change their own times. A **missing check-out** is flagged so Admin can fix it, and every Admin correction saves a reason.
-- The daily list shows **everyone to Admin** and **the team to a Manager**. There is a month report in Excel and PDF.
+- `FR-B4-01` **Primary, built now: self check-in/out.** Staff check in and out in the app (desktop or phone). Each punch is **permission-based**: an employee can self check-in only if Admin has enabled it for them, and the day lands as *Pending* until their Manager (or Admin) approves it.
+- `FR-B4-02` **Secondary, designed now and built later: attendance machine.** The data model and an ingestion endpoint are designed now so a fingerprint or face device (e.g. ZKTeco push protocol) can be plugged in later. Machine punches don't need approval.
+- `FR-B4-03` Each day is marked **Present, Late, Absent or On leave** (plus Holiday or Weekend). Late is computed from the office hours, grace minutes and weekend days set in Settings.
+- `FR-B4-04` Staff cannot change their own times. A **missing check-out** is flagged so Admin can fix it, and every Admin correction saves a reason.
+- `FR-B4-05` The daily list shows **everyone to Admin** and **the team to a Manager**. There is a month report in Excel and PDF.
 
 ### B5. Leave (same behaviour as our HRMS)
-- Admin sets leave types and days per year in Settings, following the **Bangladesh Labour Act** (casual, sick, earned/annual, maternity, and so on). The HRMS leave rules are reused: half days, back-dating for sick leave, statutory flags, carry-forward.
-- An employee picks a type and dates and sends the request. Their **Manager** gets an in-app notification and approves or rejects it (with a reason when rejecting).
-- On approval, the balance updates and attendance for those days shows **Leave**. The employee is notified.
-- Admin sees all leave in a **calendar** and has a month report.
+- `FR-B5-01` Admin sets leave types and days per year in Settings, following the **Bangladesh Labour Act** (casual, sick, earned/annual, maternity, and so on). The HRMS leave rules are reused: half days, back-dating for sick leave, statutory flags, carry-forward.
+- `FR-B5-02` An employee picks a type and dates and sends the request. Their **Manager** gets an in-app notification and approves or rejects it (with a reason when rejecting).
+- `FR-B5-03` On approval, the balance updates and attendance for those days shows **Leave**. The employee is notified.
+- `FR-B5-04` Admin sees all leave in a **calendar** and has a month report.
 
 ### B6. Payroll (Admin only, invisible to everyone else)
-- Only Admin can see or touch salary. **Showroom staff and employees have no salary page, no pay slip download, no history and no salary notification.** Pay slips reach employees only on paper or offline, from Admin.
-- Admin sets each person's salary: basic, allowances and deductions.
-- **Monthly run:** open the month (attendance and leave are pulled in) → generate the salary list → check → approve → mark **Paid** → print the **pay sheet** and **pay slips**.
-- Admin can view past months. Paid salaries post as a **salary expense**.
+- `FR-B6-01` Only Admin can see or touch salary. **Showroom staff and employees have no salary page, no pay slip download, no history and no salary notification.** Pay slips reach employees only on paper or offline, from Admin.
+- `FR-B6-02` Admin sets each person's salary: basic, allowances and deductions.
+- `FR-B6-03` **Monthly run:** open the month (attendance and leave are pulled in) → generate the salary list → check → approve → mark **Paid** → print the **pay sheet** and **pay slips**.
+- `FR-B6-04` Admin can view past months. Paid salaries post as a **salary expense**.
 
 ## 6. Out of scope (v1)
 - Income tax, AIT or withholding. **VAT only.**
@@ -163,12 +164,12 @@ The binding stack, its reasoning and the directory layout are in [trd.md §1–3
 **Do not suggest or introduce other languages, frameworks or databases** (Python, PHP, Next.js, NestJS, SQL/Prisma and so on) unless a new dated decision is recorded in [plan.md](plan.md).
 
 ## 8. Success criteria (acceptance at the product level)
-- Stock on screen equals the sum of the product's movements, for every product, always. A nightly integrity check reports 0 drift.
-- No sale or challan can push stock below zero, even with two counters selling the same item at the same second.
-- Every customer and supplier balance can be reproduced from their ledger lines.
-- A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly.
-- All listed documents print as A4 PDFs with logo. Sale receipts also print on an 80 mm thermal printer (to confirm, see §10).
-- The app runs inside the shared-hosting limits (see [trd.md](trd.md) NFRs).
+- `SC-1` Stock on screen equals the sum of the product's movements, for every product, always. A nightly integrity check reports 0 drift.
+- `SC-2` No sale or challan can push stock below zero, even with two counters selling the same item at the same second.
+- `SC-3` Every customer and supplier balance can be reproduced from their ledger lines.
+- `SC-4` A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly.
+- `SC-5` All listed documents print as A4 PDFs with logo. Sale receipts also print on an 80 mm thermal printer (to confirm, see §10).
+- `SC-6` The app runs inside the shared-hosting limits (see [trd.md](trd.md) NFRs).
 
 ## 9. Clarifications that override the client PDF
 

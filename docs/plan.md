@@ -6,6 +6,25 @@
 
 ---
 
+## 2026-12-08: Requirement IDs, SRS index, ADRs, getting-started; fixed dates dropped
+
+**Decided**
+1. **No fixed dates.** Milestones M0–M6 stay as the **build order**, each with its test gate, but without calendar dates. This replaces decision 6 and the *Dates* column of the rev 2 entry below. The "cut in this order" list there is kept as the priority order if scope has to shrink.
+2. **SRS as an index, not a second copy.** Every bullet in [prd.md](prd.md) §4–5 has a stable ID (`FR-A1-01` … `FR-B6-04`, 66 in all), §8 has `SC-1` … `SC-6`, and [srs.md](srs.md) maps each ID (and `NFR-1` … `NFR-10`) to its milestone and, once written, its test. No separate IEEE-style SRS.
+3. **ADRs.** The five core decisions are recorded in [adr/](adr/README.md): 0001 Express + Vite SPA on cPanel, 0002 MongoDB with transactions, 0003 integer money and quantity, 0004 single writers + void-not-edit, 0005 shared-hosting runtime limits. From now on a decision that changes architecture gets a new ADR; smaller decisions stay in this log.
+4. **No named doc owners.** New docs carry a `status` + `last_reviewed` header only.
+5. **How we start** is written in [getting-started.md](getting-started.md): reading order, local setup, the M0 build order, the per-feature loop, and which skill to use (`superpowers:brainstorming` for backend design, `impeccable` and `emil-design-eng` for UI, all inside the rules of [design-system.md](design-system.md)).
+
+**Next**
+1. Start M0 in the order of [getting-started.md §4](getting-started.md#4-where-to-start-m0-foundation).
+2. Still needed from the client for seeds and tests: logo and company details, a sample product Excel, the leave policy, the employee list.
+
+**Open**
+- Client answers to [prd.md §10](prd.md#10-open-questions-to-confirm-with-the-client); which milestone each one blocks is in [getting-started.md §7](getting-started.md#7-ask-before-you-start).
+- MongoDB Atlas tier for production (unchanged).
+
+---
+
 ## 2026-12-03 (rev 2): Stack change and the 2-week development plan
 
 **Decided** (replaces decision 2 of the entry below)

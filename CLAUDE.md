@@ -9,8 +9,11 @@ Before any task, read the docs that apply. **Do not work from memory or general 
 | Read | When |
 |---|---|
 | [docs/ai-rules.md](docs/ai-rules.md) | **Always, first.** How to write code here (stack limits, module structure, TypeScript, naming, errors, tests, git) |
-| [docs/plan.md](docs/plan.md) | Always: the current milestone and dates. Build only what the current milestone needs. |
-| [docs/prd.md](docs/prd.md) | What a feature must do. §9 overrides the client PDF; §10 lists open questions (don't guess these, ask). |
+| [docs/plan.md](docs/plan.md) | Always: the current milestone (build order, no fixed dates). Build only what the current milestone needs. |
+| [docs/getting-started.md](docs/getting-started.md) | Starting work: setup, M0 build order, the per-feature loop, which skill to use for what |
+| [docs/adr/](docs/adr/README.md) | Before changing anything structural: the decisions that must not be undone without a new ADR |
+| [docs/prd.md](docs/prd.md) | What a feature must do (requirement IDs `FR-*`, `SC-*`). §9 overrides the client PDF; §10 lists open questions (don't guess these, ask). |
+| [docs/srs.md](docs/srs.md) | Requirement ID index: where each requirement is written, which milestone builds it, which test proves it |
 | [docs/trd.md](docs/trd.md) | Stack, directory layout, calculation rules, security, and the **API contract** (endpoints, payloads, error codes) |
 | [docs/architecture.md](docs/architecture.md) | Boundaries, where code goes, state management, jobs, deployment |
 | [docs/schema.md](docs/schema.md) | Every Mongoose model, field, index and integrity rule |
@@ -39,7 +42,10 @@ When a change adds or alters a field, index, endpoint, error code, permission, t
 | Field or index | schema.md |
 | Endpoint or error code | trd.md |
 | Token or component | design-system.md |
-| Decision, scope or schedule | plan.md (new dated entry, newest first; never rewrite old entries) |
+| Decision or scope | plan.md (new dated entry, newest first; never rewrite old entries) |
+| Architectural decision (stack, boundaries, a rule in ai-rules or architecture) | New ADR in docs/adr/ + a plan.md entry linking it |
+| New or dropped requirement | prd.md (next free ID; never renumber or reuse) + a row in srs.md |
+| Test that proves a requirement | Its "Verified by" cell in srs.md; put the ID in the test name |
 
 ## Commands (once scaffolded, M0)
 ```bash
