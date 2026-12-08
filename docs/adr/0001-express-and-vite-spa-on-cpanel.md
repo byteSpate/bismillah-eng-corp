@@ -5,7 +5,7 @@ last_reviewed: 2026-12-08
 
 # ADR-0001: Express 5 API and a Vite React SPA, hosted on cPanel shared hosting
 
-Status: Accepted
+Status: Accepted; partly superseded by [ADR-0006](0006-two-standalone-apps.md) (2026-12-08): no Turborepo monorepo, two standalone apps, hosting is the client's choice. Express 5 + Vite React SPA still stands.
 Date: 2026-12-03 · Recorded from: [plan.md, 2026-12-03 (rev 2)](../plan.md)
 Replaces: the NestJS API choice in plan.md, 2026-12-03 (first entry), decision 2
 

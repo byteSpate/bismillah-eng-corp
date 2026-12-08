@@ -1,6 +1,7 @@
 # Design System
 
-> **Status:** v2, 2026-12-03 (simplified).
+> **Status:** v3, 2026-12-08: one design system, two clients ([ADR-0006](adr/0006-two-standalone-apps.md)). v2 2026-12-03 (simplified).
+> Inventory and Engineering use the same tokens and components. Each client holds its own copy in `client/src/ui` (imported as `@ui`); Inventory's copy is the original, and `tools/check-shared-copies` keeps them equal.
 > **Look:** same as our HRMS web client (shadcn/ui on Base UI, neutral greys, Inter, Remix Icon), but **dark mode only** and **kept small on purpose**: few tokens, few components, a few hard rules.
 > If a screen needs something not listed here, add it here first, then use it.
 
@@ -8,16 +9,16 @@
 
 ## 1. Five rules
 1. **Dark only.** No light theme, no toggle, no `dark:` classes. The tokens below *are* the theme.
-2. **Use the components.** Pages are built from `@bec/ui`, and page files hold only layout classes (`flex`, `grid`, `gap-*`, `p-*`).
+2. **Use the components.** Pages are built from `@ui`, and page files hold only layout classes (`flex`, `grid`, `gap-*`, `p-*`).
 3. **Use token colors only.** Write `bg-card`, `text-muted-foreground`, `text-success`. Never `bg-zinc-800`, `text-green-500` or `#hex`.
 4. **No arbitrary values.** No `w-[317px]` or `text-[13px]`. If you need a new size, add a token here.
 5. **Color means state.** Green, amber, red and blue appear only in status badges, alerts and negative amounts.
 
-A small lint script (`pnpm lint:ds`) checks rules 1, 3 and 4 in `apps/web`.
+A small lint script (`pnpm lint:ds`) checks rules 1, 3 and 4 in `inventory/client` and `engineering/client`.
 
 ## 2. Colors
 
-All colors live in one file, `packages/ui/src/styles/tokens.css`. The values come from the HRMS dark theme.
+All colors live in one file, `client/src/ui/styles/tokens.css` (the same file in both clients). The values come from the HRMS dark theme.
 
 | Token | Value | Use |
 |---|---|---|
@@ -58,7 +59,7 @@ Status tints for badges are the same color at 15% opacity (`bg-success/15`).
 - **Radius:** inputs and buttons `rounded-md`, cards and dialogs `rounded-lg`.
 - **Shadow:** none on cards (border only). Menus and dialogs only use `shadow-lg`.
 
-## 5. Components (`@bec/ui`)
+## 5. Components (`@ui`)
 
 **From shadcn** (copied from HRMS, same names): `Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `Label`, `DatePicker`, `Dialog`, `AlertDialog`, `DropdownMenu`, `Popover`, `Tabs`, `Tooltip`, `Badge`, `Table`, `Skeleton`, `Sidebar`, `Toaster` (sonner).
 
@@ -76,7 +77,7 @@ Status tints for badges are the same color at 15% opacity (`bg-success/15`).
 | `ConfirmDialog` | Confirm a risky action, with an optional "reason" box |
 | `EmptyState` | Message + one action button |
 
-**Status colors** (one map in `@bec/ui/status.ts`):
+**Status colors** (one map in `@ui/status.ts`):
 | Color | Statuses |
 |---|---|
 | success | Paid, Approved, Present, Received, Delivered, In store |

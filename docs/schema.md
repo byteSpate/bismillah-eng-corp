@@ -1,7 +1,7 @@
 # Database Schema (MongoDB + Mongoose)
 
-> **Status:** v2, 2026-12-03 (replaces the v1 MySQL/Prisma draft).
-> **Database:** MongoDB replica set (Atlas in production, single-node `rs0` locally). **ODM:** Mongoose.
+> **Status:** v3, 2026-12-08: split into two databases for two standalone apps ([ADR-0006](adr/0006-two-standalone-apps.md)). v2 (2026-12-03) replaced the MySQL/Prisma draft.
+> **Databases:** `bec_inventory` (Inventory app) and `bec_engineering` (Engineering app), each on a MongoDB replica set (single-node `rs0` locally). **ODM:** Mongoose. Each section heading says which database holds it: **[Inventory]**, **[Engineering]** or **[Both]** (each app has its own copy of the collection, with its own data). No collection is read or written by the other app; Engineering reaches products and stock only through Inventory's integration API.
 > Each block below becomes one `<feature>.model.ts`. When the code and this file disagree, fix both in the same PR.
 
 ---
@@ -23,9 +23,9 @@
 | **Documents vs masters** | **Documents** (sale, purchase, challan, …) are never deleted. They are voided: `status:'VOIDED'`, `void: { reason!, by → User!, at! }`, and voiding writes reversal movements and ledger entries. **Masters** (product, customer, …) have `isActive = true`. A hard delete is allowed only if nothing references the master. |
 | **Caches** | Fields marked *(cache)* are written only by the owning service, inside the same transaction as their source. |
 | **Lean reads** | Lists use `.lean()` and projections. Every query filtering on a field must have an index listed here. |
-| **Conversion** | The API accepts and returns decimal **strings**. `@bec/shared/units` (`toPaisa`, `fromPaisa`, `toMilli`, `fromMilli`) is the only converter. |
+| **Conversion** | The API accepts and returns decimal **strings**. `@shared/units` (`toPaisa`, `fromPaisa`, `toMilli`, `fromMilli`) is the only converter. |
 
-Shared enums (in `@bec/shared/enums`):
+Shared enums (in `@shared/enums`):
 ```
 DocStatus      ACTIVE | VOIDED
 PaymentStatus  DUE | PARTIAL | PAID
@@ -35,7 +35,7 @@ Role           ADMIN | MANAGER | SHOWROOM_STAFF | EMPLOYEE
 
 ---
 
-## 1. Identity and system
+## 1. Identity and system [Both]
 
 ### users
 ```
@@ -43,7 +43,7 @@ phone: String!            unique            // login id
 email: String?            unique, sparse
 passwordHash: String!                       // bcryptjs cost 12
 role: Role!
-employee: → Employee?     unique, sparse    // Admin may have none
+employee: → Employee?     unique, sparse    // Engineering only; Admin may have none
 isActive: Boolean = true
 mustChangePassword: Boolean = true
 tokenVersion: Number = 0                    // bump → all sessions end
@@ -66,7 +66,7 @@ indexes: { user:1 }, { familyId:1 }
 
 ### settings  (one doc per key; value validated by a zod schema per key)
 ```
-_id: String               // 'company' | 'attendance' | 'vat' | 'payroll'
+_id: String               // Inventory: 'company' | 'vat' · Engineering: 'company' | 'vat' | 'attendance' | 'payroll'
 value: Mixed!
 // company    { name, address, phone, email, binNo, logoFile }
 // attendance { officeStart:'09:00', officeEnd:'18:00', graceMinutes:15, weekendDays:[5], requireSelfApproval:true }
@@ -79,13 +79,25 @@ value: Mixed!
 _id: String               // 'SAL-2026', 'PUR-2026', …
 seq: Number = 0           // $inc inside the same transaction
 ```
-Prefixes: `SAL` sale · `MR` money receipt · `PV` payment voucher · `PUR` purchase · `GRN` goods receipt · `EXC` exchange · `RFD` refund · `DMG` damage · `SRN` supplier return · `ADJ` adjustment · `EXP` expense · `JOB` customer order · `CH` challan · `INV` engineering invoice · `PO` PO issued · `BILL` bill · `CUS`/`SUP`/`EMP` party and employee codes.
+Prefixes, Inventory: `SAL` sale · `MR` money receipt · `PV` payment voucher · `PUR` purchase · `GRN` goods receipt · `EXC` exchange · `RFD` refund · `DMG` damage · `SRN` supplier return · `ADJ` adjustment · `EXP` expense · `CUS`/`SUP` party codes.
+Prefixes, Engineering: `JOB` customer order · `CH` challan · `INV` engineering invoice · `PO` PO issued · `BILL` bill · `EMR` money receipt · `EPV` payment voucher · `EEX` expense · `ECUS`/`ESUP`/`EMP` party and employee codes. (Different prefixes, so a printed number always shows which app it came from.)
 
 ### idempotencyKeys
 ```
 _id: String               // Idempotency-Key header
-user: → User!   route: String!   statusCode: Number!   response: Mixed!
+user: → User?   serviceKey: → ServiceKey?     // exactly one is set
+route: String!   bodyHash: String!   statusCode: Number!   response: Mixed!
 createdAt: Date           TTL 48h
+```
+Same key + different `bodyHash` → `409 DUPLICATE`. Integration stock issues keep their own permanent record in `stockIssues` (§2), not only this 48 h cache.
+
+### serviceKeys  [Inventory]  (keys other apps use for the integration API)
+```
+name: String!                    // 'Engineering'
+keyHash: String! unique          // sha256 of the key; the key itself is shown once
+permissions: [String]!           // integration.products.read | integration.stock.issue
+lastUsedAt: Date?   revokedAt: Date?
+indexes: { revokedAt:1 }
 ```
 
 ### auditLogs  (append-only)
@@ -110,7 +122,7 @@ indexes: { ownerType:1, ownerId:1 }
 
 ---
 
-## 2. Catalog and stock
+## 2. Catalog and stock [Inventory]
 
 ### categories / units
 ```
@@ -141,7 +153,9 @@ Search: `{ $or: [{ code: /^q/i }, { nameLower: /q/ }] }`, with the regex escaped
 ```
 product: → Product!
 type: String!     // OPENING | OPENING_ADJ | PURCHASE_IN | SALE_OUT | EXCHANGE_IN | EXCHANGE_OUT |
-                  // DAMAGE_OUT | DAMAGE_RESTORE | SUPPLIER_RETURN | REPLACEMENT_IN | CHALLAN_OUT | ADJUSTMENT | VOID_REVERSAL
+                  // DAMAGE_OUT | DAMAGE_RESTORE | SUPPLIER_RETURN | REPLACEMENT_IN | CHALLAN_OUT | CHALLAN_REVERSAL |
+                  // ADJUSTMENT | VOID_REVERSAL
+                  // CHALLAN_OUT / CHALLAN_REVERSAL come only from the integration API (ref.type = 'STOCK_ISSUE')
 bucket: String = 'SALEABLE'    // SALEABLE | DAMAGED
 qty: Qty!                      // signed: + in, − out
 unitCost: Cost!
@@ -151,6 +165,22 @@ ref: { type: String!, id: ObjectId!, no: String! }   // e.g. { type:'SALE', id, 
 note: String?
 indexes: { product:1, createdAt:-1 }, { date:1, type:1 }, { 'ref.type':1, 'ref.id':1 }
 ```
+
+### stockIssues  (stock taken by another app through the integration API; never deleted)
+```
+idempotencyKey: String! unique   // the caller's key (Engineering: challan _id)
+serviceKey: → ServiceKey!
+source: String!                  // ENGINEERING_CHALLAN
+sourceRef: String!               // e.g. CH-2026-000012
+sourceId: String!
+date: BizDate!
+bodyHash: String!
+lines: [{ product: → Product!, qty: Qty!, unitCost: Cost! }]
+status: String!                  // ISSUED | REVERSED | BLOCKED (reverse arrived before any issue; a later issue → ALREADY_REVERSED)
+reversedAt: Date?   reverseReason: String?
+indexes: { sourceRef:1 }, { date:-1 }, { status:1 }
+```
+Feeds the "Transfers to Engineering" report. Issue and reversal write `CHALLAN_OUT` / `CHALLAN_REVERSAL` movements in the same transaction.
 
 ### openingBalance  (single doc, `_id: 'singleton'`)
 ```
@@ -173,12 +203,12 @@ indexes: { date:-1 }
 
 ---
 
-## 3. Parties and ledger
+## 3. Parties and ledger [Both, separate data]
 
 ### customers
 ```
 code: String! unique   name: String!   nameLower: String!
-type: String!          // RETAIL | DISTRIBUTOR | CORPORATE (engineering client)
+type: String!          // Inventory: RETAIL | DISTRIBUTOR · Engineering: CORPORATE | INDIVIDUAL
 phone: String?   email: String?   address: String?   binNo: String?
 openingDue: Money = 0
 creditLimit: Money?
@@ -186,7 +216,7 @@ balance: Money = 0     (cache) Σ ledger; >0 they owe us, <0 customer credit
 isActive: Boolean = true
 indexes: { nameLower:1 }, { phone:1 }, { type:1, isActive:1 }
 ```
-Walk-in sales have no customer. Walk-in customers can't carry dues or credit.
+Walk-in sales have no customer. Walk-in customers can't carry dues or credit. `creditLimit` is Inventory only. A party used by both businesses is entered in each app separately.
 
 ### suppliers
 ```
@@ -204,8 +234,9 @@ indexes: { nameLower:1 }
 partyType: String!     // CUSTOMER | SUPPLIER
 party: ObjectId!       // customer or supplier _id
 date: BizDate!
-kind: String!          // OPENING | SALE | ENG_INVOICE | EXCHANGE_DIFF | CREDIT_NOTE | REFUND |
-                       // PURCHASE | BILL | SUPPLIER_CREDIT | PAYMENT_IN | PAYMENT_OUT | CREDIT_APPLIED | VOID_REVERSAL
+kind: String!          // Inventory: OPENING | SALE | EXCHANGE_DIFF | CREDIT_NOTE | REFUND | PURCHASE | SUPPLIER_CREDIT |
+                       //            PAYMENT_IN | PAYMENT_OUT | CREDIT_APPLIED | VOID_REVERSAL
+                       // Engineering: OPENING | ENG_INVOICE | BILL | PAYMENT_IN | PAYMENT_OUT | VOID_REVERSAL
 debit: Money = 0
 credit: Money = 0
 ref: { type: String!, id: ObjectId!, no: String! }
@@ -218,7 +249,7 @@ Sign convention:
 
 ---
 
-## 4. Purchases
+## 4. Purchases [Inventory]
 
 ### purchases
 ```
@@ -249,7 +280,7 @@ indexes: { purchase:1 }
 
 ---
 
-## 5. Sales, exchange, refund
+## 5. Sales, exchange, refund [Inventory]
 
 ### sales
 ```
@@ -300,17 +331,17 @@ indexes: { status:1, createdAt:-1 }
 
 ---
 
-## 6. Payments (shared by inventory and engineering)
+## 6. Payments [Both, separate data]
 
 ### payments
 ```
-paymentNo: String! unique         // MR-… (IN) | PV-… (OUT)
+paymentNo: String! unique         // Inventory MR-… / PV-… · Engineering EMR-… / EPV-…
 direction: String!                // IN | OUT
 partyType: String!                // CUSTOMER | SUPPLIER
 party: ObjectId?                  // null only for walk-in sale payments
 date: BizDate!   method: PaymentMethod!   amount: Money!   reference: String?   note: String?
 allocations: [{
-  docType: String!                // SALE | EXCHANGE | ENG_INVOICE | PURCHASE | BILL | REFUND
+  docType: String!                // Inventory: SALE | EXCHANGE | PURCHASE | REFUND · Engineering: ENG_INVOICE | BILL
   docId: ObjectId!
   amount: Money!
 }]
@@ -324,7 +355,7 @@ Rules:
 
 ---
 
-## 7. Damage and supplier returns
+## 7. Damage and supplier returns [Inventory]
 
 ### damages
 ```
@@ -352,18 +383,18 @@ indexes: { supplier:1, date:-1 }
 
 ---
 
-## 8. Expenses
+## 8. Expenses [Both, separate data]
 ```
-expenseCategories: { name: String! unique, isSystem: Boolean = false }   // 'Salary' is system
+expenseCategories: { name: String! unique, isSystem: Boolean = false }   // Engineering: 'Salary' is system (payroll posts to it); Inventory: 'Salary' is an ordinary category for hand entries
 expenses: { expenseNo: String! unique, date: BizDate!, category: → ExpenseCategory!, amount: Money!,
-            method: PaymentMethod!, note: String?, payrollRun: → PayrollRun? unique sparse,
+            method: PaymentMethod!, note: String?, payrollRun: → PayrollRun? unique sparse,   // payrollRun: Engineering only
             status: DocStatus = ACTIVE }
 indexes (expenses): { date:-1, category:1 }
 ```
 
 ---
 
-## 9. Engineering firm
+## 9. Engineering firm [Engineering]
 
 ### customerOrders  ("PO received", or a direct job)
 ```
@@ -375,10 +406,11 @@ customer: → Customer!
 title: String!   siteAddress: String?   deliveryDate: BizDate?
 lines: [{
   lineType: String!                  // GOODS | SERVICE
-  product: → Product?                // required for GOODS
+  productId: ObjectId?               // GOODS: an Inventory product _id (not a ref; other database)
+  productCode: String?   productName: String?   allowDecimals: Boolean?   // GOODS: snapshot taken when the line is added
   description: String!   unitLabel: String!
   qty: Qty!   rate: Money!   amount: Money!
-  deliveredQty: Qty = 0    (cache, GOODS)
+  deliveredQty: Qty = 0    (cache, GOODS; counts ISSUED challans only)
   invoicedQty: Qty = 0     (cache)
 }]
 subtotal: Money!
@@ -392,11 +424,18 @@ indexes: { customer:1, customerPoNo:1 } unique partial (kind = PO), { state:1 },
 ```
 challanNo: String! unique   order: → CustomerOrder!   customer: → Customer!   date: BizDate!
 deliveryAddress?  receivedByName?  vehicleNo?
-lines: [{ orderLineId: ObjectId!, product: → Product!, qty: Qty!, unitCost: Cost! }]   // → CHALLAN_OUT
-invoice: → EngInvoice?     // set once invoiced
-status: DocStatus = ACTIVE
-indexes: { order:1 }, { customer:1, date:-1 }, { invoice:1 }
+lines: [{ orderLineId: ObjectId!, productId: ObjectId!, productCode: String!, productName: String!,
+          qty: Qty!, unitCost: Cost? }]        // unitCost filled from Inventory's response when ISSUED
+stockStatus: String = 'PENDING_STOCK'          // PENDING_STOCK | ISSUED | STOCK_REJECTED | PENDING_REVERSE | CANCELLED | VOIDED
+stockIssueId: String?                          // Inventory stockIssues _id, set when ISSUED
+rejectedLines: [{ productId: ObjectId!, requested: Qty!, available: Qty! }]   // when STOCK_REJECTED
+stockAttempts: Number = 0   lastStockError: String?   lastStockAttemptAt: Date?
+reverseTarget: String?                         // CANCELLED | VOIDED, while PENDING_REVERSE
+invoice: → EngInvoice?     // set once invoiced; only ISSUED challans
+void?: { reason!, by → User!, at! }
+indexes: { order:1 }, { customer:1, date:-1 }, { invoice:1 }, { stockStatus:1, lastStockAttemptAt:1 }
 ```
+The Idempotency-Key sent to Inventory is the challan `_id`. `stockStatus` replaces `status: DocStatus` for challans. The `challan:stock-retry` job picks `PENDING_STOCK` and `PENDING_REVERSE`.
 
 ### engInvoices
 ```
@@ -415,7 +454,8 @@ indexes: { customer:1, date:-1 }, { order:1 }, { paymentStatus:1 }
 ```
 poNo: String! unique   supplier: → Supplier!   order: → CustomerOrder?   // related job
 date: BizDate!   expectedDate: BizDate?
-lines: [{ lineType: String!, product: → Product?, description: String!, unitLabel: String!,
+lines: [{ lineType: String!, productId: ObjectId?, productCode: String?,   // optional Inventory product snapshot
+          description: String!, unitLabel: String!,
           qty: Qty!, rate: Money!, amount: Money!, billedQty: Qty = 0 }]
 subtotal: Money!   vatAmount: Money = 0   total: Money!   terms: String?
 state: String = 'DRAFT'   // DRAFT | ISSUED | PARTLY_BILLED | BILLED | CANCELLED
@@ -449,7 +489,7 @@ indexes: { type:1, state:1 }, { holder:1 }, { nameLower:1 }
 
 ---
 
-## 10. HR
+## 10. HR [Engineering]
 
 ### employees
 ```
@@ -538,7 +578,7 @@ indexes: { employee:1, startDate:1 }, { status:1, startDate:1 }
 
 ---
 
-## 11. Payroll (Admin only)
+## 11. Payroll (Admin only) [Engineering]
 
 ### salaryStructures
 ```
@@ -579,4 +619,6 @@ Lines are editable only while the run is DRAFT. Marking a run PAID creates one S
 7. Attendance has one doc per employee per day. A self punch is accepted only for today (Asia/Dhaka) and uses server time.
 8. Leave requests that are not rejected or cancelled cannot overlap.
 9. There is one payroll run per month, and its lines are immutable after APPROVED.
-10. Every money document and its void post matching `ledgerEntries`, and `party.balance` equals Σ ledger.
+10. Every money document and its void post matching `ledgerEntries`, and `party.balance` equals Σ ledger (per app).
+11. **[Inventory]** A `stockIssues` key is issued at most once; once `REVERSED` or `BLOCKED`, a new issue with that key returns `ALREADY_REVERSED`. Σ `CHALLAN_OUT` + `CHALLAN_REVERSAL` movements per issue match its `lines` and `status`.
+12. **[Engineering]** A challan is `ISSUED` only with a `stockIssueId`; only `ISSUED` challans count toward `deliveredQty` and can be invoiced. Challans left in `PENDING_STOCK` or `PENDING_REVERSE` for more than 1 hour are listed on the Admin dashboard.

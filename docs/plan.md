@@ -6,6 +6,40 @@
 
 ---
 
+## 2026-12-08 (rev 2): Two standalone apps; milestones reordered; hosting left to the client
+
+**Decided** (replaces decision 1 of the 2026-12-03 rev 2 entry on Turborepo, and the milestone content below; see [ADR-0006](adr/0006-two-standalone-apps.md) and the [design](superpowers/specs/2026-12-08-standalone-apps-design.md))
+1. **Two standalone apps, no monorepo tooling.** Inventory (`inventory.<domain>`, database `bec_inventory`) and Engineering (`eng.<domain>`, database `bec_engineering`), each with its own client (Vite SPA) and server (Express). One git repo, four independent pnpm projects, no Turborepo and no workspaces. Shared code (`units`, `calc`, `dates`, the UI kit, tokens, configs) is **copied**, Inventory's copy is the original, and `tools/check-shared-copies` keeps them equal. The main `<domain>` is kept free for a possible e-commerce app.
+2. **One stock count stays.** Engineering takes stock only through Inventory's integration API (`/api/integration/v1`, service key, idempotency key = challan id, reverse-by-key). Challans move `PENDING_STOCK → ISSUED | STOCK_REJECTED`; only `ISSUED` challans can be invoiced. → [trd.md §5.10, §6.5](trd.md#510-challan-stock-across-two-apps)
+3. **Ownership** (product owner's answers): HR and payroll for all staff live in Engineering; each app owns its own customers, suppliers, ledger, payments and expenses. Separate logins per app, no SSO.
+4. **Reports per app.** Inventory reports challan stock-outs as transfers to Engineering at cost, not showroom COGS. There is no combined P&L.
+5. **Hosting is the client's choice.** We keep MongoDB and the shared-hosting runtime limits of [ADR-0005](adr/0005-cpanel-runtime-limits.md), so the code runs anywhere from shared Node hosting to a VPS. For information only: a Bangladesh VPS with BDIX (for example hostnin.com's Dhaka VPS) can run both apps and a local MongoDB replica set; their Node.js shared plans are abroad and have no MongoDB.
+
+### Milestones (build order, no dates; each keeps a test gate)
+
+| # | Milestone | Test gate (done when) |
+|---|---|---|
+| **M0** | Inventory foundation: repo layout, `inventory/shared` (units, calc, enums, permissions), `@ui`, server skeleton, auth, users, settings, client shell, `check-shared-copies`, CI | Login/lockout/refresh e2e green; route-permission test in CI; every Inventory role sees its empty shell |
+| **M1** | Inventory core (scope as the old M1) | As the old M1 gate |
+| **M2** | Selling (scope as the old M2) | As the old M2 gate, including the race test |
+| **M3** | Engineering foundation (copy of M0) + Inventory integration API + service keys | Integration contract tests (issue, replay, reverse, reverse-before-issue, short stock); `check-shared-copies` green |
+| **M4** | Engineering: parties, PO received → challan (via API) → invoice → payment; PO issued → bill; assets | Old M3 gate, plus: Inventory down → challan stays `PENDING_STOCK` and the retry job issues it later; showroom and challan draw from one stock count |
+| **M5** | HR + payroll in Engineering (scope as the old M4) | As the old M4 gate |
+| **M6** | Expenses, dashboards and reports in each app, incl. "Transfers to Engineering" | Each app's report totals reconcile with its seeded scenario |
+| **M7** | Stabilize both apps: e2e per app, cross-app challan e2e, role sweep, `stock:integrity` | All gates green; zero open P1 bugs |
+
+The "cut in this order" list of the 2026-12-03 rev 2 entry still holds.
+
+**Next**
+1. Start M0 in the order of [getting-started.md §4](getting-started.md#4-where-to-start-m0-inventory-foundation).
+2. Still needed from the client: logo and company details, a sample product Excel, the leave policy, the employee list, and the subdomain names.
+
+**Open**
+- Client answers to [prd.md §10](prd.md#10-open-questions-to-confirm-with-the-client); Q4 (PO issued → stock) may add `POST /stock/receipts` to the integration API.
+- The host and MongoDB setup for production (client's choice; replaces the "MongoDB Atlas tier" item below).
+
+---
+
 ## 2026-12-08: Requirement IDs, SRS index, ADRs, getting-started; fixed dates dropped
 
 **Decided**

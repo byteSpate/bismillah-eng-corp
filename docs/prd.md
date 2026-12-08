@@ -1,6 +1,6 @@
 # Bismillah Engineering Corporation: Product Requirements (PRD)
 
-> **Status:** v2, 2026-12-03 (stack updated: Express + MongoDB). Source of truth for *what* we build.
+> **Status:** v3, 2026-12-08: two standalone apps ([ADR-0006](adr/0006-two-standalone-apps.md)); v2 (2026-12-03) moved the stack to Express + MongoDB. Source of truth for *what* we build.
 > Sources: the client plan (*Bismillah System Plan v2*, 2026-11-25) plus the verbal clarifications recorded in §9.
 > Where this file and the client PDF disagree, **this file wins**.
 > **Requirement IDs** (`FR-A4-03`, `SC-2`) were added on 2026-12-08. They never change and are never reused; the rules and the full index are in [srs.md](srs.md).
@@ -11,37 +11,37 @@
 
 ## 1. What this is
 
-One web application with **one login**, built by Bytespate Limited for **Bismillah Engineering Corporation**. The client sells hardware through a showroom and also runs a service-based engineering firm (building services, electrical work).
+**Two standalone web apps**, built by Bytespate Limited for **Bismillah Engineering Corporation**. The client sells hardware through a showroom and also runs a service-based engineering firm (building services, electrical work). Each business gets its own app on its own subdomain, with its own login ([ADR-0006](adr/0006-two-standalone-apps.md)):
 
-The app has two parts that share **one store and one stock count**:
+| App (Part) | Where | Used for | Covers |
+|---|---|---|---|
+| **Inventory** (Part A) | `inventory.<domain>` | Showroom and store (~4,000 products) | Products, **the one stock count**, opening stock, purchases, sales (retail and distributor), showroom customers and suppliers, payments and dues, return-as-exchange, damage, supplier returns, expenses, reports |
+| **Engineering** (Part B) | `eng.<domain>` | Office, service jobs and **all staff** | PO received and PO issued, challan, invoice, supplier bill, engineering customers and suppliers, payments, expenses, reports, assets, attendance, leave, payroll |
+| *E-commerce (maybe later)* | `<domain>` | Online shop | Not in scope. The main domain is kept free for it. |
 
-| Part | Used for | Covers |
-|---|---|---|
-| **A. Inventory** | Showroom and store (~4,000 products) | Products, opening stock, purchases, sales (retail and distributor), payments and dues, return-as-exchange, damage, supplier returns, expenses, reports |
-| **B. Engineering Firm** | Office, service jobs and staff | PO received and PO issued, challan, invoice, supplier bill, assets, attendance, leave, payroll |
-
-So a showroom sale and an engineering challan take stock from the same count.
+The two apps still share **one store and one stock count**: the Inventory app owns stock, and the Engineering app takes goods out on a challan through Inventory's stock API. So a showroom sale and an engineering challan take stock from the same count.
 
 ## 2. Core objectives
 
 1. **One stock truth.** Every unit in or out of the store is a recorded movement. Nobody types a stock count by hand, except an Admin adjustment after a physical count, which needs a reason.
-2. **Money owed is always known.** At any moment the app answers "what does this customer owe us" and "what do we owe this supplier", with a full ledger behind the figure.
-3. **Paperwork in one place.** Sale invoices, money receipts, exchange slips, POs, challans, engineering invoices, supplier bills, pay sheets and pay slips are all generated from the app as PDFs with the company name and logo.
+2. **Money owed is always known.** At any moment each app answers "what does this customer owe us" and "what do we owe this supplier" for its own business, with a full ledger behind the figure.
+3. **Paperwork in one place per business.** Sale invoices, money receipts, exchange slips, POs, challans, engineering invoices, supplier bills, pay sheets and pay slips are all generated from the apps as PDFs with the company name and logo.
 4. **Simple HR.** Attendance (self check-in first, machine later), leave with manager approval, and payroll that only Admin can see.
-5. **Cheap to run.** The app runs on one Bangladeshi cPanel shared-hosting account (Dhaka Web Host, 5 GB NVMe, BDIX), with no paid cloud services.
+5. **Cheap to run.** The apps run on low-cost hosting chosen by the client (a cPanel Node.js host or a small VPS), with no paid cloud services.
+6. **Each business stands alone.** Each app can be deployed, restarted and changed without the other; a third app (e-commerce) can join later without reworking these two.
 
 ## 3. Target audience and roles
 
 The client is a small Bangladeshi business: one office, one showroom, one store, and roughly 10–40 staff. Users are not technical. Most showroom work happens on a desktop at the counter; staff check in on their phones.
 
-| Role | Who | In one line |
-|---|---|---|
-| **Admin** | Office person who runs the system | Sees and does everything. Only role for users and settings, opening balance, deleting/voiding, the engineering paperwork, assets and payroll. |
-| **Manager** | Runs the showroom; leads a team | Runs inventory day to day. Approves leave and self check-ins for their team. |
-| **Showroom staff** | Counter staff | Makes sales, takes payments, makes exchanges, reports damage. Own attendance and leave. |
-| **Employee** | Engineering firm staff | Own attendance and own leave only. |
+| Role | Who | Inventory app | Engineering app |
+|---|---|---|---|
+| **Admin** | Office person who runs the system | Everything, incl. users and settings, opening balance, voiding | Everything, incl. the engineering paperwork, assets and payroll |
+| **Manager** | Runs the showroom; leads a team | Runs inventory day to day | Own attendance and leave; approves leave and self check-ins for their team |
+| **Showroom staff** | Counter staff | Makes sales, takes payments, makes exchanges, reports damage | As **Employee**: own attendance and leave |
+| **Employee** | Engineering firm staff | No access | Own attendance and own leave only |
 
-The full permission matrix is in [app-flow.md §2](app-flow.md#2-role-based-access-control).
+People who use both apps (Admin, Manager, showroom staff) have **one account in each app**; there is no single sign-on in v1. The full permission matrix is in [app-flow.md §2](app-flow.md#2-role-based-access-control).
 
 ## 4. Scope: Part A, Inventory
 
@@ -94,9 +94,10 @@ The full permission matrix is in [app-flow.md §2](app-flow.md#2-role-based-acce
 - `FR-A7-01` Live stock is shown for every product, with a **low-stock warning** below the minimum.
 - `FR-A7-02` Each product has a **stock history** listing every movement: opening, purchase receipt, sale, exchange in/out, damage, supplier return, replacement, challan (engineering) and adjustment.
 - `FR-A7-03` After a physical count, Admin adjusts stock and **must give a reason**.
+- `FR-A7-04` *(added 2026-12-08)* Inventory offers a **stock API for other apps** (today Engineering): search products, issue stock for a challan, and reverse that issue. Each calling app uses its own revocable key. Goods issued this way show in stock history and in a "Transfers to Engineering" report, at cost.
 
 ### A8. Expenses, dashboard and reports
-- `FR-A8-01` Shop expenses (rent, utilities, transport, others) are recorded by category. Paid salaries are posted as a salary expense automatically.
+- `FR-A8-01` Shop expenses (rent, utilities, transport, others) are recorded by category. *(changed 2026-12-08)* Payroll lives in the Engineering app, so showroom salaries are not posted here automatically; Admin records them as an expense by hand if they belong in the showroom P&L.
 - `FR-A8-02` The dashboard shows today's sales, today's purchases, customer dues, supplier dues, low-stock items and top products. The Showroom staff dashboard shows the daily figures only.
 - `FR-A8-03` Reports by date range, exportable to **Excel and PDF**: daily, sales, sales by category, purchases, stock, exchange, damage, customer dues, supplier dues, expenses and **profit and loss**.
 
@@ -108,16 +109,17 @@ The firm sells **services** (building services, electrical work and similar) and
 - `FR-B1-01` **PO received.** A customer (usually a company) sends a PO. Admin **records** it: PO number, date, customer, line items, quantity, rate, amount and delivery date. Admin also attaches the customer's PO file.
 - `FR-B1-02` **Direct job.** A job can start without a PO, e.g. a direct job or a spoken order. The same challan and invoice steps follow.
 - `FR-B1-03` PO lines can be **goods** (a product from the store) or **service** (free text, such as "Electrical wiring, 3rd floor"), so services don't need fake products.
-- `FR-B1-04` **Challan.** One PO can have **many challans** (partial delivery). Goods on a challan **leave the same store stock** as the showroom. The system shows ordered, delivered and remaining quantities per line.
+- `FR-B1-04` **Challan.** One PO can have **many challans** (partial delivery). Goods on a challan **leave the same store stock** as the showroom, through the Inventory app's stock API (`FR-A7-04`). The system shows ordered, delivered and remaining quantities per line.
 - `FR-B1-05` **Invoice.** An invoice is made from **one or more challans** and/or service lines. **VAT** is added. There is no income tax or AIT handling.
 - `FR-B1-06` **Payment.** Full or part, with method and date. The amount owed updates.
 - `FR-B1-07` **PO states:** Received → Partly delivered → Delivered → Invoiced → Paid. These are derived from the data, not typed by hand.
 - `FR-B1-08` The PO summary, challan and invoice print or download as PDFs with name and logo.
+- `FR-B1-09` *(added 2026-12-08)* If the Inventory app can't be reached when a challan is saved, the challan waits as **"stock not confirmed"** and is retried automatically (and by a Retry button); stock is never taken twice. A challan the store can't fill is marked **"stock rejected"** with the short lines. Only a challan with confirmed stock can be invoiced. Cancelling or voiding a challan puts its goods back in stock.
 
 ### B2. PO issued → supplier bill → payment
 - `FR-B2-01` The firm **also sends POs** to its own suppliers and subcontractors for materials or services needed on a job (the PO issued, or outgoing PO).
 - `FR-B2-02` A **supplier bill** records what we must pay. It can be linked to a PO issued, or stand alone.
-- `FR-B2-03` Bills are paid in full or in part. They appear in the same supplier ledger as inventory purchases.
+- `FR-B2-03` Bills are paid in full or in part. *(changed 2026-12-08)* They appear in the Engineering app's own supplier ledger; showroom purchases stay in the Inventory app's.
 - `FR-B2-04` The PO issued and the bill print as PDFs.
 
 ### B3. Assets (simple register, Admin only)
@@ -134,6 +136,7 @@ The firm sells **services** (building services, electrical work and similar) and
 - `FR-B4-03` Each day is marked **Present, Late, Absent or On leave** (plus Holiday or Weekend). Late is computed from the office hours, grace minutes and weekend days set in Settings.
 - `FR-B4-04` Staff cannot change their own times. A **missing check-out** is flagged so Admin can fix it, and every Admin correction saves a reason.
 - `FR-B4-05` The daily list shows **everyone to Admin** and **the team to a Manager**. There is a month report in Excel and PDF.
+- `FR-B4-06` *(added 2026-12-08)* Attendance, leave and payroll for **all** staff, showroom included, live in the Engineering app. Showroom staff and the Manager sign in there for check-in, leave and team approvals.
 
 ### B5. Leave (same behaviour as our HRMS)
 - `FR-B5-01` Admin sets leave types and days per year in Settings, following the **Bangladesh Labour Act** (casual, sick, earned/annual, maternity, and so on). The HRMS leave rules are reused: half days, back-dating for sick leave, statutory flags, carry-forward.
@@ -145,7 +148,12 @@ The firm sells **services** (building services, electrical work and similar) and
 - `FR-B6-01` Only Admin can see or touch salary. **Showroom staff and employees have no salary page, no pay slip download, no history and no salary notification.** Pay slips reach employees only on paper or offline, from Admin.
 - `FR-B6-02` Admin sets each person's salary: basic, allowances and deductions.
 - `FR-B6-03` **Monthly run:** open the month (attendance and leave are pulled in) → generate the salary list → check → approve → mark **Paid** → print the **pay sheet** and **pay slips**.
-- `FR-B6-04` Admin can view past months. Paid salaries post as a **salary expense**.
+- `FR-B6-04` Admin can view past months. Paid salaries post as a **salary expense** in the Engineering app.
+
+### B7. Parties, payments, expenses and reports (Engineering app)
+- `FR-B7-01` *(added 2026-12-08)* The Engineering app keeps its own **customers** (mostly companies) and **suppliers/subcontractors**, each with a ledger. A supplier the showroom also uses is entered in both apps.
+- `FR-B7-02` *(added 2026-12-08)* Payments in (against engineering invoices) and out (against bills) are recorded in the Engineering app, with money receipts and payment vouchers as PDFs.
+- `FR-B7-03` *(added 2026-12-08)* The Engineering app records its own **expenses** by category and has a dashboard and reports with Excel and PDF export: receivables, payables, expenses, cost of challan goods, and profit and loss.
 
 ## 6. Out of scope (v1)
 - Income tax, AIT or withholding. **VAT only.**
@@ -156,10 +164,13 @@ The firm sells **services** (building services, electrical work and similar) and
 - A native mobile app. The web app is responsive, so staff use the phone browser.
 - A light theme. **The app is dark mode only** (see [design-system.md](design-system.md)).
 - Asset purchase data and depreciation.
+- Single sign-on between the Inventory and Engineering apps, and any syncing of users between them.
+- A combined profit and loss across both businesses.
+- The e-commerce app (the main domain is only kept free for it).
 
 ## 7. Tech stack (summary)
 
-The binding stack, its reasoning and the directory layout are in [trd.md §1–3](trd.md#1-tech-stack-binding). In short: **TypeScript · Turborepo + pnpm · Express 5 · MongoDB + Mongoose · React 19 + Vite SPA · TanStack Query · Tailwind 4 + shadcn/ui · pdfkit · exceljs**. It is hosted on **Dhaka Web Host** cPanel (5 GB NVMe, BDIX, `.com`): the SPA in `public_html`, the API as a cPanel Node.js app at `/api`, and the database on MongoDB Atlas.
+The binding stack, its reasoning and the directory layout are in [trd.md §1–3](trd.md#1-tech-stack-binding). In short: **TypeScript · two standalone apps, each with its own client and server (no monorepo) · pnpm · Express 5 · MongoDB + Mongoose · React 19 + Vite SPA · TanStack Query · Tailwind 4 + shadcn/ui · pdfkit · exceljs**. Each app has its own subdomain and database; the host is the client's choice (cPanel Node.js host or VPS).
 
 **Do not suggest or introduce other languages, frameworks or databases** (Python, PHP, Next.js, NestJS, SQL/Prisma and so on) unless a new dated decision is recorded in [plan.md](plan.md).
 
@@ -169,7 +180,7 @@ The binding stack, its reasoning and the directory layout are in [trd.md §1–3
 - `SC-3` Every customer and supplier balance can be reproduced from their ledger lines.
 - `SC-4` A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly.
 - `SC-5` All listed documents print as A4 PDFs with logo. Sale receipts also print on an 80 mm thermal printer (to confirm, see §10).
-- `SC-6` The app runs inside the shared-hosting limits (see [trd.md](trd.md) NFRs).
+- `SC-6` Each app runs within the NFR limits in [trd.md](trd.md) on the host the client chooses, and each can be deployed and restarted without the other.
 
 ## 9. Clarifications that override the client PDF
 
@@ -178,11 +189,12 @@ The binding stack, its reasoning and the directory layout are in [trd.md §1–3
 | 1 | Attendance | Fingerprint machine only | **Both.** Self check-in/out (permission-based, approval) is **primary and built first**. Machine integration is designed now and built later. |
 | 2 | Assets | Stores bought date, price, shop or supplier | **Not stored.** Name, type, tag, serial, status, holder and history only. |
 | 3 | PO | "You only record it; you don't create it" | **Both directions.** We record POs **received** from customers *and* create POs **issued** to suppliers or subcontractors. |
-| 4 | Sales vs engineering billing | One block | **Two separate flows** that share only stock and the customer/supplier masters: showroom sales (Part A) and engineering PO → challan → invoice (Part B). |
+| 4 | Sales vs engineering billing | One block | **Two separate apps** (changed 2026-12-08, [ADR-0006](adr/0006-two-standalone-apps.md)): showroom sales in the Inventory app (Part A) and engineering PO → challan → invoice in the Engineering app (Part B). They share only stock, through Inventory's stock API; each keeps its own customers, suppliers and ledger. |
 | 5 | Payroll visibility | Admin only | Confirmed. No employee access at all, **no email or notification** of pay slips. |
 | 6 | Theme | n/a | Dark mode only. |
 | 7 | Inventory base | n/a | Behaviour follows our existing inventory app (`NOMAN1802/production`, `KS-KB-INV` variant), extended for retail + distributor. It is re-implemented on this stack, not copied. |
 | 8 | HR base | n/a | Attendance, leave and payroll behaviour follows our HRMS (`HR-MNG-V1`), trimmed as above. HRMS sales and accounting are **not** reused. |
+| 9 | App shape | One system | **Two standalone apps on separate subdomains** (Inventory, Engineering), each with its own client, server, database and login; HR for all staff in Engineering; the main domain kept for a possible e-commerce app (decided 2026-12-08). |
 
 ## 10. Open questions (to confirm with the client)
 1. **Self check-in approval.** Should every self check-in need Manager approval, or only late or edited ones? (Current assumption: every one.)

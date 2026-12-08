@@ -24,7 +24,7 @@ C. **Integers in a fixed minor unit.** Money in paisa (৳ 12.50 → `1250`), qu
 
 ## Decision
 
-We choose **C**. All arithmetic happens in integers inside `@bec/shared/calc`, with percentages rounded **half-up** to the paisa at line, discount, VAT and total ([trd.md §5.3](../trd.md#53-calculations-one-implementation-becsharedcalc)). The API speaks **decimal strings** (`"1250.00"`, `"12.500"`), and `@bec/shared/units` (`toPaisa`, `fromPaisa`, `toMilli`, `fromMilli`) is the only converter.
+We choose **C**. All arithmetic happens in integers inside `@bec/shared/calc`, with percentages rounded **half-up** to the paisa at line, discount, VAT and total ([trd.md §5.3](../trd.md#53-calculations-one-implementation-sharedcalc)). The API speaks **decimal strings** (`"1250.00"`, `"12.500"`), and `@bec/shared/units` (`toPaisa`, `fromPaisa`, `toMilli`, `fromMilli`) is the only converter.
 
 ## Consequences
 

@@ -1,8 +1,8 @@
 # Bismillah Engineering Corporation
 
-One web app, one login, for a hardware showroom and store (**Part A, Inventory**) and a service engineering firm (**Part B**: PO, challan, invoice, bill, assets, attendance, leave, payroll). Both parts share one stock count. Built by Bytespate Limited.
+Two standalone web apps for one company: **Inventory** for a hardware showroom and store, and **Engineering** for a service engineering firm (PO, challan, invoice, bill, assets, attendance, leave, payroll). Each has its own subdomain, client, server, database and logins. They share one stock count: Engineering takes stock through Inventory's integration API ([ADR-0006](docs/adr/0006-two-standalone-apps.md)). Built by Bytespate Limited.
 
-**Status:** docs done, code not started. Next: milestone M0 (foundation).
+**Status:** docs done, code not started. Next: milestone M0 (Inventory foundation).
 
 ## Start here
 
@@ -11,7 +11,7 @@ One web app, one login, for a hardware showroom and store (**Part A, Inventory**
 
 ## Run locally
 
-Not yet: the monorepo is scaffolded in M0. The planned commands are in [docs/getting-started.md §3](docs/getting-started.md#3-run-it-after-m0).
+Not yet: the Inventory projects are scaffolded in M0, Engineering in M3. The planned commands are in [docs/getting-started.md §3](docs/getting-started.md#3-run-it-after-m0).
 
 ## Docs
 
@@ -30,4 +30,4 @@ Not yet: the monorepo is scaffolded in M0. The planned commands are in [docs/get
 
 ## Stack
 
-TypeScript · Turborepo + pnpm · Express 5 · MongoDB + Mongoose · Zod · React 19 + Vite SPA · TanStack Query · Tailwind 4 + shadcn/ui · pdfkit · exceljs. Hosted on cPanel shared hosting with MongoDB Atlas. See [ADR-0001](docs/adr/0001-express-and-vite-spa-on-cpanel.md) and [ADR-0002](docs/adr/0002-mongodb-with-transactions.md).
+TypeScript · pnpm (one repo, no monorepo tooling) · Express 5 · MongoDB + Mongoose · Zod · React 19 + Vite SPA · TanStack Query · Tailwind 4 + shadcn/ui · pdfkit · exceljs. Hosting is the client's choice; the code keeps to shared-hosting limits so it runs on any Node host with a MongoDB replica set. See [ADR-0006](docs/adr/0006-two-standalone-apps.md), [ADR-0002](docs/adr/0002-mongodb-with-transactions.md) and [ADR-0005](docs/adr/0005-cpanel-runtime-limits.md).

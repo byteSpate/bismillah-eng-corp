@@ -47,16 +47,16 @@ A classic SRS (IEEE 830 / ISO 29148) has the chapters on the left. In this proje
 | [NFR-2](trd.md#4-non-functional-requirements) | List endpoints (≤ 50 rows), p95 < 400 ms | M1 | — |
 | [NFR-3](trd.md#4-non-functional-requirements) | Create sale (≤ 30 lines) incl. stock, ledger and number, p95 < 1 s | M2 | — |
 | [NFR-4](trd.md#4-non-functional-requirements) | PDF documents < 1.5 s | M2 | — |
-| [NFR-5](trd.md#4-non-functional-requirements) | Reports and Excel (≤ 20k rows) < 10 s, streamed | M5 | — |
+| [NFR-5](trd.md#4-non-functional-requirements) | Reports and Excel (≤ 20k rows) < 10 s, streamed | M6 | — |
 | [NFR-6](trd.md#4-non-functional-requirements) | Cold start after idle < 4 s | Deploy | — |
 | [NFR-7](trd.md#4-non-functional-requirements) | API memory < 300 MB RSS | Deploy | — |
-| [NFR-8](trd.md#4-non-functional-requirements) | Initial web bundle < 250 KB gzip, feature routes lazy | M6 | — |
+| [NFR-8](trd.md#4-non-functional-requirements) | Initial web bundle < 250 KB gzip, feature routes lazy | M7 | — |
 | [NFR-9](trd.md#4-non-functional-requirements) | 2–5 counters at once, zero oversell (race test) | M2 | — |
-| [NFR-10](trd.md#4-non-functional-requirements) | Chrome/Edge at 1366 px; Android Chrome ≥ 360 px | M6 | — |
+| [NFR-10](trd.md#4-non-functional-requirements) | Chrome/Edge at 1366 px; Android Chrome ≥ 360 px | M7 | — |
 
 ### 3.2 Functional
 
-The milestone column follows the build order in [plan.md](plan.md). Where one PRD bullet spans two milestones, it is listed under the milestone that finishes it.
+The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inventory, M3 Engineering foundation + stock API, M4 engineering paperwork, M5 HR + payroll, M6 reports in both apps, M7 stabilize). Section A is the Inventory app, section B the Engineering app. Where one PRD bullet spans two milestones, it is listed under the milestone that finishes it.
 
 #### A1. Products and catalog
 
@@ -124,83 +124,94 @@ The milestone column follows the build order in [plan.md](plan.md). Where one PR
 | [FR-A7-01](prd.md#a7-stock-control) | Live stock is shown for every product, with a low-stock warning below the minimum. | M1 | — |
 | [FR-A7-02](prd.md#a7-stock-control) | Per-product stock history lists every movement, by type. | M1 | — |
 | [FR-A7-03](prd.md#a7-stock-control) | After a physical count, Admin adjusts stock and must give a reason. | M1 | — |
+| [FR-A7-04](prd.md#a7-stock-control) | Stock API for other apps: product search, issue stock for a challan, reverse; one revocable key per app. *(added 2026-12-08)* | M3 | — |
 
 #### A8. Expenses, dashboard and reports
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-A8-01](prd.md#a8-expenses-dashboard-and-reports) | Shop expenses (rent, utilities, transport, others) are recorded by category. | M5 | — |
-| [FR-A8-02](prd.md#a8-expenses-dashboard-and-reports) | The dashboard shows today's sales, today's purchases, customer dues, supplier dues, low-stock items and top products. | M5 | — |
-| [FR-A8-03](prd.md#a8-expenses-dashboard-and-reports) | Date-range reports (daily, sales, purchases, stock, dues, expenses, P&L and more) export to Excel and PDF. | M5 | — |
+| [FR-A8-01](prd.md#a8-expenses-dashboard-and-reports) | Shop expenses by category; showroom salaries entered by hand (payroll is in Engineering). *(changed 2026-12-08)* | M6 | — |
+| [FR-A8-02](prd.md#a8-expenses-dashboard-and-reports) | The dashboard shows today's sales, today's purchases, customer dues, supplier dues, low-stock items and top products. | M6 | — |
+| [FR-A8-03](prd.md#a8-expenses-dashboard-and-reports) | Date-range reports (daily, sales, purchases, stock, dues, expenses, P&L and more) export to Excel and PDF. | M6 | — |
 
 #### B1. PO received → challan → invoice → payment
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B1-01](prd.md#b1-po-received--challan--invoice--payment) | Admin records a PO received (number, date, customer, lines, delivery date) and attaches the customer's PO file. | M3 | — |
-| [FR-B1-02](prd.md#b1-po-received--challan--invoice--payment) | A direct job without a PO follows the same challan and invoice steps. | M3 | — |
-| [FR-B1-03](prd.md#b1-po-received--challan--invoice--payment) | PO lines are goods (store product) or service (free text). | M3 | — |
-| [FR-B1-04](prd.md#b1-po-received--challan--invoice--payment) | One PO has many challans; challan goods leave the shared store stock; ordered / delivered / remaining shown per line. | M3 | — |
-| [FR-B1-05](prd.md#b1-po-received--challan--invoice--payment) | Invoice built from one or more challans and/or service lines, with VAT (no income tax or AIT). | M3 | — |
-| [FR-B1-06](prd.md#b1-po-received--challan--invoice--payment) | Engineering payments are full or part, with method and date; the amount owed updates. | M3 | — |
-| [FR-B1-07](prd.md#b1-po-received--challan--invoice--payment) | PO states: Received → Partly delivered → Delivered → Invoiced → Paid. | M3 | — |
-| [FR-B1-08](prd.md#b1-po-received--challan--invoice--payment) | The PO summary, challan and invoice print or download as PDFs with name and logo. | M3 | — |
+| [FR-B1-01](prd.md#b1-po-received--challan--invoice--payment) | Admin records a PO received (number, date, customer, lines, delivery date) and attaches the customer's PO file. | M4 | — |
+| [FR-B1-02](prd.md#b1-po-received--challan--invoice--payment) | A direct job without a PO follows the same challan and invoice steps. | M4 | — |
+| [FR-B1-03](prd.md#b1-po-received--challan--invoice--payment) | PO lines are goods (store product) or service (free text). | M4 | — |
+| [FR-B1-04](prd.md#b1-po-received--challan--invoice--payment) | One PO has many challans; challan goods leave store stock through Inventory's stock API; ordered / delivered / remaining per line. | M4 | — |
+| [FR-B1-05](prd.md#b1-po-received--challan--invoice--payment) | Invoice built from one or more challans and/or service lines, with VAT (no income tax or AIT). | M4 | — |
+| [FR-B1-06](prd.md#b1-po-received--challan--invoice--payment) | Engineering payments are full or part, with method and date; the amount owed updates. | M4 | — |
+| [FR-B1-07](prd.md#b1-po-received--challan--invoice--payment) | PO states: Received → Partly delivered → Delivered → Invoiced → Paid. | M4 | — |
+| [FR-B1-08](prd.md#b1-po-received--challan--invoice--payment) | The PO summary, challan and invoice print or download as PDFs with name and logo. | M4 | — |
+| [FR-B1-09](prd.md#b1-po-received--challan--invoice--payment) | Challan waits as "stock not confirmed" if Inventory is unreachable and retries; never issues twice; only confirmed challans invoiced. *(added 2026-12-08)* | M4 | — |
 
 #### B2. PO issued → supplier bill → payment
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B2-01](prd.md#b2-po-issued--supplier-bill--payment) | The firm creates POs issued to its own suppliers and subcontractors. | M3 | — |
-| [FR-B2-02](prd.md#b2-po-issued--supplier-bill--payment) | A supplier bill records what we must pay. | M3 | — |
-| [FR-B2-03](prd.md#b2-po-issued--supplier-bill--payment) | Bills are paid in full or in part and appear in the same supplier ledger as purchases. | M3 | — |
-| [FR-B2-04](prd.md#b2-po-issued--supplier-bill--payment) | The PO issued and the bill print as PDFs. | M3 | — |
+| [FR-B2-01](prd.md#b2-po-issued--supplier-bill--payment) | The firm creates POs issued to its own suppliers and subcontractors. | M4 | — |
+| [FR-B2-02](prd.md#b2-po-issued--supplier-bill--payment) | A supplier bill records what we must pay. | M4 | — |
+| [FR-B2-03](prd.md#b2-po-issued--supplier-bill--payment) | Bills paid in full or part, in the Engineering app's own supplier ledger. *(changed 2026-12-08)* | M4 | — |
+| [FR-B2-04](prd.md#b2-po-issued--supplier-bill--payment) | The PO issued and the bill print as PDFs. | M4 | — |
 
 #### B3. Assets (simple register, Admin only)
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B3-01](prd.md#b3-assets-simple-register-admin-only) | One list that answers two questions: what do we own, and who has it now? | M3 | — |
-| [FR-B3-02](prd.md#b3-assets-simple-register-admin-only) | Asset fields: name, type, tag, serial, status, current holder and since when, notes. | M3 | — |
-| [FR-B3-03](prd.md#b3-assets-simple-register-admin-only) | Not stored, by client request: purchase date, purchase price, shop or supplier. | M3 | — |
-| [FR-B3-04](prd.md#b3-assets-simple-register-admin-only) | The flow: Admin adds the item, assigns a holder with a date, and taps Return when it comes back. | M3 | — |
-| [FR-B3-05](prd.md#b3-assets-simple-register-admin-only) | Search, filter, Excel import and export. | M3 | — |
-| [FR-B3-06](prd.md#b3-assets-simple-register-admin-only) | Employees cannot request assets and don't see this part. | M3 | — |
+| [FR-B3-01](prd.md#b3-assets-simple-register-admin-only) | One list that answers two questions: what do we own, and who has it now? | M4 | — |
+| [FR-B3-02](prd.md#b3-assets-simple-register-admin-only) | Asset fields: name, type, tag, serial, status, current holder and since when, notes. | M4 | — |
+| [FR-B3-03](prd.md#b3-assets-simple-register-admin-only) | Not stored, by client request: purchase date, purchase price, shop or supplier. | M4 | — |
+| [FR-B3-04](prd.md#b3-assets-simple-register-admin-only) | The flow: Admin adds the item, assigns a holder with a date, and taps Return when it comes back. | M4 | — |
+| [FR-B3-05](prd.md#b3-assets-simple-register-admin-only) | Search, filter, Excel import and export. | M4 | — |
+| [FR-B3-06](prd.md#b3-assets-simple-register-admin-only) | Employees cannot request assets and don't see this part. | M4 | — |
 
 #### B4. Attendance (two sources, self check-in first)
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B4-01](prd.md#b4-attendance-two-sources-self-check-in-first) | Primary, built now: self check-in/out. | M4 | — |
-| [FR-B4-02](prd.md#b4-attendance-two-sources-self-check-in-first) | Secondary, designed now and built later: attendance machine. | M4 | — |
-| [FR-B4-03](prd.md#b4-attendance-two-sources-self-check-in-first) | Each day is marked Present, Late, Absent or On leave (plus Holiday or Weekend). | M4 | — |
-| [FR-B4-04](prd.md#b4-attendance-two-sources-self-check-in-first) | Staff cannot change their own times. | M4 | — |
-| [FR-B4-05](prd.md#b4-attendance-two-sources-self-check-in-first) | The daily list shows everyone to Admin and the team to a Manager. | M4 | — |
+| [FR-B4-01](prd.md#b4-attendance-two-sources-self-check-in-first) | Primary, built now: self check-in/out. | M5 | — |
+| [FR-B4-02](prd.md#b4-attendance-two-sources-self-check-in-first) | Secondary, designed now and built later: attendance machine. | M5 | — |
+| [FR-B4-03](prd.md#b4-attendance-two-sources-self-check-in-first) | Each day is marked Present, Late, Absent or On leave (plus Holiday or Weekend). | M5 | — |
+| [FR-B4-04](prd.md#b4-attendance-two-sources-self-check-in-first) | Staff cannot change their own times. | M5 | — |
+| [FR-B4-05](prd.md#b4-attendance-two-sources-self-check-in-first) | The daily list shows everyone to Admin and the team to a Manager. | M5 | — |
+| [FR-B4-06](prd.md#b4-attendance-two-sources-self-check-in-first) | HR for all staff (showroom included) lives in the Engineering app. *(added 2026-12-08)* | M5 | — |
 
 #### B5. Leave (same behaviour as our HRMS)
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B5-01](prd.md#b5-leave-same-behaviour-as-our-hrms) | Admin sets leave types and yearly days per the Bangladesh Labour Act; HRMS leave rules are reused. | M4 | — |
-| [FR-B5-02](prd.md#b5-leave-same-behaviour-as-our-hrms) | An employee picks a type and dates and sends the request. | M4 | — |
-| [FR-B5-03](prd.md#b5-leave-same-behaviour-as-our-hrms) | On approval, the balance updates and attendance for those days shows Leave. | M4 | — |
-| [FR-B5-04](prd.md#b5-leave-same-behaviour-as-our-hrms) | Admin sees all leave in a calendar and has a month report. | M4 | — |
+| [FR-B5-01](prd.md#b5-leave-same-behaviour-as-our-hrms) | Admin sets leave types and yearly days per the Bangladesh Labour Act; HRMS leave rules are reused. | M5 | — |
+| [FR-B5-02](prd.md#b5-leave-same-behaviour-as-our-hrms) | An employee picks a type and dates and sends the request. | M5 | — |
+| [FR-B5-03](prd.md#b5-leave-same-behaviour-as-our-hrms) | On approval, the balance updates and attendance for those days shows Leave. | M5 | — |
+| [FR-B5-04](prd.md#b5-leave-same-behaviour-as-our-hrms) | Admin sees all leave in a calendar and has a month report. | M5 | — |
 
 #### B6. Payroll (Admin only, invisible to everyone else)
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B6-01](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Only Admin can see or touch salary. | M4 | — |
-| [FR-B6-02](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Admin sets each person's salary: basic, allowances and deductions. | M4 | — |
-| [FR-B6-03](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Monthly payroll run: open month → generate → check → approve → mark Paid → print pay sheet and slips. | M4 | — |
-| [FR-B6-04](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Admin views past months; paid salaries post as a salary expense. | M4 | — |
+| [FR-B6-01](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Only Admin can see or touch salary. | M5 | — |
+| [FR-B6-02](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Admin sets each person's salary: basic, allowances and deductions. | M5 | — |
+| [FR-B6-03](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Monthly payroll run: open month → generate → check → approve → mark Paid → print pay sheet and slips. | M5 | — |
+| [FR-B6-04](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Admin views past months; paid salaries post as a salary expense in Engineering. | M5 | — |
+
+#### B7. Parties, payments, expenses and reports (Engineering app)
+
+| ID | Requirement (summary) | Milestone | Verified by |
+|---|---|---|---|
+| [FR-B7-01](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | The Engineering app keeps its own customers (mostly companies) and suppliers/subcontractors, each with a ledger. *(added 2026-12-08)* | M4 | — |
+| [FR-B7-02](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Payments in (against engineering invoices) and out (against bills) are recorded in the Engineering app, with money receipts and … *(added 2026-12-08)* | M4 | — |
+| [FR-B7-03](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Engineering expenses, dashboard and reports (receivables, payables, challan cost, P&L) with Excel/PDF. *(added 2026-12-08)* | M6 | — |
 
 ### 3.3 Success criteria
 
 | ID | Criterion (summary) | Checked in | Verified by |
 |---|---|---|---|
-| [SC-1](prd.md#8-success-criteria-acceptance-at-the-product-level) | Stock on screen equals the sum of the product's movements, for every product, always. | M6 | — |
-| [SC-2](prd.md#8-success-criteria-acceptance-at-the-product-level) | No sale or challan can push stock below zero, even with two counters selling the same item at the same second. | M6 | — |
-| [SC-3](prd.md#8-success-criteria-acceptance-at-the-product-level) | Every customer and supplier balance can be reproduced from their ledger lines. | M6 | — |
-| [SC-4](prd.md#8-success-criteria-acceptance-at-the-product-level) | A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly. | M6 | — |
-| [SC-5](prd.md#8-success-criteria-acceptance-at-the-product-level) | All listed documents print as A4 PDFs with logo. | M6 | — |
-| [SC-6](prd.md#8-success-criteria-acceptance-at-the-product-level) | The app runs inside the shared-hosting limits (see trd.md NFRs). | M6 | — |
+| [SC-1](prd.md#8-success-criteria-acceptance-at-the-product-level) | Stock on screen equals the sum of the product's movements, for every product, always. | M7 | — |
+| [SC-2](prd.md#8-success-criteria-acceptance-at-the-product-level) | No sale or challan can push stock below zero, even with two counters selling the same item at the same second. | M7 | — |
+| [SC-3](prd.md#8-success-criteria-acceptance-at-the-product-level) | Every customer and supplier balance can be reproduced from their ledger lines. | M7 | — |
+| [SC-4](prd.md#8-success-criteria-acceptance-at-the-product-level) | A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly. | M7 | — |
+| [SC-5](prd.md#8-success-criteria-acceptance-at-the-product-level) | All listed documents print as A4 PDFs with logo. | M7 | — |
+| [SC-6](prd.md#8-success-criteria-acceptance-at-the-product-level) | Each app runs within the NFR limits on the client's host and deploys and restarts on its own. | M7 | — |
