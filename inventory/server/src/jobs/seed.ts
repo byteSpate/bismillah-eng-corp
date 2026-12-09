@@ -1,0 +1,39 @@
+import { z } from 'zod';
+import { phoneSchema } from '@shared/schemas/common';
+import { passwordSchema } from '@shared/schemas/auth';
+import { logger } from '../lib/logger';
+import { hashPassword } from '../modules/auth/password';
+import { ensureDefaults } from '../modules/settings/settings.service';
+import { User } from '../modules/users/user.model';
+
+const seedEnvSchema = z.object({
+  SEED_ADMIN_NAME: z.string().trim().min(1, 'SEED_ADMIN_NAME is required'),
+  SEED_ADMIN_PHONE: phoneSchema,
+  SEED_ADMIN_PASSWORD: passwordSchema,
+});
+
+/**
+ * Idempotent: syncs indexes, writes default settings, and creates the first Admin if there is no
+ * Admin yet. The Admin must change the password at first login.
+ */
+export async function seed(): Promise<void> {
+  await Promise.all([User.syncIndexes()]);
+  await ensureDefaults();
+  if (await User.exists({ role: 'ADMIN' })) {
+    logger().info('seed: an Admin already exists; no user created');
+    return;
+  }
+  const parsed = seedEnvSchema.safeParse(process.env);
+  if (!parsed.success) {
+    throw new Error(`seed: ${parsed.error.issues.map((i) => i.message).join('; ')}`);
+  }
+  const { SEED_ADMIN_NAME, SEED_ADMIN_PHONE, SEED_ADMIN_PASSWORD } = parsed.data;
+  await User.create({
+    name: SEED_ADMIN_NAME,
+    phone: SEED_ADMIN_PHONE,
+    role: 'ADMIN',
+    passwordHash: await hashPassword(SEED_ADMIN_PASSWORD),
+    mustChangePassword: true,
+  });
+  logger().info({ phone: SEED_ADMIN_PHONE }, 'seed: first Admin created');
+}

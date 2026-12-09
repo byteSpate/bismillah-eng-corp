@@ -1,0 +1,42 @@
+/*
+ * Design tokens: the only colors, sizes and weights the app may use (docs/design-system.md).
+ * Tailwind's own palette, text sizes and weights are cleared, so bg-zinc-800 or text-[13px]
+ * simply don't exist. Dark only: these values are the theme.
+ */
+@theme {
+  --color-*: initial;
+  --color-background: oklch(0.145 0 0);
+  --color-card: oklch(0.205 0 0);
+  --color-popover: oklch(0.235 0 0);
+  --color-muted: oklch(0.269 0 0);
+  --color-border: oklch(1 0 0 / 10%);
+  --color-input: oklch(1 0 0 / 15%);
+  --color-foreground: oklch(0.985 0 0);
+  --color-muted-foreground: oklch(0.708 0 0);
+  --color-primary: oklch(0.922 0 0);
+  --color-primary-foreground: oklch(0.205 0 0);
+  --color-ring: oklch(0.556 0 0);
+  --color-success: #4cc38a;
+  --color-warning: #e5b567;
+  --color-danger: #ff8a80;
+  --color-info: #7aa7e0;
+
+  --font-sans: 'Inter Variable', 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+}

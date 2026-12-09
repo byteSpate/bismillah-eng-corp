@@ -151,8 +151,8 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
 
 ### 5.5 Security
 - **Passwords:** bcryptjs cost 12, min 8 chars, forced change at first login and after an Admin reset.
-- **Lockout:** 5 failed logins → locked 15 min (stored on the user). The error is a generic `INVALID_CREDENTIALS` (no user enumeration).
-- **Tokens:** access JWT (15 min) in cookie `bec_at`, and an opaque refresh token (7 days, stored hashed, **rotated on every use**, reuse → revoke all) in `bec_rt`. Both are `HttpOnly; Secure; SameSite=Strict`. A `tokenVersion` on the user ends sessions after a password, role or active-status change.
+- **Lockout:** 5 failed logins → locked 15 min (stored on the user). The error is a generic `INVALID_CREDENTIALS` (no user enumeration); a locked account answers `ACCOUNT_LOCKED` with the unlock time, a disabled one `ACCOUNT_DISABLED`. A network with 20 failed logins in 15 min (counted from `LOGIN_FAIL` audit entries by IP) gets `429 RATE_LIMITED`.
+- **Tokens:** access JWT (15 min) in cookie `bec_at`, and an opaque refresh token (7 days, stored hashed, **rotated on every use**, reuse → revoke all) in `bec_rt`. Both are `HttpOnly; Secure; SameSite=Strict`; `bec_rt` is scoped to `Path=/api/auth`. A refresh token reused within 30 s of its rotation (two tabs refreshing at once) is not treated as theft. A `tokenVersion` on the user, checked on every request, ends sessions after a password, role or active-status change.
 - **CSRF:** same origin + SameSite=Strict + required header `X-Requested-With: bec` on non-GET requests.
 - **Default deny:** every route must call `authorize('<permission>')`. A test walks the Express router and fails if any route lacks it.
 - **Row scope** (Manager → team, Staff/Employee → self) is applied in services and never trusted from the client.
@@ -164,7 +164,7 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
 - **Audit log** for create, void, approve, reject, correct, lock and failed login.
 
 ### 5.6 Logging and errors
-- pino JSON logs to `APP_DATA_DIR/logs`, kept for 14 days. Every request has a `requestId` (also in the `X-Request-Id` header and in error bodies).
+- pino JSON logs to `APP_DATA_DIR/logs`, one file per day (`app-YYYY-MM-DD.log`), kept for 14 days by the `logs:prune` job (stdout in development). Every request has a `requestId` (also in the `X-Request-Id` header and in error bodies).
 - 500 responses never include stack traces.
 
 ### 5.7 PDFs and Excel
@@ -201,7 +201,7 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
 |---|---|
 | 400 | `VALIDATION_FAILED` (zod issues in `details`) |
 | 401 | `UNAUTHENTICATED`, `TOKEN_EXPIRED`, `INVALID_CREDENTIALS` |
-| 403 | `FORBIDDEN`, `ACCOUNT_LOCKED`, `PASSWORD_CHANGE_REQUIRED` |
+| 403 | `FORBIDDEN`, `ACCOUNT_LOCKED`, `ACCOUNT_DISABLED`, `PASSWORD_CHANGE_REQUIRED` |
 | 404 | `NOT_FOUND` (also for rows outside the caller's scope) |
 | 409 | `DUPLICATE`, `INSUFFICIENT_STOCK`, `OVER_RETURN`, `OVER_DELIVERY`, `OVER_PAYMENT`, `ALREADY_DECIDED`, `OPENING_LOCKED` |
 | 422 | `BUSINESS_RULE` (e.g. a walk-in sale with dues) |
@@ -237,19 +237,20 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | POST | `/auth/login` | public | `{ login, password }` → `{ user, mustChangePassword }` + cookies |
 | POST | `/auth/refresh` | cookie | → 204 (rotates) |
 | POST | `/auth/logout` | any | → 204 |
-| POST | `/auth/change-password` | any | `{ currentPassword, newPassword }` → 204 |
-| GET | `/auth/me` | any | `{ id, name, role, employeeId, permissions[] }` |
+| POST | `/auth/change-password` | any | `{ currentPassword, newPassword }` → the updated `me` (sessions on other devices end) |
+| GET | `/auth/me` | any | `{ id, name, role, permissions[], mustChangePassword }` (+ `employeeId` in Engineering) |
 | GET | `/notifications`, `/notifications/unread-count` | any | own only |
 | POST | `/notifications/:id/read`, `/notifications/read-all` | any | 204 |
 
 #### Admin: users, settings, audit [Both]
 | Method | Path | Notes |
 |---|---|---|
-| GET/POST | `/users` | `{ employeeId?, phone, email?, role }` → temporary password returned once (`employeeId` in Engineering only) |
-| PATCH | `/users/:id` | role, isActive |
+| GET | `/users` | `?page&limit&q&role&active` |
+| POST | `/users` | Inventory `{ name, phone, email?, role }` · Engineering `{ employeeId?, phone, email?, role }` → `{ user, temporaryPassword }`, the password returned once |
+| PATCH | `/users/:id` | `name`, `role`, `isActive` (not your own role or active status: `422 BUSINESS_RULE`) |
 | POST | `/users/:id/reset-password` | temporary password returned once |
-| GET/PUT | `/settings/:key` | Inventory: `company`, `vat` · Engineering: `company`, `vat`, `attendance`, `payroll` |
-| POST | `/settings/company/logo` | multipart |
+| GET/PUT | `/settings/:key` (PUT body `{ value }`) | Inventory: `company`, `vat` · Engineering: `company`, `vat`, `attendance`, `payroll` |
+| POST | `/settings/company/logo` | multipart (Inventory: built with the first printed document, M1) |
 | GET | `/audit-logs` | `?entity&entityId&actorId&from&to` |
 
 #### Catalog, opening, stock [Inventory]
