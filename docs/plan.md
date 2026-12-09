@@ -6,6 +6,32 @@
 
 ---
 
+## 2026-12-09 (rev 4): M1 catalog built (categories, units, products)
+
+**Decided**
+1. **Built** on `feat/m1-catalog` (PR into `inventory`): categories, units and products, with search, filters, the POS lookup and Excel import/export (FR-A1-01 … FR-A1-05). Server routes, rules and errors are in trd.md §6.4; fields and indexes in schema.md §2.
+2. **Import updates existing codes** (owner's choice, 2026-12-09): a row whose code exists updates that product's name, category, unit, prices and min stock. A code twice in one file is a row error. Import never touches stock, cost or the active flag, and saves nothing while any row has an error.
+3. **Small rules the docs didn't fix, chosen here:**
+   - product codes are stored upper-case;
+   - category and unit names are unique ignoring case;
+   - the seed adds 11 common units;
+   - a product with stock can't change unit;
+   - a unit can't turn off decimals while a product of it holds a fractional quantity;
+   - cost fields (`buyPrice`, `avgCost`) go only to roles with `products.write`, so Showroom staff don't see them.
+4. **Categories and units are tabs on Products** (`/products/categories`, `/products/units`); the nav in app-flow §3 is unchanged.
+5. **Uploads use `multer`** (memory storage, pure JS), checked for type and the 10 MB limit (trd.md §5.5).
+6. **Feature routes are lazy** (NFR-8). The entry bundle is 247.9 KB gzip, still just under 250 KB, because it is mostly libraries (React, Base UI, zod, React Router). Lazy pages alone won't keep it under; look at splitting zod out of the shell or trimming Base UI imports before M2 adds the POS.
+7. **Verified:** server 128 tests, including a 4,000-product import (< 30 s) and search (< 300 ms) in a single run on the in-memory DB (NFR-1 still needs its p95 measured on the host). Playwright 9 tests (M0 shell + catalog), run twice.
+
+**Next**
+- PR `feat/m1-catalog` → `inventory`.
+- Rest of M1 from `inventory`: customers and suppliers, then StockService + stock movements, LedgerService, opening balance, purchases, supplier payments, stock adjustment and the Low stock page.
+
+**Open**
+- None new.
+
+---
+
 ## 2026-12-09 (rev 3): M0 Inventory foundation built
 
 **Decided**

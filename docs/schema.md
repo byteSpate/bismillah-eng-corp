@@ -96,7 +96,7 @@ Same key + different `bodyHash` → `409 DUPLICATE`. Only 2xx answers are kept; 
 
 ### auditLogs  (append-only)
 ```
-actor: → User?   action: String!   entity: String!   entityId: ObjectId?
+actor: → User?   action: String!   entity: String!   entityId: ObjectId?   // actions: @shared/enums AUDIT_ACTIONS (incl. DELETE, IMPORT)
 before: Mixed?   after: Mixed?   reason: String?   ip: String?
 indexes: { entity:1, entityId:1 }, { actor:1, createdAt:-1 }, { createdAt:-1 }, { action:1, ip:1, createdAt:-1 }   // last one: failed logins per IP (429)
 ```
@@ -125,10 +125,11 @@ Each app has its own catalog and its own stock (Engineering's since 2026-12-09, 
 categories: { name: String! unique, isActive = true }
 units:      { name: String! unique, shortName: String! unique, allowDecimals: Boolean = false, isActive = true }
 ```
+Unique names ignore case (index collation `{ locale: 'en', strength: 2 }`). The seed adds common units (pcs, box, set, pair, roll, coil, pkt whole; m, ft, kg, L with decimals). A category or unit is deleted only when no product uses it.
 
 ### products
 ```
-code: String!             unique
+code: String!             unique            // stored upper-case
 name: String!
 nameLower: String!                          // for case-insensitive search
 category: → Category!

@@ -29,6 +29,7 @@ The system is **two standalone apps**, Inventory and Engineering ([ADR-0006](adr
 | UI | **Tailwind CSS 4** + **shadcn/ui** (Base UI) + **Remix Icon**, i.e. the HRMS component base, in each client's `src/ui` (`@ui`) |
 | Toasts / dates | **sonner** / **date-fns** + `@date-fns/tz` (Asia/Dhaka) |
 | PDF / Excel / mail | **pdfkit** / **exceljs** / **nodemailer** (SMTP) |
+| Uploads | **multer** (memory storage; pure JS) |
 | Logging | **pino** |
 | Tests | **Vitest** + **Supertest** + **mongodb-memory-server** (replica-set mode); **Playwright** for UI smoke |
 
@@ -256,12 +257,16 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 #### Catalog, opening, stock [Inventory]
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| GET | `/products` | A M S | `?q&categoryId&lowStock&active` (cost fields hidden from S) |
-| GET | `/products/lookup` | A M S | `?q&tier=SHOP\|WHOLESALE` → ≤ 20 rows for the POS |
-| POST/PATCH | `/products`, `/products/:id` | A M | `{ code, name, categoryId, unitId, buyPrice, shopPrice, wholesalePrice, minStock }` |
+| GET | `/products` | A M S | `?page&limit&q&categoryId&lowStock=true&active`. `q` matches the start of the code or any part of the name. Each row carries `category {id,name}`, `unit {id,shortName,allowDecimals}` and `lowStock` (`minStock > 0` and `stockQty ≤ minStock`). `buyPrice` and `avgCost` are `null` for S |
+| GET | `/products/:id` | A M S | one row as above |
+| GET | `/products/lookup` | A M S | `?q&tier=SHOP\|WHOLESALE` → ≤ 20 active rows for the POS `{ id, code, name, unit, price, stockQty }`: exact code first, then codes starting with `q`, then names containing it |
+| POST/PATCH | `/products`, `/products/:id` | A M | `{ code, name, categoryId, unitId, buyPrice, shopPrice, wholesalePrice, minStock }`; PATCH takes any of them plus `isActive`. Codes are stored upper-case. Category and unit must be active. `minStock` must be whole for a unit without decimals. A product with stock can't change unit (`422 BUSINESS_RULE`) |
 | GET | `/products/:id/movements` | A M | stock history |
-| POST | `/products/import` · GET `/products/export` | A M | xlsx; import does a dry run first (`?commit=true` to save) |
-| CRUD | `/categories`, `/units` | read A M S · write A M | |
+| POST | `/products/import` | A M | multipart, one `.xlsx` in field `file` (≤ 10 MB, ≤ 10,000 rows), columns as the template. Always a dry run unless `?commit=true`; it saves only when no row has an error. A code that exists updates that product; stock, cost and the active flag are never changed by import. → `{ committed, total, toCreate, toUpdate, errors: [{ row, column, message }] }` |
+| GET | `/products/export` | A M | xlsx of every product (template columns + Stock, Active); `?template=true` gives the headers only |
+| GET | `/categories`, `/units` | A M S | `?q&active`, every row (short lists), each with `productCount` |
+| POST/PATCH | `/categories`, `/units` (`/:id`) | A M | category `{ name }`; unit `{ name, shortName, allowDecimals }`; PATCH also `isActive`. Names are unique ignoring case (`409 DUPLICATE`). A unit can't turn off decimals while a product of it holds a fractional quantity (`422`) |
+| DELETE | `/categories/:id`, `/units/:id` | A M | only when no product uses it (`422 BUSINESS_RULE`, deactivate instead) → 204 |
 | GET/PUT | `/opening` , `/opening/stock-lines` | A | lines `[{ productId, qty, unitCost }]`, DRAFT only |
 | POST | `/opening/lock` | A | posts opening movements + ledger |
 | POST | `/opening/changes` | A | after lock, `{ target, newValue, reason }` |

@@ -40,6 +40,7 @@ export const STATUS: Record<string, { tone: BadgeTone; label: string }> = {
   SOLD: { tone: 'neutral', label: 'Sold' },
   VOIDED: { tone: 'neutral', label: 'Voided' },
   DISABLED: { tone: 'neutral', label: 'Disabled' },
+  INACTIVE: { tone: 'neutral', label: 'Inactive' },
 };
 
 /** Unknown codes still render as neutral text, "SOME_CODE" → "Some code". */

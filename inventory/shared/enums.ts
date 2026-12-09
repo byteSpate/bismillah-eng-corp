@@ -39,5 +39,11 @@ export const AUDIT_ACTIONS = [
   'REJECT',
   'CORRECT',
   'LOCK',
+  'DELETE',
+  'IMPORT',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/** Which price a product lookup returns (trd.md §6.4: /products/lookup?tier). */
+export const PRICE_TIERS = ['SHOP', 'WHOLESALE'] as const;
+export type PriceTier = (typeof PRICE_TIERS)[number];
