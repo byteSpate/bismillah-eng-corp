@@ -1,6 +1,6 @@
 ---
 status: active
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-09
 ---
 
 # Software Requirements Specification (SRS): index
@@ -56,7 +56,7 @@ A classic SRS (IEEE 830 / ISO 29148) has the chapters on the left. In this proje
 
 ### 3.2 Functional
 
-The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inventory, M3 Engineering foundation + stock API, M4 engineering paperwork, M5 HR + payroll, M6 reports in both apps, M7 stabilize). Section A is the Inventory app, section B the Engineering app. Where one PRD bullet spans two milestones, it is listed under the milestone that finishes it.
+The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inventory, M3 Engineering foundation, M4 Engineering stock and paperwork, M5 HR + payroll, M6 reports in both apps, M7 stabilize). Section A is the Inventory app, section B the Engineering app. Where one PRD bullet spans two milestones, it is listed under the milestone that finishes it.
 
 #### A1. Products and catalog
 
@@ -122,9 +122,9 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
 | [FR-A7-01](prd.md#a7-stock-control) | Live stock is shown for every product, with a low-stock warning below the minimum. | M1 | — |
-| [FR-A7-02](prd.md#a7-stock-control) | Per-product stock history lists every movement, by type. | M1 | — |
+| [FR-A7-02](prd.md#a7-stock-control) | Per-product stock history lists every movement, by type (no challan movements). *(changed 2026-12-09)* | M1 | — |
 | [FR-A7-03](prd.md#a7-stock-control) | After a physical count, Admin adjusts stock and must give a reason. | M1 | — |
-| [FR-A7-04](prd.md#a7-stock-control) | Stock API for other apps: product search, issue stock for a challan, reverse; one revocable key per app. *(added 2026-12-08)* | M3 | — |
+| [FR-A7-04](prd.md#a7-stock-control) | ~~Stock API for other apps.~~ **Withdrawn 2026-12-09** (ADR-0007) | — | — |
 
 #### A8. Expenses, dashboard and reports
 
@@ -140,13 +140,13 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 |---|---|---|---|
 | [FR-B1-01](prd.md#b1-po-received--challan--invoice--payment) | Admin records a PO received (number, date, customer, lines, delivery date) and attaches the customer's PO file. | M4 | — |
 | [FR-B1-02](prd.md#b1-po-received--challan--invoice--payment) | A direct job without a PO follows the same challan and invoice steps. | M4 | — |
-| [FR-B1-03](prd.md#b1-po-received--challan--invoice--payment) | PO lines are goods (store product) or service (free text). | M4 | — |
-| [FR-B1-04](prd.md#b1-po-received--challan--invoice--payment) | One PO has many challans; challan goods leave store stock through Inventory's stock API; ordered / delivered / remaining per line. | M4 | — |
+| [FR-B1-03](prd.md#b1-po-received--challan--invoice--payment) | PO lines are goods (Engineering's own product) or service (free text). *(changed 2026-12-09)* | M4 | — |
+| [FR-B1-04](prd.md#b1-po-received--challan--invoice--payment) | One PO has many challans; challan goods leave Engineering's own stock (blocked if short; void restores); ordered / delivered / remaining per line. *(changed 2026-12-09)* | M4 | — |
 | [FR-B1-05](prd.md#b1-po-received--challan--invoice--payment) | Invoice built from one or more challans and/or service lines, with VAT (no income tax or AIT). | M4 | — |
 | [FR-B1-06](prd.md#b1-po-received--challan--invoice--payment) | Engineering payments are full or part, with method and date; the amount owed updates. | M4 | — |
 | [FR-B1-07](prd.md#b1-po-received--challan--invoice--payment) | PO states: Received → Partly delivered → Delivered → Invoiced → Paid. | M4 | — |
 | [FR-B1-08](prd.md#b1-po-received--challan--invoice--payment) | The PO summary, challan and invoice print or download as PDFs with name and logo. | M4 | — |
-| [FR-B1-09](prd.md#b1-po-received--challan--invoice--payment) | Challan waits as "stock not confirmed" if Inventory is unreachable and retries; never issues twice; only confirmed challans invoiced. *(added 2026-12-08)* | M4 | — |
+| [FR-B1-09](prd.md#b1-po-received--challan--invoice--payment) | ~~Challan waits as "stock not confirmed" if Inventory is unreachable.~~ **Withdrawn 2026-12-09** (ADR-0007) | — | — |
 
 #### B2. PO issued → supplier bill → payment
 
@@ -205,12 +205,22 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | [FR-B7-02](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Payments in (against engineering invoices) and out (against bills) are recorded in the Engineering app, with money receipts and … *(added 2026-12-08)* | M4 | — |
 | [FR-B7-03](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Engineering expenses, dashboard and reports (receivables, payables, challan cost, P&L) with Excel/PDF. *(added 2026-12-08)* | M6 | — |
 
+#### B8. Engineering stock
+
+| ID | Requirement (summary) | Milestone | Verified by |
+|---|---|---|---|
+| [FR-B8-01](prd.md#b8-engineering-stock-added-2026-12-09) | Engineering keeps its own product list and its own stock count. *(added 2026-12-09)* | M4 | — |
+| [FR-B8-02](prd.md#b8-engineering-stock-added-2026-12-09) | Engineering opening stock and opening dues: draft, lock, changes with reason. *(added 2026-12-09)* | M4 | — |
+| [FR-B8-03](prd.md#b8-engineering-stock-added-2026-12-09) | Stock receipt adds stock (qty, unit cost), linked to a PO issued or standalone. *(added 2026-12-09)* | M4 | — |
+| [FR-B8-04](prd.md#b8-engineering-stock-added-2026-12-09) | Live stock, low-stock warning, stock history, Admin adjustment with reason. *(added 2026-12-09)* | M4 | — |
+| [FR-B8-05](prd.md#b8-engineering-stock-added-2026-12-09) | Stock report (qty and value) with Excel/PDF. *(added 2026-12-09)* | M6 | — |
+
 ### 3.3 Success criteria
 
 | ID | Criterion (summary) | Checked in | Verified by |
 |---|---|---|---|
-| [SC-1](prd.md#8-success-criteria-acceptance-at-the-product-level) | Stock on screen equals the sum of the product's movements, for every product, always. | M7 | — |
-| [SC-2](prd.md#8-success-criteria-acceptance-at-the-product-level) | No sale or challan can push stock below zero, even with two counters selling the same item at the same second. | M7 | — |
+| [SC-1](prd.md#8-success-criteria-acceptance-at-the-product-level) | In each app, stock on screen equals the sum of the product's movements, for every product, always. *(changed 2026-12-09)* | M7 | — |
+| [SC-2](prd.md#8-success-criteria-acceptance-at-the-product-level) | No sale (Inventory) or challan (Engineering) can push that app's stock below zero, even under a same-second race. *(changed 2026-12-09)* | M7 | — |
 | [SC-3](prd.md#8-success-criteria-acceptance-at-the-product-level) | Every customer and supplier balance can be reproduced from their ledger lines. | M7 | — |
 | [SC-4](prd.md#8-success-criteria-acceptance-at-the-product-level) | A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly. | M7 | — |
 | [SC-5](prd.md#8-success-criteria-acceptance-at-the-product-level) | All listed documents print as A4 PDFs with logo. | M7 | — |

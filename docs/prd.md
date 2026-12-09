@@ -1,6 +1,6 @@
 # Bismillah Engineering Corporation: Product Requirements (PRD)
 
-> **Status:** v3, 2026-12-08: two standalone apps ([ADR-0006](adr/0006-two-standalone-apps.md)); v2 (2026-12-03) moved the stack to Express + MongoDB. Source of truth for *what* we build.
+> **Status:** v4, 2026-12-09: the apps are fully separate, Engineering keeps its own stock ([ADR-0007](adr/0007-fully-separate-apps-own-stock.md)); v3, 2026-12-08: two standalone apps ([ADR-0006](adr/0006-two-standalone-apps.md)); v2 (2026-12-03) moved the stack to Express + MongoDB. Source of truth for *what* we build.
 > Sources: the client plan (*Bismillah System Plan v2*, 2026-11-25) plus the verbal clarifications recorded in §9.
 > Where this file and the client PDF disagree, **this file wins**.
 > **Requirement IDs** (`FR-A4-03`, `SC-2`) were added on 2026-12-08. They never change and are never reused; the rules and the full index are in [srs.md](srs.md).
@@ -11,19 +11,19 @@
 
 ## 1. What this is
 
-**Two standalone web apps**, built by Bytespate Limited for **Bismillah Engineering Corporation**. The client sells hardware through a showroom and also runs a service-based engineering firm (building services, electrical work). Each business gets its own app on its own subdomain, with its own login ([ADR-0006](adr/0006-two-standalone-apps.md)):
+**Two standalone web apps**, built by Bytespate Limited for **Bismillah Engineering Corporation**. The client sells hardware through a showroom and also runs a service-based engineering firm (building services, electrical work). Each business gets its own app on its own subdomain, with its own backend, database, users and login ([ADR-0006](adr/0006-two-standalone-apps.md), [ADR-0007](adr/0007-fully-separate-apps-own-stock.md)):
 
 | App (Part) | Where | Used for | Covers |
 |---|---|---|---|
-| **Inventory** (Part A) | `inventory.<domain>` | Showroom and store (~4,000 products) | Products, **the one stock count**, opening stock, purchases, sales (retail and distributor), showroom customers and suppliers, payments and dues, return-as-exchange, damage, supplier returns, expenses, reports |
-| **Engineering** (Part B) | `eng.<domain>` | Office, service jobs and **all staff** | PO received and PO issued, challan, invoice, supplier bill, engineering customers and suppliers, payments, expenses, reports, assets, attendance, leave, payroll |
+| **Inventory** (Part A) | `inventory.<domain>` | Showroom and store (~4,000 products) | Products, the showroom's stock, opening stock, purchases, sales (retail and distributor), showroom customers and suppliers, payments and dues, return-as-exchange, damage, supplier returns, expenses, reports |
+| **Engineering** (Part B) | `eng.<domain>` | Office, service jobs and **all staff** | Its own products and stock, PO received and PO issued, challan, invoice, supplier bill, engineering customers and suppliers, payments, expenses, reports, assets, attendance, leave, payroll |
 | *E-commerce (maybe later)* | `<domain>` | Online shop | Not in scope. The main domain is kept free for it. |
 
-The two apps still share **one store and one stock count**: the Inventory app owns stock, and the Engineering app takes goods out on a challan through Inventory's stock API. So a showroom sale and an engineering challan take stock from the same count.
+The two apps are **fully separate**: no API calls between them, no shared database and no syncing. Each keeps **its own stock count**. When the firm takes goods from the showroom, people record it in both apps: a sale in Inventory and a stock receipt in Engineering.
 
 ## 2. Core objectives
 
-1. **One stock truth.** Every unit in or out of the store is a recorded movement. Nobody types a stock count by hand, except an Admin adjustment after a physical count, which needs a reason.
+1. **One stock truth in each app.** Every unit in or out of an app's stock is a recorded movement in that app. Nobody types a stock count by hand, except an Admin adjustment after a physical count, which needs a reason.
 2. **Money owed is always known.** At any moment each app answers "what does this customer owe us" and "what do we owe this supplier" for its own business, with a full ledger behind the figure.
 3. **Paperwork in one place per business.** Sale invoices, money receipts, exchange slips, POs, challans, engineering invoices, supplier bills, pay sheets and pay slips are all generated from the apps as PDFs with the company name and logo.
 4. **Simple HR.** Attendance (self check-in first, machine later), leave with manager approval, and payroll that only Admin can see.
@@ -92,9 +92,9 @@ People who use both apps (Admin, Manager, showroom staff) have **one account in 
 
 ### A7. Stock control
 - `FR-A7-01` Live stock is shown for every product, with a **low-stock warning** below the minimum.
-- `FR-A7-02` Each product has a **stock history** listing every movement: opening, purchase receipt, sale, exchange in/out, damage, supplier return, replacement, challan (engineering) and adjustment.
+- `FR-A7-02` Each product has a **stock history** listing every movement: opening, purchase receipt, sale, exchange in/out, damage, supplier return, replacement and adjustment. *(changed 2026-12-09: no challan movements in Inventory)*
 - `FR-A7-03` After a physical count, Admin adjusts stock and **must give a reason**.
-- `FR-A7-04` *(added 2026-12-08)* Inventory offers a **stock API for other apps** (today Engineering): search products, issue stock for a challan, and reverse that issue. Each calling app uses its own revocable key. Goods issued this way show in stock history and in a "Transfers to Engineering" report, at cost.
+- `FR-A7-04` ~~*(added 2026-12-08)* Inventory offers a stock API for other apps (today Engineering): search products, issue stock for a challan, and reverse that issue. Each calling app uses its own revocable key. Goods issued this way show in stock history and in a "Transfers to Engineering" report, at cost.~~ **Withdrawn 2026-12-09** ([ADR-0007](adr/0007-fully-separate-apps-own-stock.md)): the apps have no API between them.
 
 ### A8. Expenses, dashboard and reports
 - `FR-A8-01` Shop expenses (rent, utilities, transport, others) are recorded by category. *(changed 2026-12-08)* Payroll lives in the Engineering app, so showroom salaries are not posted here automatically; Admin records them as an expense by hand if they belong in the showroom P&L.
@@ -103,18 +103,18 @@ People who use both apps (Admin, Manager, showroom staff) have **one account in 
 
 ## 5. Scope: Part B, Engineering Firm
 
-The firm sells **services** (building services, electrical work and similar) and sometimes delivers goods from the shared store.
+The firm sells **services** (building services, electrical work and similar) and sometimes delivers goods from **its own stock** (B8).
 
 ### B1. PO received → challan → invoice → payment
 - `FR-B1-01` **PO received.** A customer (usually a company) sends a PO. Admin **records** it: PO number, date, customer, line items, quantity, rate, amount and delivery date. Admin also attaches the customer's PO file.
 - `FR-B1-02` **Direct job.** A job can start without a PO, e.g. a direct job or a spoken order. The same challan and invoice steps follow.
-- `FR-B1-03` PO lines can be **goods** (a product from the store) or **service** (free text, such as "Electrical wiring, 3rd floor"), so services don't need fake products.
-- `FR-B1-04` **Challan.** One PO can have **many challans** (partial delivery). Goods on a challan **leave the same store stock** as the showroom, through the Inventory app's stock API (`FR-A7-04`). The system shows ordered, delivered and remaining quantities per line.
+- `FR-B1-03` PO lines can be **goods** (a product from the Engineering app's own stock, *changed 2026-12-09*) or **service** (free text, such as "Electrical wiring, 3rd floor"), so services don't need fake products.
+- `FR-B1-04` **Challan.** One PO can have **many challans** (partial delivery). Goods on a challan **leave the Engineering app's own stock** (B8) when the challan is saved, and a challan is blocked if stock is short; voiding it puts the goods back. *(changed 2026-12-09)* The system shows ordered, delivered and remaining quantities per line.
 - `FR-B1-05` **Invoice.** An invoice is made from **one or more challans** and/or service lines. **VAT** is added. There is no income tax or AIT handling.
 - `FR-B1-06` **Payment.** Full or part, with method and date. The amount owed updates.
 - `FR-B1-07` **PO states:** Received → Partly delivered → Delivered → Invoiced → Paid. These are derived from the data, not typed by hand.
 - `FR-B1-08` The PO summary, challan and invoice print or download as PDFs with name and logo.
-- `FR-B1-09` *(added 2026-12-08)* If the Inventory app can't be reached when a challan is saved, the challan waits as **"stock not confirmed"** and is retried automatically (and by a Retry button); stock is never taken twice. A challan the store can't fill is marked **"stock rejected"** with the short lines. Only a challan with confirmed stock can be invoiced. Cancelling or voiding a challan puts its goods back in stock.
+- `FR-B1-09` ~~*(added 2026-12-08)* If the Inventory app can't be reached when a challan is saved, the challan waits as "stock not confirmed" and is retried automatically (and by a Retry button); stock is never taken twice. A challan the store can't fill is marked "stock rejected" with the short lines. Only a challan with confirmed stock can be invoiced. Cancelling or voiding a challan puts its goods back in stock.~~ **Withdrawn 2026-12-09** ([ADR-0007](adr/0007-fully-separate-apps-own-stock.md)): challans take Engineering's own stock, see `FR-B1-04` and B8.
 
 ### B2. PO issued → supplier bill → payment
 - `FR-B2-01` The firm **also sends POs** to its own suppliers and subcontractors for materials or services needed on a job (the PO issued, or outgoing PO).
@@ -155,6 +155,13 @@ The firm sells **services** (building services, electrical work and similar) and
 - `FR-B7-02` *(added 2026-12-08)* Payments in (against engineering invoices) and out (against bills) are recorded in the Engineering app, with money receipts and payment vouchers as PDFs.
 - `FR-B7-03` *(added 2026-12-08)* The Engineering app records its own **expenses** by category and has a dashboard and reports with Excel and PDF export: receivables, payables, expenses, cost of challan goods, and profit and loss.
 
+### B8. Engineering stock (added 2026-12-09)
+- `FR-B8-01` The Engineering app keeps **its own product list** (code, name, category, unit, minimum stock, active flag; quantities can be fractional) and **its own stock count**, separate from the showroom's.
+- `FR-B8-02` On day one, Admin enters Engineering's **opening stock** (quantity and unit cost per product) and opening dues for its customers and suppliers. It can be edited as a draft; after **Lock**, changes need a reason.
+- `FR-B8-03` A **stock receipt** adds goods to Engineering stock with quantity and unit cost. It can be linked to a PO issued, or stand alone (for example goods bought from the showroom, which the showroom records as a sale in its own app). Money owed is recorded through the bill, not the receipt.
+- `FR-B8-04` Live stock with a **low-stock warning**, a per-product **stock history** (opening, receipt, challan, adjustment, void), and an Admin **stock adjustment** after a physical count, with a required reason.
+- `FR-B8-05` A **stock report** (quantity and value per product) with Excel and PDF export.
+
 ## 6. Out of scope (v1)
 - Income tax, AIT or withholding. **VAT only.**
 - Full double-entry accounting, chart of accounts and bank reconciliation.
@@ -165,6 +172,7 @@ The firm sells **services** (building services, electrical work and similar) and
 - A light theme. **The app is dark mode only** (see [design-system.md](design-system.md)).
 - Asset purchase data and depreciation.
 - Single sign-on between the Inventory and Engineering apps, and any syncing of users between them.
+- Any runtime link between the two apps: API calls, a shared database, or syncing of products, stock or parties *(added 2026-12-09)*.
 - A combined profit and loss across both businesses.
 - The e-commerce app (the main domain is only kept free for it).
 
@@ -175,8 +183,8 @@ The binding stack, its reasoning and the directory layout are in [trd.md §1–3
 **Do not suggest or introduce other languages, frameworks or databases** (Python, PHP, Next.js, NestJS, SQL/Prisma and so on) unless a new dated decision is recorded in [plan.md](plan.md).
 
 ## 8. Success criteria (acceptance at the product level)
-- `SC-1` Stock on screen equals the sum of the product's movements, for every product, always. A nightly integrity check reports 0 drift.
-- `SC-2` No sale or challan can push stock below zero, even with two counters selling the same item at the same second.
+- `SC-1` In each app, stock on screen equals the sum of the product's movements, for every product, always. A nightly integrity check in each app reports 0 drift. *(changed 2026-12-09: per app)*
+- `SC-2` No sale (Inventory) or challan (Engineering) can push that app's stock below zero, even with two users taking the same item at the same second. *(changed 2026-12-09: per app)*
 - `SC-3` Every customer and supplier balance can be reproduced from their ledger lines.
 - `SC-4` A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly.
 - `SC-5` All listed documents print as A4 PDFs with logo. Sale receipts also print on an 80 mm thermal printer (to confirm, see §10).
@@ -189,18 +197,19 @@ The binding stack, its reasoning and the directory layout are in [trd.md §1–3
 | 1 | Attendance | Fingerprint machine only | **Both.** Self check-in/out (permission-based, approval) is **primary and built first**. Machine integration is designed now and built later. |
 | 2 | Assets | Stores bought date, price, shop or supplier | **Not stored.** Name, type, tag, serial, status, holder and history only. |
 | 3 | PO | "You only record it; you don't create it" | **Both directions.** We record POs **received** from customers *and* create POs **issued** to suppliers or subcontractors. |
-| 4 | Sales vs engineering billing | One block | **Two separate apps** (changed 2026-12-08, [ADR-0006](adr/0006-two-standalone-apps.md)): showroom sales in the Inventory app (Part A) and engineering PO → challan → invoice in the Engineering app (Part B). They share only stock, through Inventory's stock API; each keeps its own customers, suppliers and ledger. |
+| 4 | Sales vs engineering billing | One block | **Two separate apps** (changed 2026-12-08, [ADR-0006](adr/0006-two-standalone-apps.md)): showroom sales in the Inventory app (Part A) and engineering PO → challan → invoice in the Engineering app (Part B). Each keeps its own customers, suppliers, ledger and (since 2026-12-09) its own stock; they share nothing at runtime. |
 | 5 | Payroll visibility | Admin only | Confirmed. No employee access at all, **no email or notification** of pay slips. |
 | 6 | Theme | n/a | Dark mode only. |
 | 7 | Inventory base | n/a | Behaviour follows our existing inventory app (`NOMAN1802/production`, `KS-KB-INV` variant), extended for retail + distributor. It is re-implemented on this stack, not copied. |
 | 8 | HR base | n/a | Attendance, leave and payroll behaviour follows our HRMS (`HR-MNG-V1`), trimmed as above. HRMS sales and accounting are **not** reused. |
 | 9 | App shape | One system | **Two standalone apps on separate subdomains** (Inventory, Engineering), each with its own client, server, database and login; HR for all staff in Engineering; the main domain kept for a possible e-commerce app (decided 2026-12-08). |
+| 10 | Link between the apps | n/a | **None** (client call 2026-12-09, [ADR-0007](adr/0007-fully-separate-apps-own-stock.md)): no API, no shared database. Each app has its own users and roles, logged into with its own credentials. Engineering keeps its own stock. |
 
 ## 10. Open questions (to confirm with the client)
 1. **Self check-in approval.** Should every self check-in need Manager approval, or only late or edited ones? (Current assumption: every one.)
 2. **Check-in restriction.** Should check-in be limited to office Wi-Fi/IP or a GPS radius, or is it open? (Current assumption: open, with the IP address recorded.)
 3. **Payroll deductions.** Is absent or unpaid-leave pay deducted automatically (per-day = gross ÷ days in month), or does Admin enter deductions by hand?
-4. **PO issued → stock.** When materials bought on a PO issued arrive, should they enter the store stock (become an inventory purchase), or are they consumed on site directly?
+4. **PO issued → stock.** When materials bought on a PO issued arrive, should they always be received into Engineering's stock, or are some consumed on site without a stock receipt? (The design allows both: a stock receipt is optional per PO issued.)
 5. **Thermal receipts.** Do they need 80 mm receipt printing at the counter, or A4/A5 only?
 6. **Language.** Is an English UI enough, or are Bangla labels or PDFs needed? (Bangla fonts can be embedded in PDFs if needed.)
 7. **Mobile-banking fees.** Should bKash/Nagad charges be tracked, or ignored?
@@ -216,4 +225,5 @@ The binding stack, its reasoning and the directory layout are in [trd.md §1–3
 - **Money receipt.** The document produced for every payment received.
 - **Exchange.** A return against an earlier sale, settled by giving other goods, credit, or (approved) cash.
 - **Customer credit.** Money we owe a customer after an exchange; it can be used against later sales.
-- **Stock movement.** One immutable line that changes a product's stock.
+- **Stock movement.** One immutable line that changes a product's stock (in one app).
+- **Stock receipt.** Engineering's record of goods coming into its own stock.

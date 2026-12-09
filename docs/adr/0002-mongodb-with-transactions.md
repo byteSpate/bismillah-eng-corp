@@ -5,7 +5,7 @@ last_reviewed: 2026-12-08
 
 # ADR-0002: MongoDB + Mongoose on a replica set, with transactions for every multi-collection write
 
-Status: Accepted
+Status: Accepted; hosting updated by [ADR-0006](0006-two-standalone-apps.md) (2026-12-08): Atlas is no longer assumed, each app has its own database on a replica set the client's host provides.
 Date: 2026-12-03 · Recorded from: [plan.md, 2026-12-03 (rev 2)](../plan.md)
 Replaces: MySQL 8 / MariaDB + Prisma 7 in plan.md, 2026-12-03 (first entry), decision 2
 

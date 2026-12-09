@@ -5,7 +5,7 @@ last_reviewed: 2026-12-08
 
 # ADR-0004: Only StockService writes stock, only LedgerService writes ledger entries, and documents are voided, never edited
 
-Status: Accepted
+Status: Accepted; scope updated by [ADR-0007](0007-fully-separate-apps-own-stock.md) (2026-12-09): each app has its own `StockService` and `LedgerService`, the only writers of that app's stock and ledger.
 Date: 2026-12-03 · Recorded from: [architecture.md §2](../architecture.md#2-structural-boundaries), [trd.md §5.2](../trd.md#52-data-and-consistency)
 
 ## Context

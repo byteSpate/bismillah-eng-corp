@@ -5,7 +5,7 @@ last_reviewed: 2026-12-08
 
 # ADR-0006: Two standalone apps (Inventory, Engineering), no monorepo; stock shared through an API
 
-Status: Accepted
+Status: Accepted; partly superseded by [ADR-0007](0007-fully-separate-apps-own-stock.md) (2026-12-09): no integration API and no shared stock count; Engineering keeps its own stock. The two-app shape, separate databases, logins and copied code still stand.
 Date: 2026-12-08 · Full design: [specs/2026-12-08-standalone-apps-design.md](../superpowers/specs/2026-12-08-standalone-apps-design.md)
 Supersedes: the Turborepo monorepo, single-app and "one login" parts of [ADR-0001](0001-express-and-vite-spa-on-cpanel.md), and the cPanel/Atlas hosting assumptions in ADR-0001, ADR-0002 and ADR-0005 (hosting is now the client's choice).
 

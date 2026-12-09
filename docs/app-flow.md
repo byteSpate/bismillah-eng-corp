@@ -1,6 +1,6 @@
 # App Flow: User Journeys, Access Control and Edge Cases
 
-> **Status:** v2, 2026-12-08: two standalone apps, Inventory (`inventory.<domain>`) and Engineering (`eng.<domain>`), see [ADR-0006](adr/0006-two-standalone-apps.md). v1 draft 2026-12-03.
+> **Status:** v3, 2026-12-09: the apps are fully separate and Engineering keeps its own stock ([ADR-0007](adr/0007-fully-separate-apps-own-stock.md)). v2, 2026-12-08: two standalone apps, Inventory (`inventory.<domain>`) and Engineering (`eng.<domain>`), see [ADR-0006](adr/0006-two-standalone-apps.md). v1 draft 2026-12-03.
 > This file covers *who goes where and what happens*. The endpoint contracts are in [trd.md §6](trd.md#6-api); screen styling is in [design-system.md](design-system.md).
 
 ---
@@ -51,7 +51,7 @@ Each app has its own `@shared/permissions.ts` table. Navigation, route guards an
 
 | Feature | Admin | Manager | Showroom staff |
 |---|---|---|---|
-| Users, settings, service keys | ✅ | — | — |
+| Users and settings | ✅ | — | — |
 | Products, categories, units | ✅ | ✅ | 👁 view (no cost columns) |
 | Opening balance | ✅ | — | — |
 | Purchases and suppliers | ✅ | ✅ | 👁 view |
@@ -63,7 +63,7 @@ Each app has its own `@shared/permissions.ts` table. Navigation, route guards an
 | Stock adjustment | ✅ | — | — |
 | Void / delete any record | ✅ | — | — |
 | Expenses | ✅ | ✅ | — |
-| Reports and dashboard (incl. transfers to Engineering) | all | all | daily only |
+| Reports and dashboard | all | all | daily only |
 | Audit log | ✅ | — | — |
 
 **Engineering app**
@@ -72,6 +72,7 @@ Each app has its own `@shared/permissions.ts` table. Navigation, route guards an
 |---|---|---|---|
 | Users and settings (incl. attendance rules, leave types, payroll settings) | ✅ | — | — |
 | Customers, suppliers, payments, expenses | ✅ | — | — |
+| Products and stock (opening, receipts, adjustment) | ✅ | — | — |
 | PO received/issued, challan, invoice, bill | ✅ | — | — |
 | Assets | ✅ | — | — |
 | Reports and dashboard | ✅ | — | — |
@@ -92,14 +93,15 @@ Rules:
 **Inventory app**
 ```
 Admin       Dashboard · POS · Sales · Customers · Purchases · Suppliers · Products · Stock (Opening, Adjust, Damage, Supplier returns)
-            · Expenses · Reports · Settings (Company, Users, VAT, Service keys) · Audit log
+            · Expenses · Reports · Settings (Company, Users, VAT) · Audit log
 Manager     Dashboard · POS · Sales · Customers · Purchases · Suppliers · Products · Stock (Damage, Supplier returns, Low stock) · Expenses · Reports
 Showroom    POS · Today's sales · Customers · Products (view) · Damage report · Daily report
 ```
 
 **Engineering app**
 ```
-Admin       Dashboard · Jobs (PO received, Challans, Invoices) · Purchasing (PO issued, Bills) · Customers · Suppliers · Payments · Expenses
+Admin       Dashboard · Jobs (PO received, Challans, Invoices) · Purchasing (PO issued, Bills) · Stock (Products, Opening, Receipts, Adjust)
+            · Customers · Suppliers · Payments · Expenses
             · Reports · Assets · HR (Employees, Attendance, Leave, Holidays) · Payroll
             · Settings (Company, Users, VAT, Attendance rules, Leave types) · Audit log
 Manager     Me (Attendance, Leave) · Team (Attendance, Leave approvals)
@@ -118,7 +120,6 @@ A notification bell (with unread count, polled every 60 s) sits in the top bar f
 5. Customers and suppliers (import or manual), including opening dues and payables.
 6. **Stock → Opening balance**: enter or import qty + cost per product → review totals → **Lock**. A confirm dialog says "After locking, changes need a reason and are logged."
 7. Users (role + phone) for the Manager and showroom staff → each user gets a temporary password.
-8. **Settings → Service keys → New key** "Engineering" with *products read* + *stock issue* → copy the key (shown once) into the Engineering app's server settings (`INVENTORY_SERVICE_KEY`).
 
 *Edge cases:* a product appears twice in the opening import → row error. Locking with zero lines → blocked. Opening is not locked yet but someone tries a sale → allowed, with a warning banner on the dashboard: "Opening balance not locked".
 
@@ -178,10 +179,10 @@ Notification "Refund requested: ৳ 450, EXC-2026-000012" → Refunds → approv
 Stock → Adjust → pick products (or filter by category) → the system qty is shown → enter the counted qty → **reason (required)** → save. Each difference becomes an ADJUSTMENT movement, and the movement history shows who adjusted it and why.
 
 ### 4.9 Reports
-Reports → pick a report → date range (presets: Today, Yesterday, This month, Last month, Custom) → view on screen → **Export Excel / PDF**. Showroom staff see only **Daily report** (today, or a picked day). **Transfers to Engineering** lists every challan stock-out (challan number, products, qty, cost) and every reversal.
+Reports → pick a report → date range (presets: Today, Yesterday, This month, Last month, Custom) → view on screen → **Export Excel / PDF**. Showroom staff see only **Daily report** (today, or a picked day).
 
-### 4.10 Stock issued by the Engineering app
-Engineering challans take goods from this app's stock through the stock API. Users here see them only as `CHALLAN` / `CHALLAN_REVERSAL` lines in a product's stock history (with the challan number) and in the transfers report. Nobody in the Inventory app creates or voids them.
+### 4.10 Goods taken by the engineering firm
+The two apps don't talk to each other. When the firm takes goods from the showroom's store, record it here as a **normal sale** to a customer record for the firm. The firm then records a **stock receipt** in the Engineering app (§5.2). If only one side is recorded, the two apps' stock counts differ; nothing checks this automatically.
 
 ## 5. Journeys: Engineering app (Part B, Admin)
 
@@ -189,27 +190,26 @@ Engineering challans take goods from this app's stock through the stock API. Use
 1. **Settings → Company**, VAT default rate, **Attendance rules** (office hours, grace, weekend days), **Leave types** (pre-seeded per BD Labour Act, editable), payroll settings.
 2. Customers and suppliers/subcontractors (import or manual), including opening dues and payables.
 3. **Employees** (all staff, showroom included): manager, `selfCheckInAllowed` → **Users** (role + phone) → temporary passwords.
-4. Check **Settings → Inventory link** shows "Connected" (the server can reach Inventory with its service key). If not, challans will wait as "stock not confirmed".
+4. **Stock → Products** (import or manual) → **Opening stock**: qty + cost per product → **Lock**. After locking, changes need a reason.
 
 ### 5.1 PO received → challan → invoice → payment
-1. **PO received → New**: kind **PO** (customer PO number + date required, attach the PO file) or **Direct job** (no PO number). Choose the customer (Corporate) → title/site → lines: **Goods** (pick a product from the Inventory app's catalog, searched live through the stock API; rate as on the PO) or **Service** (description, unit, qty, rate).
+1. **PO received → New**: kind **PO** (customer PO number + date required, attach the PO file) or **Direct job** (no PO number). Choose the customer (Corporate) → title/site → lines: **Goods** (pick a product from the Engineering app's own product list; rate as on the PO) or **Service** (description, unit, qty, rate).
 2. Save → status **Received**.
-3. **Make challan** from the order: the remaining goods quantities are pre-filled → edit the delivered qty → delivery details → save → the Engineering server asks the Inventory app to issue the stock:
-   - **Stock confirmed** (normal case) → challan PDF to print and get signed. Status becomes **Partly delivered** or **Delivered**.
-   - **Stock rejected** → the challan shows the short lines with the quantity available ("Only 10.000 m left in the store"). Nothing left the store. Make a new challan with less, or wait for stock.
-   - **Stock not confirmed** (Inventory unreachable) → an amber banner "Stock not confirmed yet; we'll keep trying". The challan PDF is not available yet. The retry job (every 5 min) or the **Retry** button finishes it; it never takes stock twice.
-4. **Make invoice**: pick one or more un-invoiced, stock-confirmed challans + service lines (fully or partly) → discount → VAT rate → save → invoice PDF. Status becomes **Invoiced** when everything is invoiced.
+3. **Make challan** from the order: the remaining goods quantities are pre-filled → edit the delivered qty → delivery details → save → the goods leave Engineering's stock in the same step → challan PDF to print and get signed. Status becomes **Partly delivered** or **Delivered**.
+   - **Not enough stock** → nothing is saved, and the short lines show the quantity available ("Only 10.000 m in stock"). Make a challan with less, or receive stock first.
+4. **Make invoice**: pick one or more un-invoiced challans + service lines (fully or partly) → discount → VAT rate → save → invoice PDF. Status becomes **Invoiced** when everything is invoiced.
 5. **Record payment** (full or part) → money receipt. Status becomes **Paid** when every invoice is settled.
 
-*Edge cases:* challan qty more than remaining → blocked (`OVER_DELIVERY`), so amend the PO first. Not enough store stock → stock rejected with the available qty shown (the showroom may have sold it). A "stock not confirmed" challan can be **cancelled**; an issued one can be **voided** with a reason. Both put the goods back in Inventory's stock; if Inventory is unreachable, the challan shows "Reversing…" until the retry job finishes. Voiding a challan that is already invoiced → void the invoice first. Duplicate customer PO number for the same customer → blocked. Editing an order after delivery → only header notes can change.
+*Edge cases:* challan qty more than remaining → blocked (`OVER_DELIVERY`), so amend the PO first. A challan can be **voided** with a reason, which puts the goods back in Engineering's stock. Voiding a challan that is already invoiced → void the invoice first. Duplicate customer PO number for the same customer → blocked. Editing an order after delivery → only header notes can change.
 
 ### 5.2 PO issued → bill → payment
 1. **PO issued → New**: supplier/subcontractor → optional link to a customer job → lines → VAT → terms → save as **Draft** → **Issue** (locks it, PDF to send).
 2. When the supplier's bill arrives: **Bills → New** (from the PO issued, which pre-fills the lines, or standalone) → supplier bill no. + attachment → save. The supplier payable in the Engineering app's ledger increases.
 3. Pay via Payments (out) → payment voucher.
+4. When goods arrive: **Stock → Receipts → New** (from the PO issued, which pre-fills its goods lines, or standalone, e.g. goods bought from the showroom) → qty + unit cost → save → Engineering stock goes up. Goods consumed on site can skip the receipt.
 
 ### 5.2a Expenses and reports
-**Expenses → New** (category, amount, method) for office and job costs. Payroll's salary expense is posted here automatically when a month is marked paid. **Reports**: receivables, payables, expenses, cost of challan goods and profit and loss, each with Excel/PDF export.
+**Expenses → New** (category, amount, method) for office and job costs. Payroll's salary expense is posted here automatically when a month is marked paid. **Reports**: receivables, payables, expenses, cost of challan goods, stock and profit and loss, each with Excel/PDF export.
 
 ### 5.3 Assets
 Assets → Add (tag, name, type, serial) → status **In store**. **Assign** → pick an employee + date → **In use**. **Return** → date → **In store** or **In repair**. Mark **Sold/Lost** from the menu. The detail page shows the full holder history. Excel import/export is available from the list.
@@ -268,7 +268,7 @@ HR → Attendance → date picker → everyone's status, with filters (Late, Abs
 - **Loading:** skeleton rows for lists and a button spinner for actions. Never a blank screen.
 - **Errors:** field errors appear inline under the field (from zod `details`). Business errors (409/422) show as a toast with the server message. 500 shows "Something went wrong (ref XYZ)" using the requestId.
 - **Confirmations:** void, lock, approve-payroll, mark-paid and write-off need a confirm dialog. Void, write-off and opening changes require a reason.
-- **Offline/slow network:** actions stay disabled while pending. The browser retries nothing automatically except one token refresh. (On the server, Engineering retries challan stock calls to Inventory, see §5.1.)
+- **Offline/slow network:** actions stay disabled while pending. The browser retries nothing automatically except one token refresh.
 - **People who leave:** Admin deactivates them in **both** apps. The Engineering employee form shows a reminder when an employee is deactivated.
 - **Printing:** every document has **Print** (opens the PDF in a new tab) and **Download**.
 - **Numbers:** money is right-aligned with tabular figures; negative values in parentheses with danger color.

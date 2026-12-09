@@ -5,7 +5,7 @@ last_reviewed: 2026-12-08
 
 # ADR-0003: Money in integer paisa, quantity in integer milli-units
 
-Status: Accepted
+Status: Accepted; names updated by [ADR-0006](0006-two-standalone-apps.md) (2026-12-08): `@bec/shared/calc` and `@bec/shared/units` below now mean each app's `@shared/calc` and `@shared/units` (copied, kept equal).
 Date: 2026-12-03 · Recorded from: [plan.md, 2026-12-03 (rev 2)](../plan.md), decision 5
 
 ## Context

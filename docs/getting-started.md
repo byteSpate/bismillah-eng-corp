@@ -1,6 +1,6 @@
 ---
 status: draft
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-09
 ---
 
 # Getting started
@@ -40,7 +40,7 @@ Connection strings: `mongodb://localhost:27017/bec_inventory?replicaSet=rs0&dire
 
 ## 3. Run it (after M0)
 
-There is no root workspace. Each `server/` and `client/` is its own pnpm project ([ai-rules.md §3](ai-rules.md#3-repository-rules)). For Inventory:
+There is no root workspace and no root `package.json`. Each `server/` and `client/` is its own pnpm project ([ai-rules.md §3](ai-rules.md#3-repository-rules)). For Inventory:
 
 ```bash
 cd inventory/server
@@ -54,17 +54,17 @@ pnpm install
 pnpm dev                # Vite; proxies /api to the Inventory server
 ```
 
-Engineering works the same way from `engineering/server` and `engineering/client` (its seed adds the Bangladesh leave types). Set its `INVENTORY_API_URL` to the local Inventory server and `INVENTORY_SERVICE_KEY` to a key created in Inventory (Settings → Service keys).
+Engineering works the same way from `engineering/server` and `engineering/client` (its seed adds the Bangladesh leave types). It doesn't need the Inventory server running; the apps never call each other.
 
 Checks, inside each project: `pnpm typecheck`, `pnpm lint`, `pnpm test`; in each client also `pnpm lint:ds`. From the repo root: `node tools/check-shared-copies`.
 
-Server environment variables ([architecture.md §7](architecture.md#7-deployment-target)): `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `SMTP_*`, `APP_DATA_DIR`, `TZ=Asia/Dhaka`, `API_PREFIX`; Engineering adds `INVENTORY_API_URL` and `INVENTORY_SERVICE_KEY`. `.env.example` lists the names only.
+Server environment variables ([architecture.md §7](architecture.md#7-deployment-target)): `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `SMTP_*`, `APP_DATA_DIR`, `TZ=Asia/Dhaka`, `API_PREFIX`, the same names in both apps with their own values. `.env.example` lists the names only.
 
 *to confirm in M0:* the seed script name and the dev ports.
 
 ## 4. Where to start: M0, Inventory foundation
 
-M0 builds Inventory's foundation only. Engineering's foundation (M3) repeats these steps by copying what M0 produced, then adds the integration client. Build M0 in this order. Each step depends on the one before it, and each ends with its tests passing.
+M0 builds Inventory's foundation only. Engineering's foundation (M3) repeats these steps by copying what M0 produced; it doesn't depend on Inventory, so it can start as soon as M0 is done. Build M0 in this order. Each step depends on the one before it, and each ends with its tests passing.
 
 1. **Repo skeleton.** `inventory/{shared,server,client}`, `tools/`, a root `.gitignore` and `.editorconfig`. In `server/` and `client/`: `package.json`, strict `tsconfig` extending the app's `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`) with the `@shared/*` path alias, ESLint, Prettier. The server bundles with tsup so `@shared` is inlined.
 2. **`@shared`, money first.** `units` (`toPaisa`, `fromPaisa`, `toMilli`, `fromMilli`) and `calc` with full unit tests, then `enums`, `PERMISSIONS` + role map, error codes. Everything else depends on these ([ADR-0003](adr/0003-integer-money-and-quantity.md)).

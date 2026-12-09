@@ -7,6 +7,8 @@ last_reviewed: 2026-12-08
 
 Replaces the "one web app, one login, one Turborepo" shape described in [prd.md §1](../../prd.md#1-what-this-is), [trd.md §1–3](../../trd.md#1-tech-stack-binding) and [ADR-0001](../../adr/0001-express-and-vite-spa-on-cpanel.md). Approved 2026-12-08 and recorded as [ADR-0006](../../adr/0006-two-standalone-apps.md); the other docs were updated to match.
 
+> **Partly superseded on 2026-12-09 by [ADR-0007](../../adr/0007-fully-separate-apps-own-stock.md):** the integration API, service keys, pending-stock challans and the shared stock count below were dropped. Engineering keeps its own stock and the apps have no runtime link. Read this file as history for those parts.
+
 ## 1. Intent and why
 
 The client's two businesses get **two separate apps, each on its own subdomain**: the **Inventory** app (showroom and store, PRD Part A) and the **Engineering** app (the firm, PRD Part B). A third app, an **e-commerce shop**, may come later on the main domain.

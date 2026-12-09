@@ -6,6 +6,41 @@
 
 ---
 
+## 2026-12-09: The two apps are fully separate; Engineering keeps its own stock
+
+**Decided** (from the 2026-12-09 client call; replaces decisions 2 and 4 of the 2026-12-08 rev 2 entry and its milestone table; see [ADR-0007](adr/0007-fully-separate-apps-own-stock.md))
+1. **Fully separate apps.** Inventory and Engineering each have their own backend, database, users, roles and subdomain, and users log in to each with that app's own credentials. **No API between them**, no shared database, no syncing. Each app's database user can reach only that app's database; whether both databases sit on one MongoDB server is a hosting choice.
+2. **Engineering keeps its own stock** (owner's choice): its own products, opening stock, stock receipts (from a supplier, a PO issued, or the showroom), challans out and adjustments, with its own `StockService`. `FR-A7-04` and `FR-B1-09` are withdrawn; `FR-B8-01` … `FR-B8-05` are new.
+3. **Goods from the showroom to the firm** are recorded by hand in both apps: a sale in Inventory, a stock receipt in Engineering.
+4. **HR for all staff stays in Engineering** (unchanged); showroom staff and the Manager keep a second account there.
+5. **Shared code is still copied** with `tools/check-shared-copies` (owner's choice). **No root `package.json`**: four independent pnpm projects.
+6. **No Turborepo or monorepo tooling** (unchanged from rev 2), each app deployed on its own subdomain.
+
+### Milestones (build order, no dates; each keeps a test gate)
+
+| # | Milestone | Test gate (done when) |
+|---|---|---|
+| **M0** | Inventory foundation: repo layout, `inventory/shared` (units, calc, enums, permissions), `@ui`, server skeleton, auth, users, settings, client shell, `check-shared-copies`, CI | Login/lockout/refresh e2e green; route-permission test in CI; every Inventory role sees its empty shell |
+| **M1** | Inventory core (scope as the 2026-12-03 M1) | As that M1 gate |
+| **M2** | Selling (scope as the 2026-12-03 M2) | As that M2 gate, including the race test |
+| **M3** | Engineering foundation (copy of M0: auth, users, settings, shell) | Same gate as M0 for Engineering roles; `check-shared-copies` green |
+| **M4** | Engineering: products and stock (opening, receipts, adjustment), parties, PO received → challan → invoice → payment; PO issued → bill; assets | The 2026-12-03 M3 gate, plus: movement sums = product counters in Engineering; two parallel challans for the last unit → one succeeds; voiding a challan restores stock |
+| **M5** | HR + payroll in Engineering (scope as the 2026-12-03 M4) | As that M4 gate |
+| **M6** | Expenses, dashboards and reports in each app | Each app's report totals reconcile with its seeded scenario |
+| **M7** | Stabilize both apps: e2e per app, role sweep, `stock:integrity` in both apps | All gates green; zero open P1 bugs |
+
+M3 no longer depends on anything Inventory serves, so it may start in parallel with M1–M2 if there are people for it. The "cut in this order" list of the 2026-12-03 rev 2 entry still holds.
+
+**Next**
+1. Start M0 in the order of [getting-started.md §4](getting-started.md#4-where-to-start-m0-inventory-foundation).
+2. Still needed from the client: logo and company details, a sample product Excel (and Engineering's item list), the leave policy, the employee list, and the subdomain names.
+
+**Open**
+- Client answers to [prd.md §10](prd.md#10-open-questions-to-confirm-with-the-client).
+- The host and MongoDB setup for production (client's choice).
+
+---
+
 ## 2026-12-08 (rev 2): Two standalone apps; milestones reordered; hosting left to the client
 
 **Decided** (replaces decision 1 of the 2026-12-03 rev 2 entry on Turborepo, and the milestone content below; see [ADR-0006](adr/0006-two-standalone-apps.md) and the [design](superpowers/specs/2026-12-08-standalone-apps-design.md))

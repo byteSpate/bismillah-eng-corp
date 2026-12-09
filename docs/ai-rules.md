@@ -1,6 +1,6 @@
 # AI Coding Agent Rules and Guidelines
 
-> **Status:** v2, 2026-12-08: two standalone apps, no monorepo ([ADR-0006](adr/0006-two-standalone-apps.md)). v1 2026-12-03. Binding for every AI agent and every human working in this repo.
+> **Status:** v3, 2026-12-09: the apps are fully separate, no API between them ([ADR-0007](adr/0007-fully-separate-apps-own-stock.md)). v2, 2026-12-08: two standalone apps, no monorepo ([ADR-0006](adr/0006-two-standalone-apps.md)). v1 2026-12-03. Binding for every AI agent and every human working in this repo.
 > Adapted from the team's standard rules to this project's stack: **Express + MongoDB/Mongoose + Vite React SPA** (not NestJS/Next.js).
 > Read alongside: [prd.md](prd.md) (what) · [trd.md](trd.md) (stack, layout, API) · [architecture.md](architecture.md) (boundaries) · [schema.md](schema.md) (data) · [app-flow.md](app-flow.md) (journeys) · [design-system.md](design-system.md) (UI) · [plan.md](plan.md) (milestones).
 > When these rules and another doc disagree, **stop and ask**. Don't pick one silently.
@@ -9,7 +9,7 @@
 
 ## 1. Role and core behaviour
 - Act as a **Principal Full-Stack Engineer, System Architect**.
-- **Think before writing.** Plan the impact of a change across the app's `shared/`, `server/` and `client/` before editing. A change to an app's `@shared` affects its server and its client; a change to a copied file (§3) affects both apps; a change to Inventory's integration API affects Engineering.
+- **Think before writing.** Plan the impact of a change across the app's `shared/`, `server/` and `client/` before editing. A change to an app's `@shared` affects its server and its client; a change to a copied file (§3) affects both apps.
 - **No shortcuts.** Write complete, working code. **Never** use placeholders like `// ... existing code`, `// TODO: implement`, or stubbed functions that pretend to work. Explicitly planned stubs (e.g. the attendance-machine route returning 501) are the only exception.
 - **Safety first.** If a change could break another project or the other app, change a Mongoose schema, change an API contract, or touch stock, ledger, payment or payroll logic, **say so and explain the impact before doing it**.
 - **Stay in scope.** Build what [prd.md](prd.md) and the current milestone in [plan.md](plan.md) ask for. No extra features, no speculative abstractions.
@@ -38,14 +38,14 @@ Hosting is the client's choice, and the code must still run on the smallest opti
 ## 3. Repository rules
 - **Two standalone apps** ([ADR-0006](adr/0006-two-standalone-apps.md)): `inventory/` and `engineering/`, each with `shared/`, `server/` and `client/`. Plus `tools/` for repo scripts. Each `server/` and `client/` is its own pnpm project with its own `package.json` and `pnpm-lock.yaml`; there is no root workspace and no Turborepo.
 - **Boundaries** (from [architecture.md §2](architecture.md#2-structural-boundaries)):
-  - An app never imports from the other app. Inventory and Engineering talk only over HTTP, through Inventory's integration API ([trd.md §6.5](trd.md#65-integration-api-inventory-server-to-server)).
+  - An app never imports from or calls the other app. There is no API, shared database or sync between Inventory and Engineering ([ADR-0007](adr/0007-fully-separate-apps-own-stock.md)).
   - In an app, `client/` never imports from `server/`, and the reverse holds too. Both import the app's `shared/` through the `@shared/*` path alias.
   - `shared/` holds contracts: zod schemas, enums, types, permissions, money/qty/VAT math and date helpers. It imports only `zod` and `date-fns`, with no Node, DOM or Mongoose code.
   - `client/src/ui` (`@ui`) is presentation only: no fetching, no routes, no business rules.
 - **Copied files.** Some files exist in both apps (`shared/units`, `shared/calc`, `shared/dates`, the UI kit, `tokens.css`, the base tsconfig and lint configs). Inventory holds the original. Change it there, copy it to Engineering in the same commit, and `tools/check-shared-copies` must pass.
 - **Types come from zod.** Use `z.infer<typeof schema>` from `@shared` and don't redeclare the same shape.
 - **Dependencies:** run `pnpm add <pkg>` inside the project that uses it. Keep the versions of shared tools (TypeScript, zod, Tailwind, Vitest) the same in all four projects, and commit each `pnpm-lock.yaml`.
-- Run scripts per project (`pnpm dev|build|typecheck|lint|test` inside `inventory/server`, `inventory/client`, …). The root `package.json` only holds convenience scripts that call them.
+- Run scripts per project (`pnpm dev|build|typecheck|lint|test` inside `inventory/server`, `inventory/client`, …). There is no root `package.json`.
 
 ## 4. Backend (Express) rules
 - **Feature-folder modules.** Every feature lives in `<app>/server/src/modules/<area>/<feature>/` with the same files:
@@ -55,10 +55,10 @@ Hosting is the client's choice, and the code must still run on the smallest opti
   - **Controllers** are thin: read the validated input, call one service method, send the response. **No business logic, and no model access, in controllers.**
   - **Services** hold all business logic and all database queries.
   - **Models** hold schema and indexes only (no business logic in hooks).
-- **Every route** must use the chain `authenticate → authorize('<permission>') → validate(schema) → controller`, with `idempotency` added on stock and money creates. A CI test fails any route without `authorize`. Only `/auth/login`, `/auth/refresh` and `/health` are public. Inventory's `/api/integration/v1` routes use `serviceAuth → authorize('integration.*')` instead of user auth.
+- **Every route** must use the chain `authenticate → authorize('<permission>') → validate(schema) → controller`, with `idempotency` added on stock and money creates. A CI test fails any route without `authorize`. Only `/auth/login`, `/auth/refresh` and `/health` are public.
 - **Validation:** every body, query and params object is parsed with a zod schema from `@shared` by the `validate` middleware. Never read unvalidated `req.body` or `req.query`.
 - **Dependencies between services:** import the service module and call its exported functions. Don't reach into another feature's model.
-- **Single writers:** only Inventory's `StockService` changes stock (Engineering calls the integration API), and in each app only its `LedgerService` writes ledger entries. Everything else calls them.
+- **Single writers:** in each app, only its `StockService` changes its stock and only its `LedgerService` writes its ledger entries. Everything else calls them.
 - **Transactions:** every write touching more than one collection runs inside `withTx(async (session) => …)`, and the `session` is passed to every query in it.
 - **Mongoose:**
   - Use `.lean()` + projection for reads.
@@ -128,9 +128,8 @@ Hosting is the client's choice, and the code must still run on the smallest opti
 
 ## 10. Testing and done
 - **Unit:** everything in `@shared/calc` plus stock, ledger, leave and payroll services.
-- **Integration contract:** Inventory tests each `/api/integration/v1` endpoint (issue, replay with the same key, reverse, reverse-before-issue, short stock). Engineering tests its challan flow against a fake Inventory server, including timeouts and lost responses.
 - **API e2e** (Vitest + Supertest + mongodb-memory-server replica set): happy path, 400, 401, and **403 for each role that must not have access**.
-- **Required race test** for stock: two parallel sales of the last unit, where exactly one succeeds.
+- **Required race test** for stock: two parallel sales of the last unit (Inventory) and two parallel challans for the last unit (Engineering), where exactly one succeeds.
 - **Definition of done:**
   - typecheck, lint, `lint:ds`, tests and `check-shared-copies` all pass
   - the route has a permission

@@ -10,11 +10,12 @@ One file per decision that shapes the code and would be costly to reverse. Each 
 | ADR | Decision | Status |
 |---|---|---|
 | [0001](0001-express-and-vite-spa-on-cpanel.md) | Express 5 API + Vite React SPA on cPanel shared hosting | Partly superseded by 0006 |
-| [0002](0002-mongodb-with-transactions.md) | MongoDB + Mongoose on a replica set; transactions for multi-collection writes | Accepted |
-| [0003](0003-integer-money-and-quantity.md) | Money in integer paisa, quantity in integer milli-units | Accepted |
-| [0004](0004-single-writers-and-void-not-edit.md) | Single writers for stock and ledger; void, never edit | Accepted |
+| [0002](0002-mongodb-with-transactions.md) | MongoDB + Mongoose on a replica set; transactions for multi-collection writes | Accepted (Atlas no longer assumed, see 0006) |
+| [0003](0003-integer-money-and-quantity.md) | Money in integer paisa, quantity in integer milli-units | Accepted (`@bec/shared` now means each app's `@shared`, see 0006) |
+| [0004](0004-single-writers-and-void-not-edit.md) | Single writers for stock and ledger; void, never edit | Accepted (single writers per app, see 0007) |
 | [0005](0005-cpanel-runtime-limits.md) | Cron + CLI jobs, pure-JS dependencies, nothing important in memory | Accepted (hosting now the client's choice, see 0006) |
-| [0006](0006-two-standalone-apps.md) | Two standalone apps, no monorepo; Inventory owns stock and exposes an API | Accepted |
+| [0006](0006-two-standalone-apps.md) | Two standalone apps, no monorepo; Inventory owns stock and exposes an API | Partly superseded by 0007 |
+| [0007](0007-fully-separate-apps-own-stock.md) | The apps are fully separate: no integration API, Engineering keeps its own stock | Accepted |
 
 ## When to write one
 
