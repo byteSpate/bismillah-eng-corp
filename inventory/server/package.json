@@ -1,0 +1,56 @@
+{
+  "name": "bec-inventory-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@12.11.2",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env --tsconfig tsconfig.json src/server.ts",
+    "build": "tsup",
+    "start": "node dist/server.js",
+    "seed": "tsx --env-file-if-exists=.env --tsconfig tsconfig.json src/cli.ts seed",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint . && eslint ../shared",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"../shared/**/*.ts\"",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@date-fns/tz": "^1.5.0",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/noto-sans-bengali": "^5.3.1",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "date-fns": "^4.4.0",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.2",
+    "pdfkit": "^0.21.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^22.20.7",
+    "@types/pdfkit": "^0.17.7",
+    "@types/supertest": "^7.2.1",
+    "eslint": "^10.16.0",
+    "mongodb-memory-server": "^11.5.0",
+    "prettier": "^3.10.2",
+    "supertest": "^7.3.2",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

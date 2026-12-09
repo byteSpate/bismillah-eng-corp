@@ -83,16 +83,19 @@ Paths are relative to the app folder (`inventory/` or `engineering/`).
 
 ## 6. Background jobs
 
-Cron (cPanel or system) runs `node dist/cli.js <job>` in each app's server folder. Jobs are idempotent and log to that app's `APP_DATA_DIR/logs/jobs.log`.
+Cron (cPanel or system) runs `node dist/cli.js <job>` in each app's server folder. Jobs are idempotent and log to that app's daily log in `APP_DATA_DIR/logs` (`app-YYYY-MM-DD.log`).
 
 | App | Job | When (Asia/Dhaka) | Does |
 |---|---|---|---|
+| Inventory | `seed` | once, at install (safe to rerun) | Indexes, default settings, and the first Admin from `SEED_ADMIN_*` (must change the password at first login) |
+| Inventory | `logs:prune` | daily 03:00 | Deletes log files older than 14 days |
 | Inventory | `stock:integrity` | daily 02:00 | Checks `product.stockQty == Σ movements`; notifies Admin on drift |
 | Inventory | `keep-warm` | every 5 min, 08:00–21:00 | Pings `/api/health` so the first sale of the morning isn't a cold start (only needed on hosts that idle the process) |
 | Engineering | `attendance:close-day` | daily 23:55 | Absent for workdays with no punch/leave; flags missing check-outs |
 | Engineering | `leave:year-rollover` | 1 Jan 00:10 | New-year balances + carry-forward |
 | Engineering | `stock:integrity` | daily 02:00 | As in Inventory, for Engineering's own stock |
 | Engineering | `keep-warm` | every 5 min, 08:00–21:00 | As above |
+| Engineering | `seed`, `logs:prune` | as in Inventory | As above (its seed also adds the leave types) |
 
 ## 7. Deployment target
 
@@ -104,7 +107,7 @@ The client chooses the host. Each app is deployed on its own.
 | Web | that subdomain's web root ← `inventory/client/dist/*` (+ `.htaccess` on cPanel) | ← `engineering/client/dist/*` |
 | Server | Node 22 app at `/api`, startup `dist/server.js`, prod deps from its own `package.json` | same, its own folder |
 | Database | `bec_inventory` (replica set) | `bec_engineering` (replica set) |
-| Env vars | `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `SMTP_*`, `APP_DATA_DIR`, `TZ=Asia/Dhaka`, `API_PREFIX` | the same names (own values) |
+| Env vars | `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `APP_DATA_DIR`, `TZ=Asia/Dhaka`, `API_PREFIX`, `TRUST_PROXY`, `LOG_LEVEL`; `KEEP_WARM_URL` for the keep-warm job; `SEED_ADMIN_*` for the first seed; `SMTP_*` once a feature sends mail | the same names (own values) |
 | Files | own `APP_DATA_DIR/{uploads,logs}` | own |
 | Backups | daily `mongodump` of its database (or the host's DB backups) + file backups, with a copy off the server | same |
 

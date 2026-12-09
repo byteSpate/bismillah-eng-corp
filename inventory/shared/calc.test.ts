@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import {
+  allocateProportionally,
+  costValue,
+  divRoundHalfUp,
+  documentTotals,
+  exchangeDifference,
+  landedUnitCosts,
+  lineValue,
+  movingAverageCost,
+  paymentStatus,
+  percentOf,
+} from './calc';
+
+describe('divRoundHalfUp', () => {
+  it.each([
+    [5n, 2n, 3],
+    [4n, 2n, 2],
+    [7n, 3n, 2],
+    [8n, 3n, 3],
+    [-5n, 2n, -2],
+    [-7n, 3n, -2],
+    [-8n, 3n, -3],
+    [5n, -2n, -2],
+    [0n, 7n, 0],
+  ])('%i / %i = %i', (n, d, expected) => {
+    expect(divRoundHalfUp(n, d)).toBe(expected);
+  });
+  it('throws on division by zero', () => {
+    expect(() => divRoundHalfUp(1n, 0n)).toThrow(RangeError);
+  });
+});
+
+describe('percentOf (rate = percent × 100)', () => {
+  it('rounds half-up to the paisa', () => {
+    expect(percentOf(10000, 1500)).toBe(1500); // 15% of ৳100.00
+    expect(percentOf(333, 1500)).toBe(50); // 49.95 → 50
+    expect(percentOf(330, 1500)).toBe(50); // 49.5 → 50
+    expect(percentOf(329, 1500)).toBe(49); // 49.35 → 49
+    expect(percentOf(12345, 0)).toBe(0);
+    expect(percentOf(100, 750)).toBe(8); // 7.5 → 8
+  });
+});
+
+describe('lineValue and costValue', () => {
+  it('multiplies milli-qty by price with half-up rounding', () => {
+    expect(lineValue(2000, 35000)).toBe(70000); // 2 × ৳350
+    expect(lineValue(12500, 2800)).toBe(35000); // 12.5 m × ৳28
+    expect(lineValue(1, 1)).toBe(0); // 0.001 × 0.01 → 0
+    expect(lineValue(500, 1)).toBe(1); // 0.5 × 0.01 = 0.005 → 0.01
+  });
+  it('handles large values without precision loss', () => {
+    expect(lineValue(9_000_000_000, 999_999_999)).toBe(8_999_999_991_000_000);
+  });
+  it('values stock at cost', () => {
+    expect(costValue(25000, 412500)).toBe(103125); // 25 × ৳41.25 = ৳1031.25
+  });
+});
+
+describe('documentTotals', () => {
+  it('computes subtotal, taxable, VAT and total (trd §5.3 sale example)', () => {
+    const t = documentTotals({
+      lines: [
+        { qty: 2000, unitPrice: 35000, discount: 0 },
+        { qty: 12500, unitPrice: 2800, discount: 0 },
+      ],
+      discount: 0,
+      vatRate: 0,
+      extraCharges: 0,
+    });
+    expect(t).toEqual({ lineAmounts: [70000, 35000], subtotal: 105000, taxable: 105000, vat: 0, total: 105000 });
+  });
+
+  it('applies line discount, header discount, VAT and extra charges in order', () => {
+    const t = documentTotals({
+      lines: [{ qty: 3000, unitPrice: 10000, discount: 1000 }],
+      discount: 2000,
+      vatRate: 1500,
+      extraCharges: 500,
+    });
+    expect(t.subtotal).toBe(29000);
+    expect(t.taxable).toBe(27000);
+    expect(t.vat).toBe(4050);
+    expect(t.total).toBe(31550);
+  });
+
+  it('rejects discounts larger than the value', () => {
+    expect(() =>
+      documentTotals({ lines: [{ qty: 1000, unitPrice: 100, discount: 101 }], discount: 0, vatRate: 0, extraCharges: 0 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      documentTotals({ lines: [{ qty: 1000, unitPrice: 100, discount: 0 }], discount: 101, vatRate: 0, extraCharges: 0 }),
+    ).toThrow(RangeError);
+  });
+});
+
+describe('allocateProportionally', () => {
+  it('always sums to the amount', () => {
+    const parts = allocateProportionally(100, [1, 1, 1]);
+    expect(parts).toEqual([34, 33, 33]);
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(100);
+  });
+  it('gives the remainder to the largest fractional parts', () => {
+    expect(allocateProportionally(10, [1, 2])).toEqual([3, 7]);
+    expect(allocateProportionally(5, [3, 3, 4])).toEqual([2, 1, 2]); // 1.5, 1.5, 2 → tie goes to the earlier line
+  });
+  it('allocates negative amounts symmetrically', () => {
+    expect(allocateProportionally(-100, [1, 1, 1])).toEqual([-34, -33, -33]);
+  });
+  it('handles zero weights', () => {
+    expect(allocateProportionally(0, [0, 0])).toEqual([0, 0]);
+    expect(() => allocateProportionally(1, [0, 0])).toThrow(RangeError);
+    expect(() => allocateProportionally(1, [-1, 2])).toThrow(RangeError);
+  });
+});
+
+describe('landedUnitCosts', () => {
+  it('spreads other charges minus header discount by line value; VAT excluded', () => {
+    // 100 × ৳42.50 = ৳4250 and 10 × ৳50 = ৳500; charges ৳300, discount ৳50 → +৳250 split 4250:500
+    const costs = landedUnitCosts(
+      [
+        { qty: 100000, unitCost: 4250, discount: 0 },
+        { qty: 10000, unitCost: 5000, discount: 0 },
+      ],
+      5000,
+      30000,
+    );
+    // shares: 22368 + 2632 = 25000 paisa
+    expect(costs).toEqual([447368, 526320]);
+  });
+  it('with no charges, landed cost equals the line cost per unit', () => {
+    expect(landedUnitCosts([{ qty: 3000, unitCost: 1000, discount: 0 }], 0, 0)).toEqual([100000]);
+  });
+  it('rejects zero quantity', () => {
+    expect(() => landedUnitCosts([{ qty: 0, unitCost: 1000, discount: 0 }], 0, 0)).toThrow(RangeError);
+  });
+});
+
+describe('movingAverageCost', () => {
+  it('weights the new cost by quantity', () => {
+    // 10 @ ৳40 + 30 @ ৳44 → ৳43
+    expect(movingAverageCost(10000, 400000, 30000, 440000)).toBe(430000);
+  });
+  it('takes the incoming cost when stock is empty or negative', () => {
+    expect(movingAverageCost(0, 999999, 5000, 120000)).toBe(120000);
+    expect(movingAverageCost(-1000, 100, 5000, 120000)).toBe(120000);
+  });
+  it('rounds half-up', () => {
+    expect(movingAverageCost(1000, 1, 1000, 2)).toBe(2); // 1.5 → 2
+  });
+  it('rejects a non-positive incoming qty', () => {
+    expect(() => movingAverageCost(1000, 1, 0, 2)).toThrow(RangeError);
+  });
+});
+
+describe('exchangeDifference and paymentStatus', () => {
+  it('positive means the customer pays, negative means credit', () => {
+    expect(exchangeDifference(50000, 30000)).toBe(20000);
+    expect(exchangeDifference(30000, 50000)).toBe(-20000);
+  });
+  it('derives DUE / PARTIAL / PAID', () => {
+    expect(paymentStatus(1000, 0)).toBe('DUE');
+    expect(paymentStatus(1000, 1)).toBe('PARTIAL');
+    expect(paymentStatus(1000, 1000)).toBe('PAID');
+    expect(paymentStatus(1000, 1200)).toBe('PAID');
+    expect(paymentStatus(0, 0)).toBe('PAID');
+  });
+});
