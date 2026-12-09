@@ -87,7 +87,7 @@ Status tints for badges are the same color at 15% opacity (`bg-success/15`).
 | warning | Partial, Pending, Late, Partly delivered, Requested, In repair, Low stock, Locked |
 | danger | Due, Rejected, Absent, Lost, Out of stock |
 | info | On leave, Invoiced, Issued, In use |
-| neutral (muted) | Draft, Holiday, Weekend, Sold, Voided, Disabled |
+| neutral (muted) | Draft, Holiday, Weekend, Sold, Voided, Disabled, Inactive |
 
 An unknown status still renders, as neutral text (`SOME_CODE` → "Some code").
 
@@ -95,7 +95,8 @@ An unknown status still renders, as neutral text (`SOME_CODE` → "Some code").
 Every page is one of three types, so all screens look alike:
 - **List page:** `PageHeader` → filters → `DataTable`.
 - **Detail page:** `PageHeader` (document number + `StatusBadge` + Print/Download) → facts grid → line items → totals.
-- **Form:** fields in a single column (two on wide screens) → Cancel / Save at the bottom. Use a `Dialog` for short forms (≤ 6 fields).
+- **Form:** fields in a single column (two on wide screens) → Cancel / Save at the bottom. Use a `Dialog` for short forms (≤ 6 fields; a master with more short fields, like a product, may use a wider dialog with a grid).
+- **Sub-pages of one area** (Products · Categories · Units) sit under one nav link and switch with `Tabs` above the `PageHeader`; each tab is its own URL.
 
 ## 7. Small conventions
 - **Icons:** Remix Icon only (`@remixicon/react`), 16 px in tables, 18 px in buttons.

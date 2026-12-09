@@ -68,8 +68,10 @@ export type Query = Record<string, string | number | boolean | null | undefined>
 
 interface Options {
   body?: unknown;
+  form?: FormData;
   query?: Query;
   idempotencyKey?: string;
+  accept?: string;
 }
 
 function urlOf(path: string, query?: Query): string {
@@ -83,8 +85,9 @@ function urlOf(path: string, query?: Query): string {
 
 const SESSION_PATHS = ['/auth/login', '/auth/refresh', '/auth/me'];
 
-async function call(method: Method, path: string, options: Options, retried = false): Promise<{ data: unknown; meta?: ListMeta }> {
-  const headers: Record<string, string> = { ...CSRF_HEADER, Accept: 'application/json' };
+/** Sends the request; returns the response when it is 2xx, otherwise throws ApiError (after one refresh). */
+async function request(method: Method, path: string, options: Options, retried = false): Promise<Response> {
+  const headers: Record<string, string> = { ...CSRF_HEADER, Accept: options.accept ?? 'application/json' };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
@@ -94,21 +97,15 @@ async function call(method: Method, path: string, options: Options, retried = fa
       method,
       headers,
       credentials: 'same-origin',
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      // FormData sets its own multipart Content-Type with the boundary.
+      body: options.form ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
     });
   } catch {
     throw new ApiError(0, 'INTERNAL', "Can't reach the server. Check the connection and try again.");
   }
+  if (res.ok) return res;
 
-  if (res.status === 204) return { data: undefined };
   const json: unknown = await res.json().catch(() => undefined);
-
-  if (res.ok) {
-    const parsed = successEnvelopeSchema.safeParse(json);
-    if (!parsed.success) throw new ApiError(res.status, 'INTERNAL', 'The server sent an unexpected answer.');
-    return parsed.data.meta ? { data: parsed.data.data, meta: parsed.data.meta } : { data: parsed.data.data };
-  }
-
   const parsed = errorEnvelopeSchema.safeParse(json);
   const error = parsed.success
     ? new ApiError(
@@ -121,12 +118,31 @@ async function call(method: Method, path: string, options: Options, retried = fa
     : new ApiError(res.status, 'INTERNAL', 'Something went wrong on our side. Try again in a moment.');
 
   if (error.code === 'TOKEN_EXPIRED' && !retried) {
-    if (await refreshOnce()) return call(method, path, options, true);
+    if (await refreshOnce()) return request(method, path, options, true);
     endSession();
   } else if (res.status === 401 && !SESSION_PATHS.includes(path)) {
     endSession();
   }
   throw error;
+}
+
+async function call(
+  method: Method,
+  path: string,
+  options: Options,
+): Promise<{ data: unknown; meta?: ListMeta }> {
+  const res = await request(method, path, options);
+  if (res.status === 204) return { data: undefined };
+  const json: unknown = await res.json().catch(() => undefined);
+  const parsed = successEnvelopeSchema.safeParse(json);
+  if (!parsed.success) throw new ApiError(res.status, 'INTERNAL', 'The server sent an unexpected answer.');
+  return parsed.data.meta ? { data: parsed.data.data, meta: parsed.data.meta } : { data: parsed.data.data };
+}
+
+/** "attachment; filename="products.xlsx"" → products.xlsx */
+function fileNameOf(res: Response, fallback: string): string {
+  const match = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '');
+  return match?.[1] ?? fallback;
 }
 
 function parseWith<S extends z.ZodType>(schema: S, data: unknown): z.output<S> {
@@ -162,7 +178,29 @@ export const api = {
     });
     return parseWith(schema, data);
   },
-  /** For 204 answers (logout). */
+  /** One file in the form field `file` (trd.md: multipart only for uploads). */
+  async upload<S extends z.ZodType>(
+    path: string,
+    schema: S,
+    file: File,
+    query?: Query,
+  ): Promise<z.output<S>> {
+    const form = new FormData();
+    form.append('file', file);
+    const { data } = await call('POST', path, { form, ...(query ? { query } : {}) });
+    return parseWith(schema, data);
+  },
+  /** Fetches a file route with the session and saves it through the browser. */
+  async download(path: string, fallbackName: string, query?: Query): Promise<void> {
+    const res = await request('GET', path, { accept: '*/*', ...(query ? { query } : {}) });
+    const url = URL.createObjectURL(await res.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileNameOf(res, fallbackName);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+  /** For 204 answers (logout, delete). */
   async sendNoContent(method: Exclude<Method, 'GET'>, path: string, body?: unknown): Promise<void> {
     await call(method, path, body === undefined ? {} : { body });
   },

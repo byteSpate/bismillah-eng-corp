@@ -18,6 +18,8 @@ import {
   RiAlertLine,
   RiEqualizerLine,
   RiCalendarCheckLine,
+  RiPriceTag3Line,
+  RiRulerLine,
 } from '@remixicon/react';
 import type { Role } from '@shared/enums';
 import type { Permission } from '@shared/permissions';
@@ -37,24 +39,120 @@ export interface Area {
 }
 
 export const AREAS = {
-  dashboard: { path: '/dashboard', title: 'Dashboard', permission: 'reports.all', icon: RiDashboardLine, milestone: 'M6' },
+  dashboard: {
+    path: '/dashboard',
+    title: 'Dashboard',
+    permission: 'reports.all',
+    icon: RiDashboardLine,
+    milestone: 'M6',
+  },
   pos: { path: '/pos', title: 'POS', permission: 'sales.create', icon: RiShoppingCartLine, milestone: 'M2' },
   sales: { path: '/sales', title: 'Sales', permission: 'sales.read', icon: RiReceiptLine, milestone: 'M2' },
-  todaySales: { path: '/sales/today', title: "Today's sales", permission: 'sales.read', icon: RiReceiptLine, milestone: 'M2' },
-  customers: { path: '/customers', title: 'Customers', permission: 'sales.read', icon: RiUserLine, milestone: 'M1' },
-  purchases: { path: '/purchases', title: 'Purchases', permission: 'purchases.write', icon: RiShoppingBag3Line, milestone: 'M1' },
-  suppliers: { path: '/suppliers', title: 'Suppliers', permission: 'purchases.write', icon: RiTruckLine, milestone: 'M1' },
-  products: { path: '/products', title: 'Products', permission: 'products.read', icon: RiArchiveLine, milestone: 'M1' },
-  opening: { path: '/stock/opening', title: 'Opening balance', permission: 'opening.manage', icon: RiInboxArchiveLine, milestone: 'M1' },
-  adjust: { path: '/stock/adjust', title: 'Stock adjustments', permission: 'stock.adjust', icon: RiEqualizerLine, milestone: 'M1' },
-  damage: { path: '/stock/damage', title: 'Damage', permission: 'damage.manage', icon: RiErrorWarningLine, milestone: 'M2' },
-  damageReport: { path: '/stock/damage/report', title: 'Damage report', permission: 'damage.report', icon: RiErrorWarningLine, milestone: 'M2' },
-  supplierReturns: { path: '/stock/supplier-returns', title: 'Supplier returns', permission: 'purchases.write', icon: RiArrowGoBackLine, milestone: 'M2' },
-  lowStock: { path: '/stock/low', title: 'Low stock', permission: 'products.read', icon: RiAlertLine, milestone: 'M1' },
-  expenses: { path: '/expenses', title: 'Expenses', permission: 'expenses.manage', icon: RiWallet3Line, milestone: 'M6' },
-  reports: { path: '/reports', title: 'Reports', permission: 'reports.all', icon: RiBarChartBoxLine, milestone: 'M6' },
-  dailyReport: { path: '/reports/daily', title: 'Daily report', permission: 'reports.daily', icon: RiCalendarCheckLine, milestone: 'M6' },
-  company: { path: '/settings/company', title: 'Company', permission: 'settings.manage', icon: RiBuilding2Line },
+  todaySales: {
+    path: '/sales/today',
+    title: "Today's sales",
+    permission: 'sales.read',
+    icon: RiReceiptLine,
+    milestone: 'M2',
+  },
+  customers: {
+    path: '/customers',
+    title: 'Customers',
+    permission: 'sales.read',
+    icon: RiUserLine,
+    milestone: 'M1',
+  },
+  purchases: {
+    path: '/purchases',
+    title: 'Purchases',
+    permission: 'purchases.write',
+    icon: RiShoppingBag3Line,
+    milestone: 'M1',
+  },
+  suppliers: {
+    path: '/suppliers',
+    title: 'Suppliers',
+    permission: 'purchases.write',
+    icon: RiTruckLine,
+    milestone: 'M1',
+  },
+  products: { path: '/products', title: 'Products', permission: 'products.read', icon: RiArchiveLine },
+  categories: {
+    path: '/products/categories',
+    title: 'Categories',
+    permission: 'products.read',
+    icon: RiPriceTag3Line,
+  },
+  units: { path: '/products/units', title: 'Units', permission: 'products.read', icon: RiRulerLine },
+  opening: {
+    path: '/stock/opening',
+    title: 'Opening balance',
+    permission: 'opening.manage',
+    icon: RiInboxArchiveLine,
+    milestone: 'M1',
+  },
+  adjust: {
+    path: '/stock/adjust',
+    title: 'Stock adjustments',
+    permission: 'stock.adjust',
+    icon: RiEqualizerLine,
+    milestone: 'M1',
+  },
+  damage: {
+    path: '/stock/damage',
+    title: 'Damage',
+    permission: 'damage.manage',
+    icon: RiErrorWarningLine,
+    milestone: 'M2',
+  },
+  damageReport: {
+    path: '/stock/damage/report',
+    title: 'Damage report',
+    permission: 'damage.report',
+    icon: RiErrorWarningLine,
+    milestone: 'M2',
+  },
+  supplierReturns: {
+    path: '/stock/supplier-returns',
+    title: 'Supplier returns',
+    permission: 'purchases.write',
+    icon: RiArrowGoBackLine,
+    milestone: 'M2',
+  },
+  lowStock: {
+    path: '/stock/low',
+    title: 'Low stock',
+    permission: 'products.read',
+    icon: RiAlertLine,
+    milestone: 'M1',
+  },
+  expenses: {
+    path: '/expenses',
+    title: 'Expenses',
+    permission: 'expenses.manage',
+    icon: RiWallet3Line,
+    milestone: 'M6',
+  },
+  reports: {
+    path: '/reports',
+    title: 'Reports',
+    permission: 'reports.all',
+    icon: RiBarChartBoxLine,
+    milestone: 'M6',
+  },
+  dailyReport: {
+    path: '/reports/daily',
+    title: 'Daily report',
+    permission: 'reports.daily',
+    icon: RiCalendarCheckLine,
+    milestone: 'M6',
+  },
+  company: {
+    path: '/settings/company',
+    title: 'Company',
+    permission: 'settings.manage',
+    icon: RiBuilding2Line,
+  },
   users: { path: '/settings/users', title: 'Users', permission: 'users.manage', icon: RiUserSettingsLine },
   vat: { path: '/settings/vat', title: 'VAT', permission: 'settings.manage', icon: RiPercentLine },
   audit: { path: '/audit-log', title: 'Audit log', permission: 'audit.read', icon: RiHistoryLine },
@@ -62,12 +160,23 @@ export const AREAS = {
 
 export type AreaKey = keyof typeof AREAS;
 
-/** Areas that have a real page in M0; the rest show an empty page until their milestone. */
-export const BUILT_AREAS: readonly AreaKey[] = ['company', 'users', 'vat', 'audit'];
+/** Areas that have a real page; the rest show an empty page until their milestone. */
+export const BUILT_AREAS: readonly AreaKey[] = [
+  'products',
+  'categories',
+  'units',
+  'company',
+  'users',
+  'vat',
+  'audit',
+];
+
+/** Areas whose nav link stays highlighted on their sub-pages (Products → Categories, Units). */
+const PARENT_AREAS: readonly AreaKey[] = ['products'];
 
 function item(key: AreaKey, label?: string): NavItem {
   const area: Area = AREAS[key];
-  return { to: area.path, label: label ?? area.title, icon: area.icon, end: true };
+  return { to: area.path, label: label ?? area.title, icon: area.icon, end: !PARENT_AREAS.includes(key) };
 }
 
 /** Navigation per role, exactly as app-flow.md §3 lists it. */

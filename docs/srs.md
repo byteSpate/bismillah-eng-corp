@@ -43,7 +43,7 @@ A classic SRS (IEEE 830 / ISO 29148) has the chapters on the left. In this proje
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [NFR-1](trd.md#4-non-functional-requirements) | Product search over 4,000 products, p95 < 300 ms | M1 | — |
+| [NFR-1](trd.md#4-non-functional-requirements) | Product search over 4,000 products, p95 < 300 ms | M1 | `server/test/product-import.e2e.test.ts` "NFR-1 / FR-A1-03 …" (single-run check, in-memory DB; measure p95 on the host at deploy) |
 | [NFR-2](trd.md#4-non-functional-requirements) | List endpoints (≤ 50 rows), p95 < 400 ms | M1 | — |
 | [NFR-3](trd.md#4-non-functional-requirements) | Create sale (≤ 30 lines) incl. stock, ledger and number, p95 < 1 s | M2 | — |
 | [NFR-4](trd.md#4-non-functional-requirements) | PDF documents < 1.5 s | M2 | — |
@@ -62,11 +62,11 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-A1-01](prd.md#a1-products-and-catalog) | Product master: name, unique code, category, unit, buy / retail / wholesale price, minimum stock, active flag. | M1 | — |
-| [FR-A1-02](prd.md#a1-products-and-catalog) | Quantities can be fractional, e.g. cable sold by the metre. | M1 | — |
-| [FR-A1-03](prd.md#a1-products-and-catalog) | Searching and filtering ~4,000 products by name, code or category must feel instant (see trd.md for the targets). | M1 | — |
-| [FR-A1-04](prd.md#a1-products-and-catalog) | Products can be imported from and exported to Excel. | M1 | — |
-| [FR-A1-05](prd.md#a1-products-and-catalog) | Categories and units are managed lists. | M1 | — |
+| [FR-A1-01](prd.md#a1-products-and-catalog) | Product master: name, unique code, category, unit, buy / retail / wholesale price, minimum stock, active flag. | M1 | `server/test/catalog.e2e.test.ts` "FR-A1-01 …"; `client/e2e/catalog.spec.ts` |
+| [FR-A1-02](prd.md#a1-products-and-catalog) | Quantities can be fractional, e.g. cable sold by the metre. | M1 | `server/test/catalog.e2e.test.ts` "FR-A1-02 …"; `client/e2e/catalog.spec.ts` |
+| [FR-A1-03](prd.md#a1-products-and-catalog) | Searching and filtering ~4,000 products by name, code or category must feel instant (see trd.md for the targets). | M1 | `server/test/catalog.e2e.test.ts` "FR-A1-03 …"; `server/test/product-import.e2e.test.ts` "NFR-1 / FR-A1-03 …" |
+| [FR-A1-04](prd.md#a1-products-and-catalog) | Products can be imported from and exported to Excel. | M1 | `server/test/product-import.e2e.test.ts` "FR-A1-04 …"; `client/e2e/catalog.spec.ts` |
+| [FR-A1-05](prd.md#a1-products-and-catalog) | Categories and units are managed lists. | M1 | `server/test/catalog.e2e.test.ts` "FR-A1-05 …"; `client/e2e/catalog.spec.ts` |
 
 #### A2. Opening balance (running business)
 
