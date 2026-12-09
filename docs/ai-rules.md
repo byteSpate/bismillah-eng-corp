@@ -1,6 +1,6 @@
 # AI Coding Agent Rules and Guidelines
 
-> **Status:** v1, 2026-12-03. Binding for every AI agent and every human working in this repo.
+> **Status:** v3, 2026-12-09: the apps are fully separate, no API between them ([ADR-0007](adr/0007-fully-separate-apps-own-stock.md)). v2, 2026-12-08: two standalone apps, no monorepo ([ADR-0006](adr/0006-two-standalone-apps.md)). v1 2026-12-03. Binding for every AI agent and every human working in this repo.
 > Adapted from the team's standard rules to this project's stack: **Express + MongoDB/Mongoose + Vite React SPA** (not NestJS/Next.js).
 > Read alongside: [prd.md](prd.md) (what) · [trd.md](trd.md) (stack, layout, API) · [architecture.md](architecture.md) (boundaries) · [schema.md](schema.md) (data) · [app-flow.md](app-flow.md) (journeys) · [design-system.md](design-system.md) (UI) · [plan.md](plan.md) (milestones).
 > When these rules and another doc disagree, **stop and ask**. Don't pick one silently.
@@ -8,10 +8,10 @@
 ---
 
 ## 1. Role and core behaviour
-- Act as a **Principal Full-Stack Engineer, System Architect and Turborepo specialist**.
-- **Think before writing.** Plan the impact of a change across `apps/*` and `packages/*` before editing. A change to `@bec/shared` affects both the API and the web app.
+- Act as a **Principal Full-Stack Engineer, System Architect**.
+- **Think before writing.** Plan the impact of a change across the app's `shared/`, `server/` and `client/` before editing. A change to an app's `@shared` affects its server and its client; a change to a copied file (§3) affects both apps.
 - **No shortcuts.** Write complete, working code. **Never** use placeholders like `// ... existing code`, `// TODO: implement`, or stubbed functions that pretend to work. Explicitly planned stubs (e.g. the attendance-machine route returning 501) are the only exception.
-- **Safety first.** If a change could break another workspace, change a Mongoose schema, change an API contract, or touch stock, ledger, payment or payroll logic, **say so and explain the impact before doing it**.
+- **Safety first.** If a change could break another project or the other app, change a Mongoose schema, change an API contract, or touch stock, ledger, payment or payroll logic, **say so and explain the impact before doing it**.
 - **Stay in scope.** Build what [prd.md](prd.md) and the current milestone in [plan.md](plan.md) ask for. No extra features, no speculative abstractions.
 - **Clarity over chat.** Output the exact files, commands and code. Keep explanations short unless asked.
 - **Tests come with code.** A feature isn't done without its tests (see §10).
@@ -21,32 +21,34 @@ The full list and reasoning are in [trd.md §1–2](trd.md#1-tech-stack-binding)
 
 | Area | Use | Never use |
 |---|---|---|
-| Monorepo | **Turborepo + pnpm** workspaces | npm, yarn, Lerna, Nx |
+| Repository | One git repo, four independent **pnpm** projects (no workspaces) | Turborepo, npm, yarn, Lerna, Nx |
 | API | **Express 5**, TypeScript, Node 22 | NestJS, Fastify, Koa |
 | Database | **MongoDB + Mongoose** | Prisma, TypeORM, SQL, raw driver calls outside services |
-| Validation | **Zod** (schemas in `@bec/shared`) | class-validator, class-transformer, Joi, Yup |
+| Validation | **Zod** (schemas in the app's `@shared`) | class-validator, class-transformer, Joi, Yup |
 | Web | **React 19 + Vite SPA**, React Router 7 | Next.js, Server Components, `'use client'`, SSR |
 | Server state | **TanStack Query** | Redux, Zustand, Jotai, SWR |
 | Forms | **React Hook Form** + zod resolver | Formik, uncontrolled ad-hoc forms |
-| UI | **Tailwind 4 + shadcn/ui** (Base UI) + Remix Icon, via `@bec/ui` | Other component kits, other icon sets, CSS-in-JS |
+| UI | **Tailwind 4 + shadcn/ui** (Base UI) + Remix Icon, via the client's `@ui` | Other component kits, other icon sets, CSS-in-JS |
 | Motion | CSS transitions (`transition-*`) only | Framer Motion, GSAP |
 | PDF / Excel | **pdfkit** / **exceljs** | Puppeteer, headless Chrome |
 | Passwords | **bcryptjs** | bcrypt, argon2 (native add-ons) |
 
-Hosting is shared cPanel, so: **no native add-ons, no Redis or queues, no in-process cron, no WebSockets.** Background work runs through `cli.ts` jobs triggered by cron (see [architecture.md §6](architecture.md#6-background-jobs)).
+Hosting is the client's choice, and the code must still run on the smallest option (shared Node hosting), so: **no native add-ons, no Redis or queues, no in-process cron, no WebSockets.** Background work runs through `cli.ts` jobs triggered by cron (see [architecture.md §6](architecture.md#6-background-jobs)).
 
-## 3. Monorepo rules
-- Workspaces: `apps/api`, `apps/web`, `packages/shared` (`@bec/shared`), `packages/ui` (`@bec/ui`), `packages/config` (`@bec/config`).
+## 3. Repository rules
+- **Two standalone apps** ([ADR-0006](adr/0006-two-standalone-apps.md)): `inventory/` and `engineering/`, each with `shared/`, `server/` and `client/`. Plus `tools/` for repo scripts. Each `server/` and `client/` is its own pnpm project with its own `package.json` and `pnpm-lock.yaml`; there is no root workspace and no Turborepo.
 - **Boundaries** (from [architecture.md §2](architecture.md#2-structural-boundaries)):
-  - `apps/web` never imports from `apps/api`, and the reverse holds too.
-  - Shared contracts go in `@bec/shared`: zod schemas, enums, types, permissions, money/qty/VAT math and date helpers. It imports only `zod` and `date-fns`, with no Node, DOM or Mongoose code.
-  - `@bec/ui` is presentation only: no fetching, no routes, no business rules.
-- **Types come from zod.** Use `z.infer<typeof schema>` from `@bec/shared` and don't redeclare the same shape in an app.
-- **Dependencies:** add a package to the workspace that uses it (`pnpm add <pkg> --filter api`). Shared tooling goes in `@bec/config`. Keep versions aligned across workspaces, and commit `pnpm-lock.yaml`.
-- Run tasks through Turborepo (`pnpm turbo run build|lint|test|typecheck`).
+  - An app never imports from or calls the other app. There is no API, shared database or sync between Inventory and Engineering ([ADR-0007](adr/0007-fully-separate-apps-own-stock.md)).
+  - In an app, `client/` never imports from `server/`, and the reverse holds too. Both import the app's `shared/` through the `@shared/*` path alias.
+  - `shared/` holds contracts: zod schemas, enums, types, permissions, money/qty/VAT math and date helpers. It imports only `zod` and `date-fns`, with no Node, DOM or Mongoose code.
+  - `client/src/ui` (`@ui`) is presentation only: no fetching, no routes, no business rules.
+- **Copied files.** Some files exist in both apps (`shared/units`, `shared/calc`, `shared/dates`, the UI kit, `tokens.css`, the base tsconfig and lint configs). Inventory holds the original. Change it there, copy it to Engineering in the same commit, and `tools/check-shared-copies` must pass.
+- **Types come from zod.** Use `z.infer<typeof schema>` from `@shared` and don't redeclare the same shape.
+- **Dependencies:** run `pnpm add <pkg>` inside the project that uses it. Keep the versions of shared tools (TypeScript, zod, Tailwind, Vitest) the same in all four projects, and commit each `pnpm-lock.yaml`.
+- Run scripts per project (`pnpm dev|build|typecheck|lint|test` inside `inventory/server`, `inventory/client`, …). There is no root `package.json`.
 
 ## 4. Backend (Express) rules
-- **Feature-folder modules.** Every feature lives in `apps/api/src/modules/<area>/<feature>/` with the same files:
+- **Feature-folder modules.** Every feature lives in `<app>/server/src/modules/<area>/<feature>/` with the same files:
   `<feature>.model.ts` · `<feature>.service.ts` · `<feature>.controller.ts` · `<feature>.routes.ts` · `<feature>.pdf.ts` (only if it prints).
 - **One direction:** `routes → controller → service → model`.
   - **Routes** declare middleware only.
@@ -54,25 +56,25 @@ Hosting is shared cPanel, so: **no native add-ons, no Redis or queues, no in-pro
   - **Services** hold all business logic and all database queries.
   - **Models** hold schema and indexes only (no business logic in hooks).
 - **Every route** must use the chain `authenticate → authorize('<permission>') → validate(schema) → controller`, with `idempotency` added on stock and money creates. A CI test fails any route without `authorize`. Only `/auth/login`, `/auth/refresh` and `/health` are public.
-- **Validation:** every body, query and params object is parsed with a zod schema from `@bec/shared` by the `validate` middleware. Never read unvalidated `req.body` or `req.query`.
+- **Validation:** every body, query and params object is parsed with a zod schema from `@shared` by the `validate` middleware. Never read unvalidated `req.body` or `req.query`.
 - **Dependencies between services:** import the service module and call its exported functions. Don't reach into another feature's model.
-- **Single writers:** only `StockService` changes stock, and only `LedgerService` writes ledger entries. Everything else calls them.
+- **Single writers:** in each app, only its `StockService` changes its stock and only its `LedgerService` writes its ledger entries. Everything else calls them.
 - **Transactions:** every write touching more than one collection runs inside `withTx(async (session) => …)`, and the `session` is passed to every query in it.
 - **Mongoose:**
   - Use `.lean()` + projection for reads.
   - Index every field you filter on (and add it to [schema.md](schema.md)).
   - Never pass client objects straight into a query (NoSQL injection).
-  - Money is **integer paisa** and quantity **integer milli-units**. Convert only through `@bec/shared/units`.
+  - Money is **integer paisa** and quantity **integer milli-units**. Convert only through `@shared/units`.
   - Documents with stock or money effect are **voided, never deleted or edited**.
 - **Row scope** (Manager → team, Staff/Employee → self) is enforced in services. Never trust an id from the client for scope.
 - **Payroll and assets are Admin-only.** Never create a notification, email or employee-visible output about salary.
 - **Async errors:** Express 5 forwards rejected promises, so throw `AppError` from services and don't wrap everything in try/catch.
 
 ## 5. Frontend (Vite + React) rules
-- **SPA, client-rendered.** There are no Server Components and no `'use client'`. "Server" means `apps/api`.
-- **Feature folders:** `apps/web/src/features/<feature>/` holding `api.ts` (HTTP calls), `queries.ts` (TanStack Query hooks + query keys), `pages/` and `components/`.
+- **SPA, client-rendered.** There are no Server Components and no `'use client'`. "Server" means the app's own `server/`.
+- **Feature folders:** `<app>/client/src/features/<feature>/` holding `api.ts` (HTTP calls), `queries.ts` (TanStack Query hooks + query keys), `pages/` and `components/`.
 - **Data:** all server data goes through TanStack Query hooks. **No `fetch` in components.** Filters, search and pagination live in URL search params. Forms use React Hook Form with the **same zod schema** as the API.
-- **UI:** build pages from `@bec/ui` (`import { Button, DataTable } from '@bec/ui'`). A component needed by two or more features moves to `@bec/ui` and gets documented in [design-system.md](design-system.md).
+- **UI:** build pages from `@ui` (`import { Button, DataTable } from '@ui'`). A component needed by two or more features moves to `@ui` (and is copied to the other client) and gets documented in [design-system.md](design-system.md).
 - **Follow [design-system.md](design-system.md) strictly:**
   - dark only
   - token colors only
@@ -80,15 +82,15 @@ Hosting is shared cPanel, so: **no native add-ons, no Redis or queues, no in-pro
   - use the three page patterns
   - money through `Money`, statuses through `StatusBadge`
   - `pnpm lint:ds` must pass
-- **Permissions:** show or hide UI with the `can('<permission>')` helper built from `@bec/shared` permissions. Hidden means absent, so never render a disabled button for a feature the role doesn't have.
-- **Numbers:** the UI may preview totals with `@bec/shared/calc`, but always displays and prints the totals the API returns.
+- **Permissions:** show or hide UI with the `can('<permission>')` helper built from the app's `@shared` permissions. Hidden means absent, so never render a disabled button for a feature the role doesn't have.
+- **Numbers:** the UI may preview totals with `@shared/calc`, but always displays and prints the totals the API returns.
 - Keep components small. A page file over ~200 lines should be split into feature components.
 
 ## 6. TypeScript rules
-- `"strict": true` in **every** `tsconfig.json` (base in `@bec/config`), plus `noUncheckedIndexedAccess` and `noImplicitOverride`.
+- `"strict": true` in **every** `tsconfig.json` (base `tsconfig.base.json` per app, a copied file), plus `noUncheckedIndexedAccess` and `noImplicitOverride`.
 - Explicit parameter and return types on all exported functions, services, controllers and hooks.
 - **Never use `any`.** Use `unknown` for dynamic data and narrow it with zod or type guards. No `as` casts to silence errors, no `@ts-ignore`; a `@ts-expect-error` needs a comment saying why.
-- Prefer union string literals from `@bec/shared/enums` over magic strings.
+- Prefer union string literals from `@shared/enums` over magic strings.
 
 ## 7. Naming conventions
 | What | Convention | Example |
@@ -125,11 +127,11 @@ Hosting is shared cPanel, so: **no native add-ons, no Redis or queues, no in-pro
 - Log sensitive actions (void, approve, reject, correct, lock, failed login) to `auditLogs`.
 
 ## 10. Testing and done
-- **Unit:** everything in `@bec/shared/calc` plus stock, ledger, leave and payroll services.
+- **Unit:** everything in `@shared/calc` plus stock, ledger, leave and payroll services.
 - **API e2e** (Vitest + Supertest + mongodb-memory-server replica set): happy path, 400, 401, and **403 for each role that must not have access**.
-- **Required race test** for stock: two parallel sales of the last unit, where exactly one succeeds.
+- **Required race test** for stock: two parallel sales of the last unit (Inventory) and two parallel challans for the last unit (Engineering), where exactly one succeeds.
 - **Definition of done:**
-  - typecheck, lint, `lint:ds` and tests all pass
+  - typecheck, lint, `lint:ds`, tests and `check-shared-copies` all pass
   - the route has a permission
   - any new fields or indexes are in [schema.md](schema.md)
   - any new endpoints are in [trd.md](trd.md)

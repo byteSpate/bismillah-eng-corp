@@ -1,6 +1,6 @@
 # Technical Requirements (TRD)
 
-> **Status:** v2, 2026-12-03 (replaces v1: the stack changed to Express + MongoDB/Mongoose).
+> **Status:** v4, 2026-12-09: the apps are fully separate, no integration API, Engineering keeps its own stock ([ADR-0007](adr/0007-fully-separate-apps-own-stock.md)). v3, 2026-12-08: two standalone apps (Inventory, Engineering), no monorepo, see [ADR-0006](adr/0006-two-standalone-apps.md). v2 (2026-12-03) moved the stack to Express + MongoDB/Mongoose.
 > This file covers the **technical "how"**: the exact stack and why, the directory layout, non-functional requirements, calculation and security rules, and the REST API contract.
 > Sibling docs: *what* → [prd.md](prd.md) · boundaries, rendering, state, deployment → [architecture.md](architecture.md) · data → [schema.md](schema.md) · journeys → [app-flow.md](app-flow.md) · UI → [design-system.md](design-system.md)
 
@@ -10,22 +10,25 @@
 
 Do **not** introduce other languages, frameworks or databases (no Python, PHP, Next.js, NestJS, Prisma or SQL) without a dated decision in [plan.md](plan.md).
 
+The system is **two standalone apps**, Inventory and Engineering ([ADR-0006](adr/0006-two-standalone-apps.md), [ADR-0007](adr/0007-fully-separate-apps-own-stock.md)). Both use the stack below; each has its own client, server, database, users and roles, and neither calls the other.
+
 | Layer | Choice |
 |---|---|
 | Language | **TypeScript** (strict) everywhere |
-| Monorepo | **Turborepo + pnpm** workspaces |
-| Runtime | **Node.js 22 LTS** (cPanel Node.js app) |
-| API | **Express 5**, REST + JSON |
-| Database | **MongoDB** (Atlas, replica set, so transactions are available) |
+| Repository | **One git repo, four independent projects**: `inventory/{server,client}` and `engineering/{server,client}`, plus each app's `shared/` source folder. **No Turborepo, no workspaces, no root `package.json`.** **pnpm** in each project, each with its own lockfile. |
+| Runtime | **Node.js 22 LTS**. Host is the client's choice: a cPanel Node.js app or a VPS. |
+| API | **Express 5**, REST + JSON; one server per app |
+| Database | **MongoDB** replica set (transactions), **one database per app**: `bec_inventory`, `bec_engineering` |
 | ODM / schema | **Mongoose** (latest major at scaffold time) |
-| Validation | **Zod**, with schemas shared by API and web (`packages/shared`) |
-| Auth | JWT in httpOnly cookies (`jsonwebtoken`), passwords with **bcryptjs** |
+| Validation | **Zod**, with schemas shared by an app's server and client through its `shared/` folder (`@shared/*`) |
+| Server build | **tsup** (esbuild) bundles the server and its `@shared` imports into one `dist/` |
+| Auth | JWT in httpOnly cookies (`jsonwebtoken`), passwords with **bcryptjs**; per app (own users, roles and credentials), no SSO. |
 | Frontend | **React 19 + Vite**, **React Router 7** (SPA mode) |
 | Server state | **TanStack Query 5** |
 | Forms | **React Hook Form** + Zod resolver |
-| UI | **Tailwind CSS 4** + **shadcn/ui** (Base UI) + **Remix Icon**, i.e. the HRMS component base |
+| UI | **Tailwind CSS 4** + **shadcn/ui** (Base UI) + **Remix Icon**, i.e. the HRMS component base, in each client's `src/ui` (`@ui`) |
 | Toasts / dates | **sonner** / **date-fns** + `@date-fns/tz` (Asia/Dhaka) |
-| PDF / Excel / mail | **pdfkit** / **exceljs** / **nodemailer** (cPanel SMTP) |
+| PDF / Excel / mail | **pdfkit** / **exceljs** / **nodemailer** (SMTP) |
 | Logging | **pino** |
 | Tests | **Vitest** + **Supertest** + **mongodb-memory-server** (replica-set mode); **Playwright** for UI smoke |
 
@@ -33,57 +36,64 @@ Do **not** introduce other languages, frameworks or databases (no Python, PHP, N
 
 | Decision | Reason |
 |---|---|
-| **Express, not NestJS** | It's the team's proven stack and already runs on Dhaka Web Host (the existing inventory apps). There's no deployment surprise, and the team can read every line. We get the structure Nest would have given through **fixed module conventions** (§3) and **mandatory middleware** (§6.2). |
-| **MongoDB + Mongoose** | The team's existing inventory app (the base for Part A) is MongoDB/Mongoose and is already deployed this way, so its domain logic and patterns carry over. Mongoose gives schema enforcement, validation and indexes in code. Documents with line items (sale, purchase, challan) map naturally to embedded arrays. |
-| **MongoDB transactions are required** | Stock, ledgers and payments change several collections at once. We use a **replica set** (Atlas, or local single-node `rs0`) and wrap every multi-collection write in `session.withTransaction()`. |
-| **Money and quantity as integers** | JS floats lose cents. Money is stored in **paisa** (integer) and quantity in **milli-units** (integer: 12.5 m → `12500`). The API speaks decimal strings; `@bec/shared/units` converts. |
-| **Vite + React SPA, not Next.js** | It's an internal logged-in tool with no SEO. Static files are served by LiteSpeed from `public_html` with zero Node cost; only the API is a Node app. |
-| **Turborepo monorepo** | One repo holds web, api and shared Zod schemas, types and permissions, so the API and UI can't drift apart. |
+| **Express, not NestJS** | It's the team's proven stack and already runs in production for the existing inventory apps. There's no deployment surprise, and the team can read every line. We get the structure Nest would have given through **fixed module conventions** (§3) and **mandatory middleware** (§6.2). |
+| **MongoDB + Mongoose** | The team's existing inventory app (the base for Part A) is MongoDB/Mongoose, so its domain logic and patterns carry over. Mongoose gives schema enforcement, validation and indexes in code. Documents with line items (sale, purchase, challan) map naturally to embedded arrays. |
+| **MongoDB transactions are required** | Stock, ledgers and payments change several collections at once. Each app uses a **replica set** (production, or local single-node `rs0`) and wraps every multi-collection write in `session.withTransaction()`. Nothing spans the two apps' databases. |
+| **Money and quantity as integers** | JS floats lose cents. Money is stored in **paisa** (integer) and quantity in **milli-units** (integer: 12.5 m → `12500`). The API speaks decimal strings; `@shared/units` converts. |
+| **Vite + React SPA, not Next.js** | Internal logged-in tools with no SEO. Static files are served by the web server (LiteSpeed or Nginx) with zero Node cost; only each app's API is a Node process. |
+| **Two standalone apps, no monorepo** | The owner wants each business as its own deployable app on its own subdomain, with room for an e-commerce app later ([ADR-0006](adr/0006-two-standalone-apps.md)). The apps have no runtime link: no API between them, no shared database, and each keeps its own stock ([ADR-0007](adr/0007-fully-separate-apps-own-stock.md)). |
 | **pdfkit, not Puppeteer** | Headless Chrome can't run on shared hosting; pdfkit is pure JS. |
-| **No Redis, queues or in-process cron** | Shared hosting may stop the Node process when idle. Scheduled work runs as cPanel cron → `node dist/cli.js <job>`. |
+| **No Redis, queues or in-process cron** | A cPanel host may stop the Node process when idle, and the client may pick one. Scheduled work runs as cron → `node dist/cli.js <job>` on either kind of host. |
 
 ## 3. Directory layout
 
 ```
 bismillah-eng-corp/
-├─ apps/
-│  ├─ api/                               Express 5
+├─ docs/                                 all docs, for both apps
+├─ inventory/                            Inventory app (inventory.<domain>)
+│  ├─ shared/                            TS source only, no package.json; imported as @shared/*
+│  │                                     zod schemas, enums, PERMISSIONS, units, calc, date helpers, error codes
+│  ├─ server/                            Express 5 (own package.json, lockfile, tsconfig, tsup build)
 │  │  └─ src/
-│  │     ├─ server.ts                    entry (cPanel startup file → dist/server.js)
+│  │     ├─ server.ts                    entry (→ dist/server.js)
 │  │     ├─ app.ts                       express app: middlewares, /api router, error handler
 │  │     ├─ cli.ts                       cron entry: node dist/cli.js <job>
 │  │     ├─ config/                      env (zod-validated), constants
 │  │     ├─ middlewares/                 authenticate, authorize, validate, idempotency, requestId, errorHandler, notFound
 │  │     ├─ lib/                         db (connect, withTx), errors (AppError + codes), pdf/, excel/, mail, storage, sequence, logger, pagination
 │  │     ├─ routes.ts                    mounts every module router (one line each)
-│  │     ├─ jobs/                        attendance-close-day, leave-year-rollover, stock-integrity, keep-warm
+│  │     ├─ jobs/                        stock-integrity, keep-warm
 │  │     └─ modules/
-│  │        ├─ auth/  users/  settings/  notifications/  audit/  files/
-│  │        ├─ inventory/   products/ categories/ units/ stock/ opening/ customers/ suppliers/ ledger/
-│  │        │               purchases/ sales/ payments/ exchanges/ refunds/ damages/ supplier-returns/ expenses/ reports/ dashboard/
-│  │        ├─ engineering/ customer-orders/ challans/ eng-invoices/ vendor-orders/ bills/ assets/
-│  │        └─ hr/          employees/ attendance/ leave/ holidays/ payroll/
-│  │           (every feature folder has the same 5 files:)
-│  │             <name>.model.ts        Mongoose schema + model (+ indexes)
-│  │             <name>.service.ts      business logic; the only place that touches models
-│  │             <name>.controller.ts   req → service → res (thin)
-│  │             <name>.routes.ts       router + authenticate/authorize/validate per route
-│  │             <name>.pdf.ts          (only if it prints a document)
+│  │        ├─ auth/ users/ settings/ notifications/ audit/ files/
+│  │        ├─ products/ categories/ units/ stock/ opening/ customers/ suppliers/ ledger/
+│  │        └─ purchases/ sales/ payments/ exchanges/ refunds/ damages/ supplier-returns/ expenses/ reports/ dashboard/
 │  │  └─ test/                           Supertest e2e per module
-│  └─ web/                               Vite + React SPA
-│     ├─ public/.htaccess                SPA fallback, cache headers
+│  └─ client/                            Vite + React SPA (own package.json)
+│     ├─ public/.htaccess                SPA fallback, cache headers (cPanel hosts)
 │     └─ src/
 │        ├─ main.tsx  app/ (router, providers, AuthProvider, AppShell, guards)
 │        ├─ features/<feature>/          api.ts · queries.ts · pages/ · components/
+│        ├─ ui/                          @ui: tokens.css, shadcn copies, the 8 custom components (design-system.md)
 │        ├─ lib/                         http client, format helpers, can() permission helper
-│        └─ styles/app.css               imports @bec/ui styles only
-├─ packages/
-│  ├─ shared/   @bec/shared  zod schemas (requests/responses), enums, PERMISSIONS, money/qty units, date helpers, error codes
-│  ├─ ui/       @bec/ui      tokens.css, primitives, a few composites (see design-system.md)
-│  └─ config/   @bec/config  tsconfig, eslint, prettier
-├─ docs/
-├─ turbo.json · pnpm-workspace.yaml · package.json
+│        └─ styles/app.css               imports @ui styles only
+├─ engineering/                          Engineering app (eng.<domain>), same shape:
+│  ├─ shared/                            own schemas, enums, PERMISSIONS + copied units, calc, errors
+│  ├─ server/src/modules/
+│  │     auth/ users/ settings/ notifications/ audit/ files/
+│  │     products/ categories/ units/ stock/ opening/ stock-receipts/
+│  │     customers/ suppliers/ ledger/ payments/ expenses/ reports/ dashboard/
+│  │     customer-orders/ challans/ eng-invoices/ vendor-orders/ bills/ assets/
+│  │     employees/ attendance/ leave/ holidays/ payroll/
+│  │  jobs/                              stock-integrity, attendance-close-day, leave-year-rollover, keep-warm
+│  └─ client/                            same shape as inventory/client
+└─ tools/                                check-shared-copies (CI), lint-ds (design-system lint)
 ```
+
+- **Every feature folder** in a server has the same files: `<name>.model.ts` (Mongoose schema + indexes), `<name>.service.ts` (business logic; the only place that touches models), `<name>.controller.ts` (thin), `<name>.routes.ts` (router + middleware per route), `<name>.pdf.ts` (only if it prints).
+- **Copied files.** `tools/check-shared-copies` holds the list of files that must be identical in both apps (`units`, `calc`, `dates`, error envelope, `client/src/ui/**`, tsconfig/eslint/prettier base). Copying is build-time only; it is not a runtime link. Inventory's copy is the original: change it there, then copy.
+- **No cross-imports and no cross-calls.** Nothing in `engineering/` imports from `inventory/` or the reverse (only copies), and neither server calls the other.
+- **No root `package.json`.** Each of the four projects installs and runs on its own.
+
 
 ## 4. Non-functional requirements
 
@@ -103,11 +113,14 @@ bismillah-eng-corp/
 ## 5. Technical rules
 
 ### 5.1 Hosting rules
+The client chooses the host (a cPanel Node.js host or a VPS). These rules keep both apps runnable on either.
+
 1. **No native add-ons** (`bcrypt`, `sharp`, `canvas`, `argon2`). Pure JS only.
 2. **No in-process schedulers/queues/WebSockets.** Notifications poll every 60 s.
 3. **No headless browsers.** PDFs come from pdfkit.
 4. **Nothing important in memory**, since the process can die between requests. Login attempts and idempotency keys live in MongoDB.
-5. Files go to local disk under `APP_DATA_DIR` (outside `public_html`), never to Cloudinary or S3.
+5. Files go to local disk under `APP_DATA_DIR` (outside the web root), never to Cloudinary or S3. Each app has its own `APP_DATA_DIR`.
+6. **Each app is deployed on its own:** its client's `dist/` to its subdomain's web root, its server as its own Node app at `/api` on the same subdomain.
 
 ### 5.2 Data and consistency
 - **Every multi-collection write** runs in `withTx(async (session) => …)` (`session.withTransaction`, majority write concern, one retry on `TransientTransactionError`).
@@ -117,13 +130,15 @@ bismillah-eng-corp/
 - **Document numbers** come from the `counters` collection: `findOneAndUpdate({ _id:'SAL-2026' }, { $inc:{ seq:1 } }, { upsert:true, new:true, session })`.
 - **Idempotency:** `POST` sale/payment/exchange/challan/receipt require the `Idempotency-Key` header. The stored response is replayed for 48 h (TTL index).
 - **Editing documents:** a document with stock or money effect is never edited after save. It is **voided** (with a reason) and re-entered. Voiding writes reversing movements and ledger entries.
+- **Per app.** All of the above holds inside each app's own database. Each app has its own `StockService` (the only writer of that app's stock) and its own `LedgerService`.
 
-### 5.3 Calculations (one implementation, `@bec/shared/calc`)
+### 5.3 Calculations (one implementation, `@shared/calc`)
 - All math is in integers (paisa, milli-units). Percentages are rounded **half-up** to the paisa at line, discount, VAT and total.
 - **Sale:** `subtotal = Σ(qty × unitPrice − lineDiscount)`; `taxable = subtotal − discount`; `vat = taxable × vatRate%`; `total = taxable + vat + extraCharges`.
 - **Purchase landed cost:** header discount and other charges are split across lines in proportion to line value. VAT is excluded from cost.
-- **Stock valuation: moving weighted average.** `avg = (qty×avg + inQty×inCost) / (qty+inQty)` on every IN. OUTs use the current `avgCost`. Good exchange-returns come back at the original sale's unit cost.
-- **Profit and loss:** net sales − COGS (Σ out-movements × unitCost) − expenses (salary included) − damage written off.
+- **Stock valuation (both apps): moving weighted average.** `avg = (qty×avg + inQty×inCost) / (qty+inQty)` on every IN. OUTs use the current `avgCost`. Good exchange-returns come back at the original sale's unit cost.
+- **Profit and loss, Inventory (showroom):** net sales − COGS (Σ sale and exchange out-movements × unitCost) − expenses − damage written off.
+- **Profit and loss, Engineering:** invoiced revenue (net of VAT) − cost of challan goods (Engineering's own `CHALLAN_OUT` movements × unitCost) − bills − expenses (salary expense from payroll included).
 - **Exchange difference** = new items − returned items (at the original sold price). If positive, the customer pays. If negative, it becomes customer credit, or a refund request that needs Admin approval.
 - **Payment status:** paid 0 → `DUE`; partly paid → `PARTIAL`; paid ≥ total → `PAID`.
 - **Attendance:** late if check-in > office start + grace (Asia/Dhaka).
@@ -145,7 +160,7 @@ bismillah-eng-corp/
 - **Mongo injection:** all input passes Zod first, and `express-mongo-sanitize`-style stripping of `$`/`.` keys is applied in the validate middleware. Raw `req.query` is never passed into a query.
 - **Uploads:** pdf/jpg/png/xlsx only, ≤ 10 MB, random names, stored outside the web root, downloaded through an authenticated route.
 - **Excel:** imports read values, not formulas. Exports escape cells starting with `= + - @`.
-- **Secrets** live only in cPanel env vars. `.env` is never committed (the old inventory repo did commit it, see plan.md).
+- **Secrets** live only in the host's environment settings (cPanel Node app env, or an env file outside the repo on a VPS). `.env` is never committed (the old inventory repo did commit it, see plan.md). Each app has its own secrets; neither holds the other's database credentials.
 - **Audit log** for create, void, approve, reject, correct, lock and failed login.
 
 ### 5.6 Logging and errors
@@ -161,17 +176,20 @@ bismillah-eng-corp/
 - Punches go to `attendancePunches` (source `MACHINE`), and the same `recomputeDay()` used for self check-in builds the day. Machine days need no approval; machine times win over self punches.
 
 ### 5.9 Testing
-- **Unit:** every function in `@bec/shared/calc`, plus stock, ledger, leave and payroll services.
-- **API e2e** per module: happy path, 400, 401, and 403 per role. **Race test:** two parallel sales of the last unit → exactly one succeeds.
-- **UI smoke** (Playwright): login, sale, exchange, PO → challan → invoice → payment, leave apply/approve, payroll run.
-- **CI gate:** typecheck, lint (+ design-system lint), tests, and the route-permission check.
+- **Unit:** every function in `@shared/calc`, plus stock, ledger, leave and payroll services.
+- **API e2e** per module in each app: happy path, 400, 401, and 403 per role. **Race test:** two parallel sales of the last unit → exactly one succeeds; in Engineering, two parallel challans for the last unit → exactly one succeeds.
+- **UI smoke** (Playwright): Inventory: login, sale, exchange. Engineering: PO → challan → invoice → payment, leave apply/approve, payroll run.
+- **CI gate:** per project typecheck, lint, tests and the route-permission check; plus `lint-ds` and `check-shared-copies` for the repo.
+
+### 5.10 Challan stock (Engineering)
+*(Replaced 2026-12-09, [ADR-0007](adr/0007-fully-separate-apps-own-stock.md): the cross-app flow is gone.)* A challan takes stock from **Engineering's own** products, like a sale in Inventory. `POST /challans` (with `Idempotency-Key`) runs in one `withTx`: check `OVER_DELIVERY` against the order, then Engineering's `StockService` does the conditional stock-out per line (products in `_id` order) and writes `CHALLAN_OUT` movements at the current `avgCost`, then updates the order's `deliveredQty`. A short line → `409 INSUFFICIENT_STOCK` and nothing is saved. Voiding a challan writes `VOID_REVERSAL` movements; a challan that is on an active invoice can't be voided until the invoice is voided.
 
 ---
 
 ## 6. API
 
 ### 6.1 Conventions
-- Base `/api`. JSON in and out (multipart only for uploads; PDF/xlsx for downloads).
+- Each app has its own API at `/api` on its own subdomain: **Inventory** `https://inventory.<domain>/api`, **Engineering** `https://eng.<domain>/api`. §6.4 marks which app owns each group. JSON in and out (multipart only for uploads; PDF/xlsx for downloads).
 - Plural kebab-case resources. Non-CRUD actions are `POST /resource/:id/<verb>` (`/sales/:id/void`).
 - `GET` read · `POST` create/action · `PATCH` update · `DELETE` only for unreferenced masters. **Documents are voided, never deleted.**
 - **IDs** are Mongo ObjectId strings. **Money and qty are decimal strings** (`"1250.00"`, `"12.500"`). **Business dates** are `YYYY-MM-DD`.
@@ -204,13 +222,16 @@ helmet → cookieParser → requestId → pinoHttp → express.json({ limit: '1m
 notFound → errorHandler (AppError | ZodError | Mongo duplicate key 11000 → 409 DUPLICATE | other → 500)
 ```
 
-### 6.3 Permission keys (`@bec/shared/permissions.ts`)
-`users.manage` `settings.manage` `products.read` `products.write` `opening.manage` `purchases.read` `purchases.write` `sales.create` `sales.read` `payments.in` `payments.out` `exchanges.create` `refunds.request` `refunds.decide` `damage.report` `damage.manage` `stock.adjust` `expenses.manage` `reports.daily` `reports.all` `records.void` `eng.manage` `assets.manage` `attendance.self` `attendance.team` `attendance.all` `leave.self` `leave.team` `leave.all` `payroll.manage` `audit.read`. The role mapping follows [app-flow.md §2](app-flow.md#2-role-based-access-control).
+### 6.3 Permission keys (each app's `@shared/permissions.ts`)
+- **Inventory:** `users.manage` `settings.manage` `products.read` `products.write` `opening.manage` `purchases.read` `purchases.write` `sales.create` `sales.read` `payments.in` `payments.out` `exchanges.create` `refunds.request` `refunds.decide` `damage.report` `damage.manage` `stock.adjust` `expenses.manage` `reports.daily` `reports.all` `records.void` `audit.read`.
+- **Engineering:** `users.manage` `settings.manage` `parties.manage` `payments.in` `payments.out` `expenses.manage` `reports.all` `records.void` `stock.manage` `eng.manage` `assets.manage` `attendance.self` `attendance.team` `attendance.all` `leave.self` `leave.team` `leave.all` `payroll.manage` `audit.read`.
+
+The role mapping follows [app-flow.md §2](app-flow.md#2-role-based-access-control).
 
 ### 6.4 Endpoints
-Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee.
+Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. Each heading says which app serves the group: **[Inventory]**, **[Engineering]** or **[Both]** (each app has its own copy, with its own users and data).
 
-#### Auth, me, notifications
+#### Auth, me, notifications [Both]
 | Method | Path | Roles | Body → Response |
 |---|---|---|---|
 | POST | `/auth/login` | public | `{ login, password }` → `{ user, mustChangePassword }` + cookies |
@@ -221,17 +242,17 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee.
 | GET | `/notifications`, `/notifications/unread-count` | any | own only |
 | POST | `/notifications/:id/read`, `/notifications/read-all` | any | 204 |
 
-#### Admin: users, settings, audit
+#### Admin: users, settings, audit [Both]
 | Method | Path | Notes |
 |---|---|---|
-| GET/POST | `/users` | `{ employeeId?, phone, email?, role }` → temporary password returned once |
+| GET/POST | `/users` | `{ employeeId?, phone, email?, role }` → temporary password returned once (`employeeId` in Engineering only) |
 | PATCH | `/users/:id` | role, isActive |
 | POST | `/users/:id/reset-password` | temporary password returned once |
-| GET/PUT | `/settings/:key` | `company`, `attendance`, `vat`, `payroll` |
+| GET/PUT | `/settings/:key` | Inventory: `company`, `vat` · Engineering: `company`, `vat`, `attendance`, `payroll` |
 | POST | `/settings/company/logo` | multipart |
 | GET | `/audit-logs` | `?entity&entityId&actorId&from&to` |
 
-#### Catalog, opening, stock
+#### Catalog, opening, stock [Inventory]
 | Method | Path | Roles | Notes |
 |---|---|---|---|
 | GET | `/products` | A M S | `?q&categoryId&lowStock&active` (cost fields hidden from S) |
@@ -245,14 +266,28 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee.
 | POST | `/opening/changes` | A | after lock, `{ target, newValue, reason }` |
 | GET/POST | `/stock-adjustments` | A | `{ date, reason, lines:[{ productId, countedQty }] }` |
 
-#### Parties
+#### Engineering stock (Admin) [Engineering]
+Same shapes as the Inventory catalog above, without sale prices, and Admin only (`stock.manage`).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET/POST/PATCH | `/products`, `/products/:id` | `?q&categoryId&lowStock&active` · `{ code, name, categoryId, unitId, minStock }` |
+| GET | `/products/:id/movements` | stock history |
+| POST | `/products/import` · GET `/products/export` | xlsx, dry run first |
+| CRUD | `/categories`, `/units` | |
+| GET/PUT | `/opening`, `/opening/stock-lines` · POST `/opening/lock`, `/opening/changes` | as in Inventory |
+| GET/POST | `/stock-receipts` | Idempotency-Key · `{ date, supplierId?, vendorOrderId?, note?, lines:[{ productId, qty, unitCost }] }` → stock in |
+| GET | `/stock-receipts/:id/pdf` · POST `/stock-receipts/:id/void` | `{ reason }`; blocked if the stock has already gone out |
+| GET/POST | `/stock-adjustments` | `{ date, reason, lines:[{ productId, countedQty }] }` |
+
+#### Parties [Both, separate data]
 | Method | Path | Roles |
 |---|---|---|
-| CRUD | `/customers` (`?q&type`) | read A M S · write A M (S: quick-add at the POS) |
-| GET | `/customers/:id/ledger` (`?from&to`), `/customers/:id/ledger.pdf` | A M S / A M |
-| CRUD | `/suppliers` · GET `/suppliers/:id/ledger` | A M (S read list) |
+| CRUD | `/customers` (`?q&type`) | Inventory: read A M S · write A M (S: quick-add at the POS). Engineering: A |
+| GET | `/customers/:id/ledger` (`?from&to`), `/customers/:id/ledger.pdf` | Inventory: A M S / A M. Engineering: A |
+| CRUD | `/suppliers` · GET `/suppliers/:id/ledger` | Inventory: A M (S read list). Engineering: A |
 
-#### Purchases
+#### Purchases [Inventory]
 | Method | Path | Roles | Notes |
 |---|---|---|---|
 | GET | `/purchases`, `/purchases/:id`, `/purchases/:id/pdf` | A M S | `?supplierId&from&to&paymentStatus&receiveStatus` |
@@ -271,7 +306,7 @@ POST /purchases
                  "paymentStatus":"PARTIAL", "receiveStatus":"RECEIVED" } }
 ```
 
-#### Sales, payments, exchange, refund
+#### Sales, payments, exchange, refund [Inventory; `/payments` also in Engineering for its own invoices and bills, Admin only]
 | Method | Path | Roles | Notes |
 |---|---|---|---|
 | GET | `/sales`, `/sales/:id`, `/sales/:id/pdf` | A M S | |
@@ -300,7 +335,7 @@ POST /sales
 ```
 The server recomputes every total and price. Client numbers are only a preview.
 
-#### Damage, supplier returns, expenses, reports
+#### Damage, supplier returns, expenses, reports [Inventory; expenses, dashboard and reports also in Engineering]
 | Method | Path | Roles |
 |---|---|---|
 | POST | `/damages` `{ date, productId, qty, type, reason }` | A M S |
@@ -310,18 +345,20 @@ The server recomputes every total and price. Client numbers are only a preview.
 | CRUD | `/expenses`, `/expense-categories` | A M |
 | GET | `/dashboard` | A M full · S daily |
 | GET | `/reports/daily?date=` | A M S |
-| GET | `/reports/{sales,sales-by-category,purchases,stock,exchanges,damages,customer-dues,supplier-dues,expenses,profit-loss}?from&to` | A M |
+| GET | `/reports/{sales,sales-by-category,purchases,stock,exchanges,damages,customer-dues,supplier-dues,expenses,profit-loss}?from&to` | A M (Inventory) |
+| GET | `/reports/{receivables,payables,expenses,profit-loss,challan-cost,stock}?from&to` | A (Engineering) |
 | GET | `/reports/:name/export?format=xlsx\|pdf&from&to` | as above |
 
-#### Engineering (Admin)
+#### Engineering (Admin) [Engineering]
 | Method | Path | Notes |
 |---|---|---|
 | GET/POST | `/customer-orders` | `{ kind:"PO"\|"DIRECT", customerPoNo?, poDate?, customerId, title, siteAddress?, deliveryDate?, lines:[{ lineType:"GOODS"\|"SERVICE", productId?, description, unitLabel, qty, rate }] }` |
 | GET/PATCH | `/customer-orders/:id` | PATCH only before the first delivery or invoice |
 | POST | `/customer-orders/:id/attachments` | PO file |
 | GET | `/customer-orders/:id/pdf` | PO summary with delivered/remaining |
-| POST | `/challans` | `{ orderId, date, deliveryAddress?, receivedByName?, vehicleNo?, lines:[{ orderLineId, qty }] }` → stock out |
-| GET | `/challans`, `/challans/:id/pdf` · POST `/challans/:id/void` | |
+| POST | `/challans` | `{ orderId, date, deliveryAddress?, receivedByName?, vehicleNo?, lines:[{ orderLineId, qty }] }` Idempotency-Key → 201; `409 INSUFFICIENT_STOCK` (with available qty) or `OVER_DELIVERY` (see §5.10) |
+| POST | `/challans/:id/void` (`{ reason }`) | puts the goods back in Engineering stock; blocked while on an active invoice |
+| GET | `/challans`, `/challans/:id/pdf` | `?status` |
 | POST | `/eng-invoices` | `{ orderId, date, dueDate?, challanIds[], serviceLines:[{ orderLineId?, description, unitLabel, qty, rate }], discount, vatRate }` |
 | GET | `/eng-invoices`, `/eng-invoices/:id/pdf` · POST `/eng-invoices/:id/void` | payments go through `/payments` |
 | GET/POST | `/vendor-orders` (PO issued) | `{ supplierId, orderId?, date, expectedDate?, lines[], vatAmount, terms? }` |
@@ -329,7 +366,7 @@ The server recomputes every total and price. Client numbers are only a preview.
 | GET/POST | `/bills` | `{ supplierId, vendorOrderId?, orderId?, supplierBillNo?, date, dueDate?, lines[], vatAmount }` |
 | GET | `/bills/:id/pdf` · POST `/bills/:id/void` | |
 
-#### Assets (Admin)
+#### Assets (Admin) [Engineering]
 | Method | Path | Notes |
 |---|---|---|
 | GET/POST | `/assets` | `?q&type&status&holderId` · `{ tagNo, name, type, serialNo?, notes? }` |
@@ -338,7 +375,9 @@ The server recomputes every total and price. Client numbers are only a preview.
 | POST | `/assets/:id/return` | `{ date, toStatus:"IN_STORE"\|"IN_REPAIR" }` |
 | POST | `/assets/import` · GET `/assets/export` | xlsx |
 
-#### HR
+#### HR [Engineering]
+Showroom staff use the Engineering app as **E** (Employee) here; the showroom Manager is **M**.
+
 | Method | Path | Roles | Notes |
 |---|---|---|---|
 | CRUD | `/employees` | A (M: read team) | incl. `managerId`, `selfCheckInAllowed`, `deviceUserId` |
@@ -356,7 +395,7 @@ The server recomputes every total and price. Client numbers are only a preview.
 | POST | `/leave-requests/:id/approve`, `/leave-requests/:id/reject` (`{ note }`), `/leave-requests/:id/cancel` | M team / A · owner while pending | |
 | GET | `/leave-calendar?month=` | A · M team | |
 
-#### Payroll (Admin only; every other role gets 403)
+#### Payroll (Admin only; every other role gets 403) [Engineering]
 | Method | Path | Notes |
 |---|---|---|
 | GET/PUT | `/salary-structures/:employeeId` | `{ basic, effectiveFrom, components:[{ kind, name, amount }] }` |
@@ -366,7 +405,11 @@ The server recomputes every total and price. Client numbers are only a preview.
 | POST | `/payroll-runs/:id/regenerate`, `/payroll-runs/:id/approve`, `/payroll-runs/:id/mark-paid` (`{ date, method }`) | |
 | GET | `/payroll-runs/:id/pay-sheet.pdf`, `/payroll-runs/:id/payslips.pdf`, `/payroll-runs/:id/export.xlsx` | |
 
-#### Files and health
+#### Files and health [Both]
 | GET | `/files/:id` | permission checked through the owning record |
 |---|---|---|
 | GET | `/health` | public → `{ status, db, version }` |
+
+### 6.5 Integration API (removed)
+
+Removed on 2026-12-09 ([ADR-0007](adr/0007-fully-separate-apps-own-stock.md)). The apps have no API between them.

@@ -1,25 +1,27 @@
 # App Flow: User Journeys, Access Control and Edge Cases
 
-> **Status:** v1 draft, 2026-12-03.
-> This file covers *who goes where and what happens*. The endpoint contracts are in [trd.md Part 2](trd.md#part-2-api-specification); screen styling is in [design-system.md](design-system.md).
+> **Status:** v3, 2026-12-09: the apps are fully separate and Engineering keeps its own stock ([ADR-0007](adr/0007-fully-separate-apps-own-stock.md)). v2, 2026-12-08: two standalone apps, Inventory (`inventory.<domain>`) and Engineering (`eng.<domain>`), see [ADR-0006](adr/0006-two-standalone-apps.md). v1 draft 2026-12-03.
+> This file covers *who goes where and what happens*. The endpoint contracts are in [trd.md §6](trd.md#6-api); screen styling is in [design-system.md](design-system.md).
 
 ---
 
 ## 1. Authentication
 
+Each app has its **own login, users and session**. Signing in to one doesn't sign in to the other. Admin, the Manager and showroom staff have an account in both apps (created by Admin in each); engineering Employees only in Engineering. Everything in this section applies to each app separately.
+
 ### 1.1 Login
-1. The user opens `https://<domain>/`. If there's no valid session, they're redirected to `/login?next=<path>`.
+1. The user opens the app's address (`https://inventory.<domain>/` or `https://eng.<domain>/`). If there's no valid session, they're redirected to `/login?next=<path>`. The login page names the app ("Inventory" / "Engineering") so people don't type the wrong password into the wrong one.
 2. They enter a **phone number or email** and a **password**, then submit. The button shows a spinner and is disabled while the request is in flight.
 3. `POST /api/auth/login` sets httpOnly cookies and returns `{ user, mustChangePassword }`.
 4. If `mustChangePassword` is set, they go to `/change-password` (the only reachable page) and then to their landing page.
 5. Otherwise they go to `next` if it's allowed for their role, or else the **role landing page**:
 
-| Role | Landing |
-|---|---|
-| Admin | `/dashboard` (full) |
-| Manager | `/dashboard` (inventory + team widgets: pending leave and check-ins) |
-| Showroom staff | `/pos` (new sale), plus today's attendance card |
-| Employee | `/me` (check-in/out card, leave balance, my requests) |
+| Role | Inventory app landing | Engineering app landing |
+|---|---|---|
+| Admin | `/dashboard` (showroom) | `/dashboard` (jobs, receivables, today's attendance) |
+| Manager | `/dashboard` (showroom) | `/me` + team widgets (pending leave and check-ins) |
+| Showroom staff | `/pos` (new sale) | `/me` (check-in/out card, leave balance, my requests) |
+| Employee | no account | `/me` |
 
 ### 1.2 Failed login and lockout
 | Situation | What the user sees | System |
@@ -43,60 +45,81 @@
 
 ## 2. Role-based access control
 
-The source of truth is the `@bec/shared/permissions.ts` table below. Navigation, route guards and API guards are all generated from it.
+Each app has its own `@shared/permissions.ts` table. Navigation, route guards and API guards in that app are all generated from it.
 
-| Feature | Admin | Manager | Showroom staff | Employee |
-|---|---|---|---|---|
-| Users and settings | ✅ | — | — | — |
-| Products, categories, units | ✅ | ✅ | 👁 view (no cost columns) | — |
-| Opening balance | ✅ | — | — | — |
-| Purchases and suppliers | ✅ | ✅ | 👁 view | — |
-| Sales and payments in | ✅ | ✅ | ✅ make + view | — |
-| Payments out (suppliers) | ✅ | ✅ | — | — |
-| Return as exchange | ✅ | ✅ | ✅ make | — |
-| Cash refund | ✅ approve | request | request | — |
-| Damage and supplier return | ✅ | ✅ | report damage only | — |
-| Stock adjustment | ✅ | — | — | — |
-| Void / delete any record | ✅ | — | — | — |
-| Expenses | ✅ | ✅ | — | — |
-| Inventory reports and dashboard | all | all | daily only | — |
-| PO received/issued, challan, invoice, bill | ✅ | — | — | — |
-| Assets | ✅ | — | — | — |
-| Attendance | all + correct | team (approve) | own | own |
-| Leave | all + calendar | approve team | own | own |
-| Payroll | ✅ | — | — | — |
-| Audit log | ✅ | — | — | — |
+**Inventory app**
+
+| Feature | Admin | Manager | Showroom staff |
+|---|---|---|---|
+| Users and settings | ✅ | — | — |
+| Products, categories, units | ✅ | ✅ | 👁 view (no cost columns) |
+| Opening balance | ✅ | — | — |
+| Purchases and suppliers | ✅ | ✅ | 👁 view |
+| Sales and payments in | ✅ | ✅ | ✅ make + view |
+| Payments out (suppliers) | ✅ | ✅ | — |
+| Return as exchange | ✅ | ✅ | ✅ make |
+| Cash refund | ✅ approve | request | request |
+| Damage and supplier return | ✅ | ✅ | report damage only |
+| Stock adjustment | ✅ | — | — |
+| Void / delete any record | ✅ | — | — |
+| Expenses | ✅ | ✅ | — |
+| Reports and dashboard | all | all | daily only |
+| Audit log | ✅ | — | — |
+
+**Engineering app**
+
+| Feature | Admin | Manager | Employee (incl. showroom staff) |
+|---|---|---|---|
+| Users and settings (incl. attendance rules, leave types, payroll settings) | ✅ | — | — |
+| Customers, suppliers, payments, expenses | ✅ | — | — |
+| Products and stock (opening, receipts, adjustment) | ✅ | — | — |
+| PO received/issued, challan, invoice, bill | ✅ | — | — |
+| Assets | ✅ | — | — |
+| Reports and dashboard | ✅ | — | — |
+| Attendance | all + correct | own + team (approve) | own |
+| Leave | all + calendar | own + approve team | own |
+| Payroll | ✅ | — | — |
+| Void any record | ✅ | — | — |
+| Audit log | ✅ | — | — |
 
 Rules:
-- **Hidden means absent.** A role never sees a menu item, button or column it can't use. Payroll and Assets routes are in a lazily loaded chunk that is never requested for non-Admins.
+- **Hidden means absent.** A role never sees a menu item, button or column it can't use. In Engineering, Payroll and Assets routes are in a lazily loaded chunk that is never requested for non-Admins. Payroll doesn't exist in the Inventory app at all.
 - **A manager can't approve their own** leave or attendance. Those go to Admin.
-- "Team" means employees whose `managerId` is this manager's employee record.
-- Showroom staff and Employees are also employees: they get the `/me` area (attendance and leave) in addition to their work area.
+- "Team" means employees whose `managerId` is this manager's employee record (Engineering app).
 - Direct URL access to a forbidden route shows a **"You don't have access to this page"** screen with a link home. A forbidden API call returns 403 and a toast.
 
 ## 3. Navigation map
 
+**Inventory app**
 ```
 Admin       Dashboard · POS · Sales · Customers · Purchases · Suppliers · Products · Stock (Opening, Adjust, Damage, Supplier returns)
-            · Expenses · Reports · Engineering (PO received, PO issued, Challans, Invoices, Bills) · Assets
-            · HR (Employees, Attendance, Leave, Holidays) · Payroll · Settings (Company, Users, Attendance rules, Leave types, VAT) · Audit log
+            · Expenses · Reports · Settings (Company, Users, VAT) · Audit log
 Manager     Dashboard · POS · Sales · Customers · Purchases · Suppliers · Products · Stock (Damage, Supplier returns, Low stock) · Expenses · Reports
-            · Team (Attendance, Leave approvals) · Me
-Showroom    POS · Today's sales · Customers · Products (view) · Damage report · Daily report · Me
+Showroom    POS · Today's sales · Customers · Products (view) · Damage report · Daily report
+```
+
+**Engineering app**
+```
+Admin       Dashboard · Jobs (PO received, Challans, Invoices) · Purchasing (PO issued, Bills) · Stock (Products, Opening, Receipts, Adjust)
+            · Customers · Suppliers · Payments · Expenses
+            · Reports · Assets · HR (Employees, Attendance, Leave, Holidays) · Payroll
+            · Settings (Company, Users, VAT, Attendance rules, Leave types) · Audit log
+Manager     Me (Attendance, Leave) · Team (Attendance, Leave approvals)
 Employee    Me (Attendance, Leave)
 ```
-A notification bell (with unread count, polled every 60 s) sits in the top bar for every role.
+A notification bell (with unread count, polled every 60 s) sits in the top bar for every role in both apps.
 
-## 4. Journeys: Part A, Inventory
+
+## 4. Journeys: Inventory app (Part A)
 
 ### 4.1 First-day setup (Admin)
 1. **Settings → Company**: name, address, BIN, logo (shown on every PDF).
-2. Settings → VAT default rate; Attendance rules; leave types (pre-seeded per BD Labour Act, editable).
+2. Settings → VAT default rate.
 3. Categories and units (pre-seeded common units).
 4. **Products → Import Excel**: download the template → fill → upload → a dry-run shows row errors (duplicate code, unknown category, negative price) → fix → commit.
 5. Customers and suppliers (import or manual), including opening dues and payables.
 6. **Stock → Opening balance**: enter or import qty + cost per product → review totals → **Lock**. A confirm dialog says "After locking, changes need a reason and are logged."
-7. Employees → Users (role + phone) → each user gets a temporary password.
+7. Users (role + phone) for the Manager and showroom staff → each user gets a temporary password.
 
 *Edge cases:* a product appears twice in the opening import → row error. Locking with zero lines → blocked. Opening is not locked yet but someone tries a sale → allowed, with a warning banner on the dashboard: "Opening balance not locked".
 
@@ -158,28 +181,44 @@ Stock → Adjust → pick products (or filter by category) → the system qty is
 ### 4.9 Reports
 Reports → pick a report → date range (presets: Today, Yesterday, This month, Last month, Custom) → view on screen → **Export Excel / PDF**. Showroom staff see only **Daily report** (today, or a picked day).
 
-## 5. Journeys: Part B, Engineering (Admin)
+### 4.10 Goods taken by the engineering firm
+The two apps don't talk to each other. When the firm takes goods from the showroom's store, record it here as a **normal sale** to a customer record for the firm. The firm then records a **stock receipt** in the Engineering app (§5.2). If only one side is recorded, the two apps' stock counts differ; nothing checks this automatically.
+
+## 5. Journeys: Engineering app (Part B, Admin)
+
+### 5.0 First-day setup (Admin)
+1. **Settings → Company**, VAT default rate, **Attendance rules** (office hours, grace, weekend days), **Leave types** (pre-seeded per BD Labour Act, editable), payroll settings.
+2. Customers and suppliers/subcontractors (import or manual), including opening dues and payables.
+3. **Employees** (all staff, showroom included): manager, `selfCheckInAllowed` → **Users** (role + phone) → temporary passwords.
+4. **Stock → Products** (import or manual) → **Opening stock**: qty + cost per product → **Lock**. After locking, changes need a reason.
 
 ### 5.1 PO received → challan → invoice → payment
-1. **PO received → New**: kind **PO** (customer PO number + date required, attach the PO file) or **Direct job** (no PO number). Choose the customer (Corporate) → title/site → lines: **Goods** (pick a product, rate as on the PO) or **Service** (description, unit, qty, rate).
+1. **PO received → New**: kind **PO** (customer PO number + date required, attach the PO file) or **Direct job** (no PO number). Choose the customer (Corporate) → title/site → lines: **Goods** (pick a product from the Engineering app's own product list; rate as on the PO) or **Service** (description, unit, qty, rate).
 2. Save → status **Received**.
-3. **Make challan** from the order: the remaining goods quantities are pre-filled → edit the delivered qty → delivery details → save → stock leaves the store → challan PDF to print and get signed. Status becomes **Partly delivered** or **Delivered**.
+3. **Make challan** from the order: the remaining goods quantities are pre-filled → edit the delivered qty → delivery details → save → the goods leave Engineering's stock in the same step → challan PDF to print and get signed. Status becomes **Partly delivered** or **Delivered**.
+   - **Not enough stock** → nothing is saved, and the short lines show the quantity available ("Only 10.000 m in stock"). Make a challan with less, or receive stock first.
 4. **Make invoice**: pick one or more un-invoiced challans + service lines (fully or partly) → discount → VAT rate → save → invoice PDF. Status becomes **Invoiced** when everything is invoiced.
 5. **Record payment** (full or part) → money receipt. Status becomes **Paid** when every invoice is settled.
 
-*Edge cases:* challan qty more than remaining → blocked (`OVER_DELIVERY`), so amend the PO first. Not enough store stock → blocked with the available qty shown (the showroom may have sold it). Voiding a challan that is already invoiced → void the invoice first. Duplicate customer PO number for the same customer → blocked. Editing an order after delivery → only header notes can change.
+*Edge cases:* challan qty more than remaining → blocked (`OVER_DELIVERY`), so amend the PO first. A challan can be **voided** with a reason, which puts the goods back in Engineering's stock. Voiding a challan that is already invoiced → void the invoice first. Duplicate customer PO number for the same customer → blocked. Editing an order after delivery → only header notes can change.
 
 ### 5.2 PO issued → bill → payment
 1. **PO issued → New**: supplier/subcontractor → optional link to a customer job → lines → VAT → terms → save as **Draft** → **Issue** (locks it, PDF to send).
-2. When the supplier's bill arrives: **Bills → New** (from the PO issued, which pre-fills the lines, or standalone) → supplier bill no. + attachment → save. The supplier payable increases.
+2. When the supplier's bill arrives: **Bills → New** (from the PO issued, which pre-fills the lines, or standalone) → supplier bill no. + attachment → save. The supplier payable in the Engineering app's ledger increases.
 3. Pay via Payments (out) → payment voucher.
+4. When goods arrive: **Stock → Receipts → New** (from the PO issued, which pre-fills its goods lines, or standalone, e.g. goods bought from the showroom) → qty + unit cost → save → Engineering stock goes up. Goods consumed on site can skip the receipt.
+
+### 5.2a Expenses and reports
+**Expenses → New** (category, amount, method) for office and job costs. Payroll's salary expense is posted here automatically when a month is marked paid. **Reports**: receivables, payables, expenses, cost of challan goods, stock and profit and loss, each with Excel/PDF export.
 
 ### 5.3 Assets
 Assets → Add (tag, name, type, serial) → status **In store**. **Assign** → pick an employee + date → **In use**. **Return** → date → **In store** or **In repair**. Mark **Sold/Lost** from the menu. The detail page shows the full holder history. Excel import/export is available from the list.
 
 *Edge cases:* assigning an asset that is already held → blocked ("Return it first"). Deactivating an employee who still holds assets → warning listing those assets.
 
-## 6. Journeys: HR
+## 6. Journeys: HR (Engineering app, all staff)
+
+Showroom staff and the Manager do this in the **Engineering app**, with their Engineering account.
 
 ### 6.1 Self check-in/out (primary)
 1. `/me` shows today's card: *Not checked in* → **Check in** button (big, thumb-friendly on a phone).
@@ -219,7 +258,7 @@ HR → Attendance → date picker → everyone's status, with filters (Late, Abs
 2. Payroll → **Open month** (e.g. Dec 2026) → the system pulls attendance + leave → a draft list with each line: basic, allowances, deductions, present/absent/leave days, absence deduction, net.
 3. Review → per-line **adjustment** (± with note) → **Regenerate** if attendance was fixed afterwards.
 4. **Approve** → the lines are locked.
-5. **Mark paid** (date, method) → a salary expense is posted → print the **pay sheet** and **pay slips** (bulk PDF).
+5. **Mark paid** (date, method) → a salary expense is posted in the Engineering app → print the **pay sheet** and **pay slips** (bulk PDF). If Admin wants showroom salaries in the showroom P&L, they add them as an expense in the Inventory app by hand.
 6. Past months: read-only list.
 
 *Edge cases:* opening a month twice → blocked. Unapproved attendance for that month → warning list ("12 pending check-ins"). The Admin can still proceed (pending days count as present). An employee who joined or left mid-month → pro-rated by days employed. **No notification, email or employee-visible artefact is produced at any step.**
@@ -229,6 +268,7 @@ HR → Attendance → date picker → everyone's status, with filters (Late, Abs
 - **Loading:** skeleton rows for lists and a button spinner for actions. Never a blank screen.
 - **Errors:** field errors appear inline under the field (from zod `details`). Business errors (409/422) show as a toast with the server message. 500 shows "Something went wrong (ref XYZ)" using the requestId.
 - **Confirmations:** void, lock, approve-payroll, mark-paid and write-off need a confirm dialog. Void, write-off and opening changes require a reason.
-- **Offline/slow network:** actions stay disabled while pending. Nothing is retried automatically except one token refresh.
+- **Offline/slow network:** actions stay disabled while pending. The browser retries nothing automatically except one token refresh.
+- **People who leave:** Admin deactivates them in **both** apps. The Engineering employee form shows a reminder when an employee is deactivated.
 - **Printing:** every document has **Print** (opens the PDF in a new tab) and **Download**.
 - **Numbers:** money is right-aligned with tabular figures; negative values in parentheses with danger color.
