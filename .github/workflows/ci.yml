@@ -1,0 +1,78 @@
+# CI per project (getting-started.md §4 step 9). Each app is its own project with its own lockfile;
+# there is no root package.json. Engineering jobs are added at M3 by copying the inventory ones.
+name: CI
+
+on:
+  push:
+    branches: [main, inventory, engineering, 'feat/**', 'fix/**']
+  pull_request:
+    branches: [main, inventory, engineering]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  shared-copies:
+    name: Copied files match
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/check-shared-copies
+
+  inventory-server:
+    name: Inventory server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: inventory/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: inventory/server/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: inventory/server/pnpm-lock.yaml
+      # mongodb-memory-server downloads mongod once; keep it between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('inventory/server/pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      # Includes the route-permission test (test/route-permissions.test.ts) and ../shared unit tests.
+      - run: pnpm test
+      - run: pnpm build
+
+  inventory-client:
+    name: Inventory client
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: inventory/client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: inventory/client/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: inventory/client/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm lint:ds
+      - run: pnpm test
+      - run: pnpm build

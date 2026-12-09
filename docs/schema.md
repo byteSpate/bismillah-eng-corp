@@ -39,8 +39,9 @@ Role           ADMIN | MANAGER | SHOWROOM_STAFF | EMPLOYEE
 
 ### users
 ```
+name: String!                               // shown in the UI, on PDFs and in the audit log
 phone: String!            unique            // login id
-email: String?            unique, sparse
+email: String?            unique when set   // partial index: { email: { $type: 'string' } }
 passwordHash: String!                       // bcryptjs cost 12
 role: Role!
 employee: → Employee?     unique, sparse    // Engineering only; Admin may have none
@@ -50,6 +51,7 @@ tokenVersion: Number = 0                    // bump → all sessions end
 failedLoginCount: Number = 0
 lockedUntil: Date?
 lastLoginAt: Date?
+createdBy: → User?
 indexes: { role:1, isActive:1 }
 ```
 
@@ -68,6 +70,7 @@ indexes: { user:1 }, { familyId:1 }
 ```
 _id: String               // Inventory: 'company' | 'vat' · Engineering: 'company' | 'vat' | 'attendance' | 'payroll'
 value: Mixed!
+updatedBy: → User?   updatedAt: Date
 // company    { name, address, phone, email, binNo, logoFile }
 // attendance { officeStart:'09:00', officeEnd:'18:00', graceMinutes:15, weekendDays:[5], requireSelfApproval:true }
 // vat        { defaultRate:1500, allowedRates:[0,500,750,1000,1500] }
@@ -76,7 +79,7 @@ value: Mixed!
 
 ### counters  (document numbering)
 ```
-_id: String               // 'SAL-2026', 'PUR-2026', …
+_id: String               // 'SAL-2026', 'PUR-2026', … (document numbers, per year); 'CUS', 'SUP' (party codes, no year)
 seq: Number = 0           // $inc inside the same transaction
 ```
 Prefixes, Inventory: `SAL` sale · `MR` money receipt · `PV` payment voucher · `PUR` purchase · `GRN` goods receipt · `EXC` exchange · `RFD` refund · `DMG` damage · `SRN` supplier return · `ADJ` adjustment · `EXP` expense · `CUS`/`SUP` party codes.
@@ -86,16 +89,16 @@ Prefixes, Engineering: `JOB` customer order · `CH` challan · `INV` engineering
 ```
 _id: String               // Idempotency-Key header
 user: → User!
-route: String!   bodyHash: String!   statusCode: Number!   response: Mixed!
+route: String!   bodyHash: String!   statusCode: Number!   response: Mixed?   // null while the first request is still running
 createdAt: Date           TTL 48h
 ```
-Same key + different `bodyHash` → `409 DUPLICATE`.
+Same key + different `bodyHash` → `409 DUPLICATE`. Only 2xx answers are kept; a failed request deletes its key so the client can retry.
 
 ### auditLogs  (append-only)
 ```
-actor: → User?   action: String!   entity: String!   entityId: ObjectId?
+actor: → User?   action: String!   entity: String!   entityId: ObjectId?   // actions: @shared/enums AUDIT_ACTIONS (incl. DELETE, IMPORT)
 before: Mixed?   after: Mixed?   reason: String?   ip: String?
-indexes: { entity:1, entityId:1 }, { actor:1, createdAt:-1 }, { createdAt:-1 }
+indexes: { entity:1, entityId:1 }, { actor:1, createdAt:-1 }, { createdAt:-1 }, { action:1, ip:1, createdAt:-1 }   // last one: failed logins per IP (429)
 ```
 
 ### notifications  (in-app only; **no payroll kinds ever**)
@@ -122,10 +125,11 @@ Each app has its own catalog and its own stock (Engineering's since 2026-12-09, 
 categories: { name: String! unique, isActive = true }
 units:      { name: String! unique, shortName: String! unique, allowDecimals: Boolean = false, isActive = true }
 ```
+Unique names ignore case (index collation `{ locale: 'en', strength: 2 }`). The seed adds common units (pcs, box, set, pair, roll, coil, pkt whole; m, ft, kg, L with decimals). A category or unit is deleted only when no product uses it.
 
 ### products
 ```
-code: String!             unique
+code: String!             unique            // stored upper-case
 name: String!
 nameLower: String!                          // for case-insensitive search
 category: → Category!

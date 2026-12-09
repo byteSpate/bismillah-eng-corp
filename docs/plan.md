@@ -6,6 +6,68 @@
 
 ---
 
+## 2026-12-09 (rev 4): M1 catalog built (categories, units, products)
+
+**Decided**
+1. **Built** on `feat/m1-catalog` (PR into `inventory`): categories, units and products, with search, filters, the POS lookup and Excel import/export (FR-A1-01 … FR-A1-05). Server routes, rules and errors are in trd.md §6.4; fields and indexes in schema.md §2.
+2. **Import updates existing codes** (owner's choice, 2026-12-09): a row whose code exists updates that product's name, category, unit, prices and min stock. A code twice in one file is a row error. Import never touches stock, cost or the active flag, and saves nothing while any row has an error.
+3. **Small rules the docs didn't fix, chosen here:**
+   - product codes are stored upper-case;
+   - category and unit names are unique ignoring case;
+   - the seed adds 11 common units;
+   - a product with stock can't change unit;
+   - a unit can't turn off decimals while a product of it holds a fractional quantity;
+   - cost fields (`buyPrice`, `avgCost`) go only to roles with `products.write`, so Showroom staff don't see them.
+4. **Categories and units are tabs on Products** (`/products/categories`, `/products/units`); the nav in app-flow §3 is unchanged.
+5. **Uploads use `multer`** (memory storage, pure JS), checked for type and the 10 MB limit (trd.md §5.5).
+6. **Feature routes are lazy** (NFR-8). The entry bundle is 247.9 KB gzip, still just under 250 KB, because it is mostly libraries (React, Base UI, zod, React Router). Lazy pages alone won't keep it under; look at splitting zod out of the shell or trimming Base UI imports before M2 adds the POS.
+7. **Verified:** server 128 tests, including a 4,000-product import (< 30 s) and search (< 300 ms) in a single run on the in-memory DB (NFR-1 still needs its p95 measured on the host). Playwright 9 tests (M0 shell + catalog), run twice.
+
+**Next**
+- PR `feat/m1-catalog` → `inventory`.
+- Rest of M1 from `inventory`: customers and suppliers, then StockService + stock movements, LedgerService, opening balance, purchases, supplier payments, stock adjustment and the Low stock page.
+
+**Open**
+- None new.
+
+---
+
+## 2026-12-09 (rev 3): M0 Inventory foundation built
+
+**Decided**
+1. **M0 is built** on `feat/m0-inventory-foundation`, ready for a PR into `inventory`. The gate is green locally:
+   - server: typecheck, lint (incl. `../shared`), 110 tests (incl. the route-permission test, login / lockout / refresh-reuse / CSRF / must-change-password e2e, users and settings 403 per role, idempotency, counters, PDF and Excel helpers) and build;
+   - client: typecheck, lint, `lint:ds`, unit tests and build;
+   - Playwright smoke: Admin, Manager and Showroom staff each log in, change the temporary password and see exactly their app-flow §3 nav, and get "no access" on Admin pages; settings save and reload.
+   - CI: `.github/workflows/ci.yml` runs all of this per project, plus `check-shared-copies` (34 files listed). Playwright runs locally for now; it joins CI by M7.
+2. **Small API changes, recorded in trd.md:** `POST /auth/change-password` returns the updated `me` instead of 204; `/auth/me` carries `mustChangePassword` and (Inventory) no `employeeId`; Inventory users have a `name`; new error code `ACCOUNT_DISABLED` (403); failed logins are rate-limited per IP (429).
+3. **Deferred on purpose:** the company logo upload (`POST /settings/company/logo`) comes with the first printed document in M1; `nodemailer` is installed by the first feature that sends mail, so `SMTP_*` is not in `.env.example` yet.
+4. **Logs:** one file per day (`app-YYYY-MM-DD.log`), jobs included; the new `logs:prune` job keeps 14 days (ADR-0005 has a dated note).
+5. **`@shared/units`** gains `toRate` / `fromRate` / `rateSchema` (percent × 100), so VAT rates convert in one place like money.
+6. **Client layout follows ai-rules §5:** `src/features/<feature>/{api.ts, queries.ts, pages/, components/}`, list filters in the URL, `@ui` imports. `DatePicker` is a native date input (design-system v4).
+7. **Toolchain seen at M0:** Node 22+ (works on 24), pnpm 12.11, Vite 8, Vitest 5, ESLint 10, mongodb-memory-server 11.5 (12 is beta).
+
+**Next**
+- PR `feat/m0-inventory-foundation` → `inventory`; after review, merge `inventory` → `main` (M0 gate), then the Engineering developer merges `main` into `engineering` and starts M3 by copying.
+- M1 (Inventory core) from `inventory`: `feat/m1-catalog` first.
+- The client bundle is 251 KB gzip at M0, right at NFR-8's 250 KB: M1 adds lazy feature routes.
+
+**Open**
+- None new.
+
+---
+
+## 2026-12-09 (rev 2): One long-lived branch per app
+
+**Decided**
+1. **Branches:** `main` plus one long-lived branch per app, `inventory` and `engineering`, both cut from `main` on 2026-12-09. The owner works on Inventory; another developer works on Engineering.
+2. **Flow:** feature branch (`feat/<milestone>-<feature>`, cut from its app branch) → PR into that app branch → the app branch is merged into `main` when a milestone's test gate is green. `main` stays green and holds what has passed a gate.
+3. **Copied files** (`tools/check-shared-copies`): Inventory's copy is the original. Engineering gets changes to them by merging `main` into `engineering` after an Inventory milestone lands; the check runs on `main` and on each app branch.
+4. **Docs** change on whichever branch needs them and reach the other app through `main`. A change to a doc the other developer relies on (ai-rules, an ADR, a shared rule) goes to `main` early, not only at the milestone merge.
+5. **Toolchain pins** for M0: TypeScript `~6.0` (typescript-eslint doesn't support TypeScript 7 yet) and React Router 7 (as in trd.md §1, though 8 is out).
+
+---
+
 ## 2026-12-09: The two apps are fully separate; Engineering keeps its own stock
 
 **Decided** (from the 2026-12-09 client call; replaces decisions 2 and 4 of the 2026-12-08 rev 2 entry and its milestone table; see [ADR-0007](adr/0007-fully-separate-apps-own-stock.md))

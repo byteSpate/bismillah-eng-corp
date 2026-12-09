@@ -91,6 +91,8 @@ Hosting is the client's choice, and the code must still run on the smallest opti
 - Explicit parameter and return types on all exported functions, services, controllers and hooks.
 - **Never use `any`.** Use `unknown` for dynamic data and narrow it with zod or type guards. No `as` casts to silence errors, no `@ts-ignore`; a `@ts-expect-error` needs a comment saying why.
 - Prefer union string literals from `@shared/enums` over magic strings.
+- Data from outside the program (API responses in the client, uploads, env) is checked with a zod schema at the boundary; the client's HTTP layer parses every response with the endpoint's schema from `@shared`.
+- One exception, in server API tests only: supertest types `res.body` as `any`, so `server/test/**` turns off the `no-unsafe-*` lint rules. Source code keeps them.
 
 ## 7. Naming conventions
 | What | Convention | Example |
@@ -138,6 +140,6 @@ Hosting is the client's choice, and the code must still run on the smallest opti
   - the milestone checkbox in [plan.md](plan.md) is updated
 
 ## 11. Git
-- Work on feature branches named `feat/<milestone>-<feature>` or `fix/<issue>`, and keep `main` green.
+- Branches ([plan.md](plan.md), 2026-12-09 rev 2): `main`, plus the long-lived app branches `inventory` and `engineering`. Work on feature branches named `feat/<milestone>-<feature>` or `fix/<issue>`, cut from the app branch they belong to and merged back into it by PR. An app branch is merged into `main` when a milestone's test gate is green. Keep `main` and both app branches green.
 - Commit messages are short and imperative ("Add sale exchange flow").
 - Don't commit, push or open PRs unless asked. Never force-push `main`.

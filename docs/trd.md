@@ -29,6 +29,7 @@ The system is **two standalone apps**, Inventory and Engineering ([ADR-0006](adr
 | UI | **Tailwind CSS 4** + **shadcn/ui** (Base UI) + **Remix Icon**, i.e. the HRMS component base, in each client's `src/ui` (`@ui`) |
 | Toasts / dates | **sonner** / **date-fns** + `@date-fns/tz` (Asia/Dhaka) |
 | PDF / Excel / mail | **pdfkit** / **exceljs** / **nodemailer** (SMTP) |
+| Uploads | **multer** (memory storage; pure JS) |
 | Logging | **pino** |
 | Tests | **Vitest** + **Supertest** + **mongodb-memory-server** (replica-set mode); **Playwright** for UI smoke |
 
@@ -151,8 +152,8 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
 
 ### 5.5 Security
 - **Passwords:** bcryptjs cost 12, min 8 chars, forced change at first login and after an Admin reset.
-- **Lockout:** 5 failed logins → locked 15 min (stored on the user). The error is a generic `INVALID_CREDENTIALS` (no user enumeration).
-- **Tokens:** access JWT (15 min) in cookie `bec_at`, and an opaque refresh token (7 days, stored hashed, **rotated on every use**, reuse → revoke all) in `bec_rt`. Both are `HttpOnly; Secure; SameSite=Strict`. A `tokenVersion` on the user ends sessions after a password, role or active-status change.
+- **Lockout:** 5 failed logins → locked 15 min (stored on the user). The error is a generic `INVALID_CREDENTIALS` (no user enumeration); a locked account answers `ACCOUNT_LOCKED` with the unlock time, a disabled one `ACCOUNT_DISABLED`. A network with 20 failed logins in 15 min (counted from `LOGIN_FAIL` audit entries by IP) gets `429 RATE_LIMITED`.
+- **Tokens:** access JWT (15 min) in cookie `bec_at`, and an opaque refresh token (7 days, stored hashed, **rotated on every use**, reuse → revoke all) in `bec_rt`. Both are `HttpOnly; Secure; SameSite=Strict`; `bec_rt` is scoped to `Path=/api/auth`. A refresh token reused within 30 s of its rotation (two tabs refreshing at once) is not treated as theft. A `tokenVersion` on the user, checked on every request, ends sessions after a password, role or active-status change.
 - **CSRF:** same origin + SameSite=Strict + required header `X-Requested-With: bec` on non-GET requests.
 - **Default deny:** every route must call `authorize('<permission>')`. A test walks the Express router and fails if any route lacks it.
 - **Row scope** (Manager → team, Staff/Employee → self) is applied in services and never trusted from the client.
@@ -164,7 +165,7 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
 - **Audit log** for create, void, approve, reject, correct, lock and failed login.
 
 ### 5.6 Logging and errors
-- pino JSON logs to `APP_DATA_DIR/logs`, kept for 14 days. Every request has a `requestId` (also in the `X-Request-Id` header and in error bodies).
+- pino JSON logs to `APP_DATA_DIR/logs`, one file per day (`app-YYYY-MM-DD.log`), kept for 14 days by the `logs:prune` job (stdout in development). Every request has a `requestId` (also in the `X-Request-Id` header and in error bodies).
 - 500 responses never include stack traces.
 
 ### 5.7 PDFs and Excel
@@ -201,7 +202,7 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
 |---|---|
 | 400 | `VALIDATION_FAILED` (zod issues in `details`) |
 | 401 | `UNAUTHENTICATED`, `TOKEN_EXPIRED`, `INVALID_CREDENTIALS` |
-| 403 | `FORBIDDEN`, `ACCOUNT_LOCKED`, `PASSWORD_CHANGE_REQUIRED` |
+| 403 | `FORBIDDEN`, `ACCOUNT_LOCKED`, `ACCOUNT_DISABLED`, `PASSWORD_CHANGE_REQUIRED` |
 | 404 | `NOT_FOUND` (also for rows outside the caller's scope) |
 | 409 | `DUPLICATE`, `INSUFFICIENT_STOCK`, `OVER_RETURN`, `OVER_DELIVERY`, `OVER_PAYMENT`, `ALREADY_DECIDED`, `OPENING_LOCKED` |
 | 422 | `BUSINESS_RULE` (e.g. a walk-in sale with dues) |
@@ -237,30 +238,35 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | POST | `/auth/login` | public | `{ login, password }` → `{ user, mustChangePassword }` + cookies |
 | POST | `/auth/refresh` | cookie | → 204 (rotates) |
 | POST | `/auth/logout` | any | → 204 |
-| POST | `/auth/change-password` | any | `{ currentPassword, newPassword }` → 204 |
-| GET | `/auth/me` | any | `{ id, name, role, employeeId, permissions[] }` |
+| POST | `/auth/change-password` | any | `{ currentPassword, newPassword }` → the updated `me` (sessions on other devices end) |
+| GET | `/auth/me` | any | `{ id, name, role, permissions[], mustChangePassword }` (+ `employeeId` in Engineering) |
 | GET | `/notifications`, `/notifications/unread-count` | any | own only |
 | POST | `/notifications/:id/read`, `/notifications/read-all` | any | 204 |
 
 #### Admin: users, settings, audit [Both]
 | Method | Path | Notes |
 |---|---|---|
-| GET/POST | `/users` | `{ employeeId?, phone, email?, role }` → temporary password returned once (`employeeId` in Engineering only) |
-| PATCH | `/users/:id` | role, isActive |
+| GET | `/users` | `?page&limit&q&role&active` |
+| POST | `/users` | Inventory `{ name, phone, email?, role }` · Engineering `{ employeeId?, phone, email?, role }` → `{ user, temporaryPassword }`, the password returned once |
+| PATCH | `/users/:id` | `name`, `role`, `isActive` (not your own role or active status: `422 BUSINESS_RULE`) |
 | POST | `/users/:id/reset-password` | temporary password returned once |
-| GET/PUT | `/settings/:key` | Inventory: `company`, `vat` · Engineering: `company`, `vat`, `attendance`, `payroll` |
-| POST | `/settings/company/logo` | multipart |
+| GET/PUT | `/settings/:key` (PUT body `{ value }`) | Inventory: `company`, `vat` · Engineering: `company`, `vat`, `attendance`, `payroll` |
+| POST | `/settings/company/logo` | multipart (Inventory: built with the first printed document, M1) |
 | GET | `/audit-logs` | `?entity&entityId&actorId&from&to` |
 
 #### Catalog, opening, stock [Inventory]
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| GET | `/products` | A M S | `?q&categoryId&lowStock&active` (cost fields hidden from S) |
-| GET | `/products/lookup` | A M S | `?q&tier=SHOP\|WHOLESALE` → ≤ 20 rows for the POS |
-| POST/PATCH | `/products`, `/products/:id` | A M | `{ code, name, categoryId, unitId, buyPrice, shopPrice, wholesalePrice, minStock }` |
+| GET | `/products` | A M S | `?page&limit&q&categoryId&lowStock=true&active`. `q` matches the start of the code or any part of the name. Each row carries `category {id,name}`, `unit {id,shortName,allowDecimals}` and `lowStock` (`minStock > 0` and `stockQty ≤ minStock`). `buyPrice` and `avgCost` are `null` for S |
+| GET | `/products/:id` | A M S | one row as above |
+| GET | `/products/lookup` | A M S | `?q&tier=SHOP\|WHOLESALE` → ≤ 20 active rows for the POS `{ id, code, name, unit, price, stockQty }`: exact code first, then codes starting with `q`, then names containing it |
+| POST/PATCH | `/products`, `/products/:id` | A M | `{ code, name, categoryId, unitId, buyPrice, shopPrice, wholesalePrice, minStock }`; PATCH takes any of them plus `isActive`. Codes are stored upper-case. Category and unit must be active. `minStock` must be whole for a unit without decimals. A product with stock can't change unit (`422 BUSINESS_RULE`) |
 | GET | `/products/:id/movements` | A M | stock history |
-| POST | `/products/import` · GET `/products/export` | A M | xlsx; import does a dry run first (`?commit=true` to save) |
-| CRUD | `/categories`, `/units` | read A M S · write A M | |
+| POST | `/products/import` | A M | multipart, one `.xlsx` in field `file` (≤ 10 MB, ≤ 10,000 rows), columns as the template. Always a dry run unless `?commit=true`; it saves only when no row has an error. A code that exists updates that product; stock, cost and the active flag are never changed by import. → `{ committed, total, toCreate, toUpdate, errors: [{ row, column, message }] }` |
+| GET | `/products/export` | A M | xlsx of every product (template columns + Stock, Active); `?template=true` gives the headers only |
+| GET | `/categories`, `/units` | A M S | `?q&active`, every row (short lists), each with `productCount` |
+| POST/PATCH | `/categories`, `/units` (`/:id`) | A M | category `{ name }`; unit `{ name, shortName, allowDecimals }`; PATCH also `isActive`. Names are unique ignoring case (`409 DUPLICATE`). A unit can't turn off decimals while a product of it holds a fractional quantity (`422`) |
+| DELETE | `/categories/:id`, `/units/:id` | A M | only when no product uses it (`422 BUSINESS_RULE`, deactivate instead) → 204 |
 | GET/PUT | `/opening` , `/opening/stock-lines` | A | lines `[{ productId, qty, unitCost }]`, DRAFT only |
 | POST | `/opening/lock` | A | posts opening movements + ledger |
 | POST | `/opening/changes` | A | after lock, `{ target, newValue, reason }` |

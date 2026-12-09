@@ -1,0 +1,156 @@
+/**
+ * Money and stock math, in integers only (trd.md §5.3, ADR-0003).
+ * Money = paisa, Qty = milli-units, Cost = paisa × 100, Rate = percent × 100.
+ * Rounding: half-up (x.5 → x+1) at every step that divides.
+ * Copied file: Inventory holds the original.
+ */
+import { COST_PER_PAISA, QTY_SCALE } from './units';
+
+/** Divides two integers, rounding half-up. Uses BigInt so large products don't lose precision. */
+export function divRoundHalfUp(numerator: bigint, denominator: bigint): number {
+  if (denominator === 0n) throw new RangeError('division by zero');
+  let num = numerator;
+  let den = denominator;
+  if (den < 0n) {
+    num = -num;
+    den = -den;
+  }
+  // floor((2·num + den) / (2·den)) is round-half-up for any sign of num.
+  const twice = 2n * num + den;
+  const q = twice / (2n * den);
+  const floored = twice % (2n * den) !== 0n && twice < 0n ? q - 1n : q;
+  const result = Number(floored);
+  if (!Number.isSafeInteger(result)) throw new RangeError('result is too large');
+  return result;
+}
+
+/** `amount` × `rate`% (rate is percent × 100, so 15% = 1500). */
+export function percentOf(amount: number, rate: number): number {
+  return divRoundHalfUp(BigInt(amount) * BigInt(rate), 10_000n);
+}
+
+/** qty (milli) × unit price (paisa) → paisa. */
+export function lineValue(qty: number, unitPrice: number): number {
+  return divRoundHalfUp(BigInt(qty) * BigInt(unitPrice), BigInt(QTY_SCALE));
+}
+
+/** qty (milli) × unit cost (paisa × 100) → paisa. */
+export function costValue(qty: number, unitCost: number): number {
+  return divRoundHalfUp(BigInt(qty) * BigInt(unitCost), BigInt(QTY_SCALE * COST_PER_PAISA));
+}
+
+export interface PricedLine {
+  qty: number;
+  unitPrice: number;
+  discount: number;
+}
+export interface DocumentTotalsInput {
+  lines: readonly PricedLine[];
+  discount: number;
+  vatRate: number;
+  extraCharges: number;
+}
+export interface DocumentTotals {
+  lineAmounts: number[];
+  subtotal: number;
+  taxable: number;
+  vat: number;
+  total: number;
+}
+
+/** Sale (and invoice) totals: subtotal → − discount → + VAT → + extra charges. */
+export function documentTotals(input: DocumentTotalsInput): DocumentTotals {
+  const lineAmounts = input.lines.map((l) => {
+    const amount = lineValue(l.qty, l.unitPrice) - l.discount;
+    if (amount < 0) throw new RangeError('a line discount is larger than the line value');
+    return amount;
+  });
+  const subtotal = lineAmounts.reduce((sum, a) => sum + a, 0);
+  if (input.discount > subtotal) throw new RangeError('the discount is larger than the subtotal');
+  const taxable = subtotal - input.discount;
+  const vat = percentOf(taxable, input.vatRate);
+  return { lineAmounts, subtotal, taxable, vat, total: taxable + vat + input.extraCharges };
+}
+
+/**
+ * Splits `amount` across `weights` in proportion, so the parts always sum to `amount`
+ * (largest-remainder method; ties go to the earlier line).
+ */
+export function allocateProportionally(amount: number, weights: readonly number[]): number[] {
+  const totalWeight = weights.reduce((s, w) => s + w, 0);
+  if (weights.some((w) => w < 0)) throw new RangeError('weights must not be negative');
+  if (totalWeight === 0) {
+    if (amount === 0) return weights.map(() => 0);
+    throw new RangeError('cannot allocate an amount over zero weights');
+  }
+  const sign = amount < 0 ? -1n : 1n;
+  const abs = BigInt(Math.abs(amount));
+  const total = BigInt(totalWeight);
+  const exact = weights.map((w) => abs * BigInt(w));
+  const parts = exact.map((e) => e / total);
+  let left = abs - parts.reduce((s, p) => s + p, 0n);
+  const order = exact
+    .map((e, i) => ({ i, rem: e % total }))
+    .sort((a, b) => (a.rem === b.rem ? a.i - b.i : a.rem > b.rem ? -1 : 1));
+  for (const { i } of order) {
+    if (left === 0n) break;
+    parts[i] = (parts[i] ?? 0n) + 1n;
+    left -= 1n;
+  }
+  return parts.map((p) => Number(p * sign));
+}
+
+export interface PurchaseLine {
+  qty: number;
+  unitCost: number; // paisa per unit, as typed on the purchase
+  discount: number;
+}
+/**
+ * Landed unit cost per line (Cost units): header discount and other charges are split across lines
+ * in proportion to line value. VAT is not part of cost.
+ */
+export function landedUnitCosts(
+  lines: readonly PurchaseLine[],
+  headerDiscount: number,
+  otherCharges: number,
+): number[] {
+  const values = lines.map((l) => {
+    const v = lineValue(l.qty, l.unitCost) - l.discount;
+    if (v < 0) throw new RangeError('a line discount is larger than the line value');
+    return v;
+  });
+  const shares = allocateProportionally(otherCharges - headerDiscount, values);
+  return lines.map((l, i) => {
+    if (l.qty <= 0) throw new RangeError('quantity must be positive');
+    const landed = (values[i] ?? 0) + (shares[i] ?? 0);
+    if (landed < 0) throw new RangeError('the header discount is larger than the line value');
+    return divRoundHalfUp(BigInt(landed) * BigInt(COST_PER_PAISA * QTY_SCALE), BigInt(l.qty));
+  });
+}
+
+/** Moving weighted average cost after a stock IN (all Cost units, qty in milli). */
+export function movingAverageCost(
+  currentQty: number,
+  currentAvg: number,
+  inQty: number,
+  inCost: number,
+): number {
+  if (inQty <= 0) throw new RangeError('incoming quantity must be positive');
+  const baseQty = Math.max(currentQty, 0);
+  return divRoundHalfUp(
+    BigInt(baseQty) * BigInt(currentAvg) + BigInt(inQty) * BigInt(inCost),
+    BigInt(baseQty + inQty),
+  );
+}
+
+/** Exchange difference: positive → the customer pays; negative → credit or refund request. */
+export function exchangeDifference(newItemsTotal: number, returnedItemsTotal: number): number {
+  return newItemsTotal - returnedItemsTotal;
+}
+
+export type DerivedPaymentStatus = 'DUE' | 'PARTIAL' | 'PAID';
+export function paymentStatus(total: number, paid: number): DerivedPaymentStatus {
+  if (paid >= total) return 'PAID';
+  if (paid <= 0) return 'DUE';
+  return 'PARTIAL';
+}

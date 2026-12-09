@@ -45,22 +45,30 @@ There is no root workspace and no root `package.json`. Each `server/` and `clien
 ```bash
 cd inventory/server
 pnpm install
-cp .env.example .env    # fill in local values; never commit .env
-pnpm seed               # roles, admin user, settings
-pnpm dev                # Express on its own port
+cp .env.example .env    # fill in local values (secrets ≥ 32 chars); never commit .env
+pnpm seed               # indexes, default settings, first Admin from SEED_ADMIN_* (safe to rerun)
+pnpm dev                # API on http://localhost:4100/api (pnpm dev and pnpm seed load .env if present)
 
 cd ../client
 pnpm install
-pnpm dev                # Vite; proxies /api to the Inventory server
+pnpm dev                # http://localhost:5173, proxies /api to :4100 (VITE_API_TARGET to change it)
 ```
+
+Log in with `SEED_ADMIN_PHONE` and `SEED_ADMIN_PASSWORD`; the app then asks for a new password.
 
 Engineering works the same way from `engineering/server` and `engineering/client` (its seed adds the Bangladesh leave types). It doesn't need the Inventory server running; the apps never call each other.
 
-Checks, inside each project: `pnpm typecheck`, `pnpm lint`, `pnpm test`; in each client also `pnpm lint:ds`. From the repo root: `node tools/check-shared-copies`.
+Checks, inside each project: `pnpm typecheck`, `pnpm lint`, `pnpm test`; in each client also `pnpm lint:ds`. From the repo root: `node tools/check-shared-copies`. The server's `pnpm lint` and `pnpm test` also cover `../shared`.
 
-Server environment variables ([architecture.md §7](architecture.md#7-deployment-target)): `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `SMTP_*`, `APP_DATA_DIR`, `TZ=Asia/Dhaka`, `API_PREFIX`, the same names in both apps with their own values. `.env.example` lists the names only.
+UI smoke (Playwright), with both dev servers running and an Admin whose password is already changed:
 
-*to confirm in M0:* the seed script name and the dev ports.
+```bash
+cd inventory/client
+pnpm exec playwright install chromium     # once
+E2E_LOGIN=01700000000 E2E_PASSWORD=… pnpm test:e2e
+```
+
+Server environment variables ([architecture.md §7](architecture.md#7-deployment-target)): `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `APP_DATA_DIR`, `TZ=Asia/Dhaka`, `API_PREFIX`, `TRUST_PROXY`, `LOG_LEVEL`, `KEEP_WARM_URL` (keep-warm job) and `SEED_ADMIN_*` (first seed), the same names in both apps with their own values. `.env.example` lists the names only.
 
 ## 4. Where to start: M0, Inventory foundation
 
@@ -80,7 +88,7 @@ M0 is done when its test gate in [plan.md](plan.md) passes: login, lockout and r
 
 ## 5. The loop for every feature
 
-1. **Branch:** `feat/<milestone>-<feature>` (for example `feat/m1-purchases`).
+1. **Branch:** `feat/<milestone>-<feature>` (for example `feat/m1-purchases`), cut from the app branch (`inventory` or `engineering`) and merged back into it by PR. The app branch goes to `main` when the milestone's gate is green.
 2. **Design first, if needed.** If the feature touches stock, ledger, payments or payroll, or an open question in [prd.md §10](prd.md#10-open-questions-to-confirm-with-the-client), run the brainstorming skill first (see §6). Don't guess open questions; ask.
 3. **Build in this order:** `@shared` zod schema → Mongoose model → service + unit tests → routes + API e2e (happy path, 400, 401, 403 per role) → UI page → Playwright smoke where the plan asks for one.
 4. **Keep the docs current in the same PR:** new field or index → [schema.md](schema.md); new endpoint or error code → [trd.md](trd.md); new token or component → [design-system.md](design-system.md); new decision → [plan.md](plan.md) entry, or a new ADR if it changes architecture; test that proves a requirement → its row in [srs.md](srs.md).
