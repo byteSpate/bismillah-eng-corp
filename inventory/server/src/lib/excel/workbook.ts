@@ -1,4 +1,5 @@
 import type { Writable } from 'node:stream';
+import type { Response } from 'express';
 import ExcelJS from 'exceljs';
 
 /** Streams .xlsx with frozen header rows and numeric money/qty columns (trd.md §5.7). */
@@ -77,4 +78,17 @@ export async function readFirstSheet(buffer: ArrayBuffer): Promise<{ headers: st
     if (Object.values(record).some((v) => v !== '')) rows.push(record);
   });
   return { headers, rows };
+}
+
+/** Streams one sheet as an .xlsx download. `template` sends the headers only (no rows). */
+export async function sendWorkbook(
+  res: Response,
+  file: { name: string; sheet: string; template: boolean },
+  columns: readonly SheetColumn[],
+  rows: () => AsyncIterable<SheetRow>,
+): Promise<void> {
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="${file.name}${file.template ? '-template' : ''}.xlsx"`);
+  await writeWorkbook(res, [{ name: file.sheet, columns, rows: file.template ? [] : rows() }]);
+  res.end();
 }

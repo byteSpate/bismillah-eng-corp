@@ -143,20 +143,11 @@ export const PRODUCT_COLUMNS = {
   wholesalePrice: 'Wholesale price',
   minStock: 'Min stock',
 } as const;
-export const MAX_IMPORT_ROWS = 10_000;
-
-export const productImportQuerySchema = z.object({ commit: z.enum(['true']).optional() });
-export const importErrorSchema = z.object({
-  row: z.number().int(),
-  column: z.string().nullable(),
-  message: z.string(),
-});
-export type ImportError = z.infer<typeof importErrorSchema>;
-export const productImportResultSchema = z.object({
-  committed: z.boolean(),
-  total: z.number().int(),
-  toCreate: z.number().int(),
-  toUpdate: z.number().int(),
-  errors: z.array(importErrorSchema),
-});
-export type ProductImportResult = z.infer<typeof productImportResultSchema>;
+export {
+  MAX_IMPORT_ROWS,
+  importErrorSchema,
+  importResultSchema as productImportResultSchema,
+  importQuerySchema as productImportQuerySchema,
+  type ImportError,
+  type ImportResult as ProductImportResult,
+} from './common';

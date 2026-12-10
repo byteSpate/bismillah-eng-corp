@@ -2,9 +2,11 @@ import { Router } from 'express';
 import { auditRouter } from './modules/audit/audit.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { categoriesRouter } from './modules/categories/categories.routes';
+import { customersRouter } from './modules/customers/customers.routes';
 import { healthRouter } from './modules/health/health.routes';
 import { productsRouter } from './modules/products/products.routes';
 import { settingsRouter } from './modules/settings/settings.routes';
+import { suppliersRouter } from './modules/suppliers/suppliers.routes';
 import { unitsRouter } from './modules/units/units.routes';
 import { usersRouter } from './modules/users/users.routes';
 
@@ -19,5 +21,7 @@ export function apiRouter(): Router {
   router.use('/categories', categoriesRouter);
   router.use('/units', unitsRouter);
   router.use('/products', productsRouter);
+  router.use('/customers', customersRouter);
+  router.use('/suppliers', suppliersRouter);
   return router;
 }

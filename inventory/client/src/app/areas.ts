@@ -72,7 +72,7 @@ export const AREAS = {
   suppliers: {
     path: '/suppliers',
     title: 'Suppliers',
-    permission: 'purchases.write',
+    permission: 'purchases.read',
     icon: RiTruckLine,
     milestone: 'M1',
   },
@@ -162,6 +162,8 @@ export type AreaKey = keyof typeof AREAS;
 
 /** Areas that have a real page; the rest show an empty page until their milestone. */
 export const BUILT_AREAS: readonly AreaKey[] = [
+  'customers',
+  'suppliers',
   'products',
   'categories',
   'units',

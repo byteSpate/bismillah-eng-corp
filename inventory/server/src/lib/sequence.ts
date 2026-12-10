@@ -35,3 +35,16 @@ export async function nextCode(prefix: string, session?: ClientSession): Promise
   if (!doc) throw new Error(`counter ${prefix} was not created`);
   return `${prefix}-${String(doc.seq).padStart(6, '0')}`;
 }
+
+/** `count` party codes in one step (imports): nextCodes('CUS', 3) → ['CUS-000004', 'CUS-000005', 'CUS-000006']. */
+export async function nextCodes(prefix: string, count: number, session?: ClientSession): Promise<string[]> {
+  if (count <= 0) return [];
+  const doc = await Counter.findOneAndUpdate(
+    { _id: prefix },
+    { $inc: { seq: count } },
+    { upsert: true, returnDocument: 'after', session: session ?? null, lean: true },
+  );
+  if (!doc) throw new Error(`counter ${prefix} was not created`);
+  const first = doc.seq - count + 1;
+  return Array.from({ length: count }, (_, i) => `${prefix}-${String(first + i).padStart(6, '0')}`);
+}

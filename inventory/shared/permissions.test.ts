@@ -18,6 +18,11 @@ describe('Inventory role map (app-flow.md §2)', () => {
     expect(can('SHOWROOM_STAFF', 'reports.all')).toBe(false);
     expect(can('SHOWROOM_STAFF', 'reports.daily')).toBe(true);
   });
+  it('Admin and Manager manage customers; Showroom staff only quick-add through sales.create', () => {
+    expect(can('MANAGER', 'customers.manage')).toBe(true);
+    expect(can('SHOWROOM_STAFF', 'customers.manage')).toBe(false);
+    expect(can('SHOWROOM_STAFF', 'sales.create')).toBe(true);
+  });
   it('every role maps only to known permissions', () => {
     for (const r of ROLES) for (const p of ROLE_PERMISSIONS[r]) expect(PERMISSIONS).toContain(p);
   });

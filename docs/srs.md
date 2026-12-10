@@ -73,14 +73,14 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
 | [FR-A2-01](prd.md#a2-opening-balance-running-business) | On day one, Admin enters the stock already on the shelf: quantity and unit cost per product. | M1 | — |
-| [FR-A2-02](prd.md#a2-opening-balance-running-business) | Admin also enters opening dues: what each customer owes us and what we owe each supplier. | M1 | — |
+| [FR-A2-02](prd.md#a2-opening-balance-running-business) | Admin also enters opening dues: what each customer owes us and what we owe each supplier. | M1 | `server/test/parties.e2e.test.ts` "FR-A2-02 …" (entry and Admin-only rule; posting to the ledger comes with the opening lock) |
 | [FR-A2-03](prd.md#a2-opening-balance-running-business) | The opening balance can be edited while it is a draft. | M1 | — |
 
 #### A3. Suppliers and purchases
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-A3-01](prd.md#a3-suppliers-and-purchases) | A supplier has a name, phone, address and opening payable, and a ledger behind them. | M1 | — |
+| [FR-A3-01](prd.md#a3-suppliers-and-purchases) | A supplier has a name, phone, address and opening payable, and a ledger behind them. | M1 | `server/test/parties.e2e.test.ts` "FR-A3-01 …"; `client/e2e/parties.spec.ts` (ledger: with LedgerService) |
 | [FR-A3-02](prd.md#a3-suppliers-and-purchases) | A purchase has many items, each with quantity, unit cost and discount. | M1 | — |
 | [FR-A3-03](prd.md#a3-suppliers-and-purchases) | Purchase items can be received now or left pending and received later in parts; each receipt adds stock. | M1 | — |
 | [FR-A3-04](prd.md#a3-suppliers-and-purchases) | Payment status is derived from the amounts: Paid / Part-paid / Due. | M1 | — |
@@ -90,7 +90,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-A4-01](prd.md#a4-sales-and-customers-retail-and-distributor) | The business is both retailer and distributor. | M2 | — |
+| [FR-A4-01](prd.md#a4-sales-and-customers-retail-and-distributor) | The business is both retailer and distributor. | M2 | `server/test/parties.e2e.test.ts` "FR-A4-01 …" (customer types); `client/e2e/parties.spec.ts` |
 | [FR-A4-02](prd.md#a4-sales-and-customers-retail-and-distributor) | Sale price is filled from the customer type; a line price override is allowed and recorded. | M2 | — |
 | [FR-A4-03](prd.md#a4-sales-and-customers-retail-and-distributor) | The system blocks a sale if stock is not enough for any line. | M2 | — |
 | [FR-A4-04](prd.md#a4-sales-and-customers-retail-and-distributor) | A sale can carry a discount, VAT and extra charges. | M2 | — |

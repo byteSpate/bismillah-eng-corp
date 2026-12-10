@@ -15,6 +15,14 @@ function page<M>(load: () => Promise<M>, pick: (m: M) => ComponentType): Compone
 }
 
 const BUILT: Partial<Record<AreaKey, ComponentType>> = {
+  customers: page(
+    () => import('../features/customers/pages/customers-page'),
+    (m) => m.CustomersPage,
+  ),
+  suppliers: page(
+    () => import('../features/suppliers/pages/suppliers-page'),
+    (m) => m.SuppliersPage,
+  ),
   products: page(
     () => import('../features/catalog/pages/products-page'),
     (m) => m.ProductsPage,

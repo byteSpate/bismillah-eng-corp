@@ -47,3 +47,8 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 /** Which price a product lookup returns (trd.md §6.4: /products/lookup?tier). */
 export const PRICE_TIERS = ['SHOP', 'WHOLESALE'] as const;
 export type PriceTier = (typeof PRICE_TIERS)[number];
+
+/** Customer type sets the price tier at the POS (prd.md FR-A4-01). */
+export const CUSTOMER_TYPES = ['RETAIL', 'DISTRIBUTOR'] as const;
+export type CustomerType = (typeof CUSTOMER_TYPES)[number];
+export const CUSTOMER_TYPE_LABELS: Record<CustomerType, string> = { RETAIL: 'Retail', DISTRIBUTOR: 'Distributor' };
