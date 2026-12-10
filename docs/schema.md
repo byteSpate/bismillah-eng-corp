@@ -159,6 +159,7 @@ balanceAfter: Qty!
 date: BizDate!
 ref: { type: String!, id: ObjectId!, no: String! }   // e.g. { type:'SALE', id, no:'SAL-2026-000318' }
 note: String?
+createdBy: → User?   createdAt: Date (no updatedAt: rows never change)
 indexes: { product:1, createdAt:-1 }, { date:1, type:1 }, { 'ref.type':1, 'ref.id':1 }
 ```
 
@@ -234,6 +235,7 @@ debit: Money = 0
 credit: Money = 0
 ref: { type: String!, id: ObjectId!, no: String! }
 note: String?
+createdBy: → User?   createdAt: Date (no updatedAt: rows never change)
 indexes: { partyType:1, party:1, date:1 }, { 'ref.type':1, 'ref.id':1 }
 ```
 Sign convention:

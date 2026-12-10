@@ -1,4 +1,5 @@
 import { RiMore2Line } from '@remixicon/react';
+import { Link } from 'react-router';
 import { CUSTOMER_TYPE_LABELS } from '@shared/enums';
 import type { CustomerView } from '@shared/schemas/parties';
 import { toPaisa } from '@shared/units';
@@ -11,6 +12,7 @@ import {
   DropdownMenuTrigger,
   Money,
   StatusBadge,
+  linkClass,
   type Column,
 } from '@ui';
 
@@ -33,7 +35,9 @@ export function customerColumns(opts: {
       header: 'Customer',
       cell: (c) => (
         <div className="flex flex-col">
-          <span className="font-semibold">{c.name}</span>
+          <Link to={`/customers/${c.id}`} className={linkClass}>
+            {c.name}
+          </Link>
           {c.address ? <span className="text-xs text-muted-foreground">{c.address}</span> : null}
         </div>
       ),

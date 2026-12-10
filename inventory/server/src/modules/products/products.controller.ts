@@ -8,6 +8,7 @@ import {
   updateProductSchema,
 } from '@shared/schemas/catalog';
 import { idParamsSchema } from '@shared/schemas/common';
+import { movementListQuerySchema } from '@shared/schemas/stock';
 import { can } from '@shared/permissions';
 import { writeWorkbook } from '../../lib/excel/workbook';
 import { sendList, sendOk } from '../../lib/respond';
@@ -15,11 +16,13 @@ import { authOf } from '../../middlewares/authenticate';
 import { uploadedBytes } from '../../middlewares/upload';
 import { inputOf } from '../../middlewares/validate';
 import { EXPORT_COLUMNS, exportRows, importProducts } from './product-import';
+import * as stock from '../stock/stock.service';
 import * as products from './products.service';
 
 export const listInput = { query: productListQuerySchema };
 export const lookupInput = { query: productLookupQuerySchema };
 export const getInput = { params: idParamsSchema };
+export const movementsInput = { params: idParamsSchema, query: movementListQuerySchema };
 export const createInput = { body: productInputSchema };
 export const updateInput = { params: idParamsSchema, body: updateProductSchema };
 export const importInput = { query: productImportQuerySchema };
@@ -71,4 +74,11 @@ export async function exportFile(req: Request, res: Response): Promise<void> {
     },
   ]);
   res.end();
+}
+
+/** FR-A7-02 stock history, newest first. Shows unit cost, so Admin and Manager only. */
+export async function movements(req: Request, res: Response): Promise<void> {
+  const { params, query } = inputOf(req, movementsInput);
+  const { rows, total } = await stock.history(params.id, query);
+  sendList(res, rows, { page: query.page, limit: query.limit, total });
 }

@@ -6,6 +6,40 @@
 
 ---
 
+## 2026-12-10: M1 StockService and LedgerService built
+
+**Decided**
+1. **Built** on `feat/m1-stock-ledger`:
+   - the `stockMovements` and `ledgerEntries` models;
+   - `StockService` (`stockIn`, `stockOut`, `reverse`, `history`, `findDrift`) and `LedgerService` (`post`, `reverse`, `statement`);
+   - the `stock:integrity` job;
+   - product stock history, customer ledger and statement PDF, and supplier ledger (trd.md §6.4).
+2. **Nothing posts yet.** Opening balance, purchases and payments are the next M1 pieces and will call these services. Until then the history and ledger pages show empty states.
+3. **Small rules chosen here:**
+   - movements and ledger entries carry `createdBy`;
+   - a document can be reversed once;
+   - reversing an IN whose stock has gone out fails with `INSUFFICIENT_STOCK`;
+   - the statement's `openingBalance` is everything before `from`;
+   - stock history is Admin and Manager (`products.write`) because it shows cost;
+   - the supplier ledger is `purchases.write`.
+4. **Drift notifications:** `stock:integrity` saves a `STOCK_DRIFT` notification for each active Admin and logs each mismatch. The notifications model exists now; the bell UI comes with its milestone.
+5. **Detail pages:** `/products/:id`, `/customers/:id` and `/suppliers/:id`, using the new `@ui` `Facts` and `linkClass` (design-system.md). The list name links to each page, and the area's nav link stays highlighted on it.
+6. **Bug fixed:** a list filter changed right after another (e.g. To straight after From) dropped the first, because React Router's updater had a stale query string. `useListParams` now builds each change from the live URL.
+7. **Playwright waits longer:** 15 s per check, 60 s per test. Logins and password changes hash with bcrypt (cost 12, about 1 s each here) and queue when four workers log in at once; that was the cause of the earlier "redirect took over 5 s" misses.
+8. **Verified:**
+   - server: 151 tests, incl. two parallel stock-outs of the last unit (exactly one succeeds), moving average, reversal and drift;
+   - client: typecheck, lint, `lint:ds`, unit tests and build (entry 247.4 KB gzip);
+   - Playwright: 14 tests in one run on a fresh dev DB.
+
+**Next**
+- PR `feat/m1-stock-ledger` → `inventory`.
+- Rest of M1: opening balance (stock + dues, lock, changes with reason), purchases (receive now or later, landed cost, part payment), supplier payments, stock adjustment and the Low stock page.
+
+**Open**
+- None new.
+
+---
+
 ## 2026-12-09 (rev 5): M1 customers and suppliers built
 
 **Decided**

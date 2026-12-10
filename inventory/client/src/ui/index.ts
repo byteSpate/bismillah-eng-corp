@@ -49,6 +49,8 @@ export {
   ConfirmDialog,
   DataTable,
   LineItems,
+  Facts,
+  linkClass,
   type Column,
   type LineColumn,
 } from './components/custom';

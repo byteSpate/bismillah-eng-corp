@@ -173,8 +173,8 @@ export const BUILT_AREAS: readonly AreaKey[] = [
   'audit',
 ];
 
-/** Areas whose nav link stays highlighted on their sub-pages (Products → Categories, Units). */
-const PARENT_AREAS: readonly AreaKey[] = ['products'];
+/** Areas whose nav link stays highlighted on their sub-pages and detail pages (Products → Categories, a product). */
+const PARENT_AREAS: readonly AreaKey[] = ['products', 'customers', 'suppliers'];
 
 function item(key: AreaKey, label?: string): NavItem {
   const area: Area = AREAS[key];

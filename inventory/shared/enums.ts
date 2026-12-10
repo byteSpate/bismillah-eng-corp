@@ -52,3 +52,69 @@ export type PriceTier = (typeof PRICE_TIERS)[number];
 export const CUSTOMER_TYPES = ['RETAIL', 'DISTRIBUTOR'] as const;
 export type CustomerType = (typeof CUSTOMER_TYPES)[number];
 export const CUSTOMER_TYPE_LABELS: Record<CustomerType, string> = { RETAIL: 'Retail', DISTRIBUTOR: 'Distributor' };
+
+/** Stock movement types (schema.md §2 stockMovements, Inventory). */
+export const STOCK_MOVEMENT_TYPES = [
+  'OPENING',
+  'OPENING_ADJ',
+  'PURCHASE_IN',
+  'SALE_OUT',
+  'EXCHANGE_IN',
+  'EXCHANGE_OUT',
+  'DAMAGE_OUT',
+  'DAMAGE_RESTORE',
+  'SUPPLIER_RETURN',
+  'REPLACEMENT_IN',
+  'ADJUSTMENT',
+  'VOID_REVERSAL',
+] as const;
+export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
+export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
+  OPENING: 'Opening',
+  OPENING_ADJ: 'Opening change',
+  PURCHASE_IN: 'Purchase received',
+  SALE_OUT: 'Sale',
+  EXCHANGE_IN: 'Exchange return',
+  EXCHANGE_OUT: 'Exchange out',
+  DAMAGE_OUT: 'Damaged',
+  DAMAGE_RESTORE: 'Damage restored',
+  SUPPLIER_RETURN: 'Supplier return',
+  REPLACEMENT_IN: 'Replacement',
+  ADJUSTMENT: 'Adjustment',
+  VOID_REVERSAL: 'Void',
+};
+/** SALEABLE feeds `stockQty`, DAMAGED feeds `damagedQty`. */
+export const STOCK_BUCKETS = ['SALEABLE', 'DAMAGED'] as const;
+export type StockBucket = (typeof STOCK_BUCKETS)[number];
+
+export const PARTY_TYPES = ['CUSTOMER', 'SUPPLIER'] as const;
+export type PartyType = (typeof PARTY_TYPES)[number];
+
+/** Ledger entry kinds (schema.md §3 ledgerEntries, Inventory). */
+export const LEDGER_KINDS = [
+  'OPENING',
+  'SALE',
+  'EXCHANGE_DIFF',
+  'CREDIT_NOTE',
+  'REFUND',
+  'PURCHASE',
+  'SUPPLIER_CREDIT',
+  'PAYMENT_IN',
+  'PAYMENT_OUT',
+  'CREDIT_APPLIED',
+  'VOID_REVERSAL',
+] as const;
+export type LedgerKind = (typeof LEDGER_KINDS)[number];
+export const LEDGER_KIND_LABELS: Record<LedgerKind, string> = {
+  OPENING: 'Opening balance',
+  SALE: 'Sale',
+  EXCHANGE_DIFF: 'Exchange difference',
+  CREDIT_NOTE: 'Credit note',
+  REFUND: 'Refund',
+  PURCHASE: 'Purchase',
+  SUPPLIER_CREDIT: 'Supplier credit',
+  PAYMENT_IN: 'Payment received',
+  PAYMENT_OUT: 'Payment made',
+  CREDIT_APPLIED: 'Credit applied',
+  VOID_REVERSAL: 'Void',
+};
