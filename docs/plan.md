@@ -6,6 +6,27 @@
 
 ---
 
+## 2026-12-09 (rev 5): M1 customers and suppliers built
+
+**Decided**
+1. **Built** on `feat/m1-parties`: customers and suppliers with search, filters, add/edit/deactivate and Excel import/export. Endpoints and rules are in trd.md §6.4 Parties, fields and indexes in schema.md §3.
+2. **New permission `customers.manage`** (owner's choice, 2026-12-09), for Admin and Manager: edit, deactivate, import and export customers. Showroom staff quick-add with `sales.create` (name, phone, type; phone required). app-flow §2 and trd §6.3 updated.
+3. **Excel import/export for customers and suppliers now** (owner's choice), as for products: dry run first, nothing saved while any row has an error. A row with a code updates that record, else one whose phone matches a single record updates it, else it adds one.
+4. **Opening dues and payables are Admin-only** (owner's choice, FR-A2-02): `opening.manage` in forms and imports. They post to the ledger when the opening balance is locked.
+5. **Small rules chosen here:** codes `CUS-000001` / `SUP-000001` from counters; a customer's phone is unique (suppliers may share one); no delete, deactivate instead; the Suppliers area needs `purchases.read`, so Showroom staff can open the list by URL, but the staff nav stays as app-flow §3 lists it.
+6. **Shared import pieces:** the import result schema moved to `shared/schemas/common.ts`; the server's `parseSheet` reads any import sheet; the client's `ImportDialog` is now an `@ui` component.
+7. **Not yet:** the customer and supplier ledgers (and `balance`) come with LedgerService.
+8. **Verified:** server 139 tests; client typecheck, lint, `lint:ds`, unit tests and build (entry 246 KB gzip); Playwright 12 tests: on a fresh dev DB 11 passed in one run, and the one miss (M0 shell: the Manager's redirect after changing the password took over 5 s) passed on a rerun. A second full run within 15 minutes trips the API's network login throttle (`RATE_LIMITED`, the shell spec makes failed logins on purpose), so give the suite a fresh DB or wait out the window.
+
+**Next**
+- PR `feat/m1-parties` → `inventory`.
+- Rest of M1: StockService + stock movements, LedgerService (customer and supplier ledgers), opening balance, purchases, supplier payments, stock adjustment and the Low stock page.
+
+**Open**
+- None new.
+
+---
+
 ## 2026-12-09 (rev 4): M1 catalog built (categories, units, products)
 
 **Decided**

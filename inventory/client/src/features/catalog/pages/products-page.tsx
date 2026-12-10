@@ -18,7 +18,7 @@ import { useListParams, useSearchBox } from '../../../lib/use-list-params';
 import { useAuth } from '../../auth/auth-provider';
 import { catalogApi } from '../api';
 import { CatalogTabs } from '../components/catalog-tabs';
-import { ImportDialog } from '../components/import-dialog';
+import { ProductImportDialog } from '../components/import-dialog';
 import { productColumns, type ProductAction } from '../components/product-columns';
 import { ProductFormDialog } from '../components/product-form-dialog';
 import { useCategories, useProducts, useSaveProduct } from '../queries';
@@ -144,7 +144,7 @@ export function ProductsPage() {
       {open?.kind === 'create' || open?.kind === 'edit' ? (
         <ProductFormDialog product={open.kind === 'edit' ? open.product : null} onClose={close} />
       ) : null}
-      {open?.kind === 'import' ? <ImportDialog onClose={close} /> : null}
+      {open?.kind === 'import' ? <ProductImportDialog onClose={close} /> : null}
 
       <ConfirmDialog
         open={toggling !== null}

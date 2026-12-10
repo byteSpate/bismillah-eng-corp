@@ -54,6 +54,7 @@ Each app has its own `@shared/permissions.ts` table. Navigation, route guards an
 | Users and settings | ✅ | — | — |
 | Products, categories, units | ✅ | ✅ | 👁 view (no cost columns) |
 | Opening balance | ✅ | — | — |
+| Customers (`customers.manage`: edit, deactivate, import/export) | ✅ | ✅ | 👁 view + quick-add (name, phone, type) |
 | Purchases and suppliers | ✅ | ✅ | 👁 view |
 | Sales and payments in | ✅ | ✅ | ✅ make + view |
 | Payments out (suppliers) | ✅ | ✅ | — |
@@ -117,7 +118,7 @@ A notification bell (with unread count, polled every 60 s) sits in the top bar f
 2. Settings → VAT default rate.
 3. Categories and units (pre-seeded common units), as tabs on **Products**.
 4. **Products → Import Excel**: download the template → fill → upload → a dry-run shows row errors (duplicate code in the file, unknown category, negative price) → fix → commit. A code that already exists updates that product's details (owner's choice, 2026-12-09); stock is never changed by an import.
-5. Customers and suppliers (import or manual), including opening dues and payables.
+5. Customers and suppliers (import or manual), including opening dues and payables. Only Admin enters opening dues and payables.
 6. **Stock → Opening balance**: enter or import qty + cost per product → review totals → **Lock**. A confirm dialog says "After locking, changes need a reason and are logged."
 7. Users (role + phone) for the Manager and showroom staff → each user gets a temporary password.
 

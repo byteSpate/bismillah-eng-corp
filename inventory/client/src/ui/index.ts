@@ -40,6 +40,7 @@ export { Badge, badgeVariants, type BadgeTone } from './components/badge';
 export { Skeleton } from './components/skeleton';
 export { Toaster, toast } from './components/toaster';
 export { AppShell, Sidebar, type NavItem, type NavSection } from './components/app-shell';
+export { ImportDialog } from './components/import-dialog';
 export {
   Money,
   StatusBadge,

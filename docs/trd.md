@@ -224,7 +224,7 @@ notFound → errorHandler (AppError | ZodError | Mongo duplicate key 11000 → 4
 ```
 
 ### 6.3 Permission keys (each app's `@shared/permissions.ts`)
-- **Inventory:** `users.manage` `settings.manage` `products.read` `products.write` `opening.manage` `purchases.read` `purchases.write` `sales.create` `sales.read` `payments.in` `payments.out` `exchanges.create` `refunds.request` `refunds.decide` `damage.report` `damage.manage` `stock.adjust` `expenses.manage` `reports.daily` `reports.all` `records.void` `audit.read`.
+- **Inventory:** `users.manage` `settings.manage` `products.read` `products.write` `opening.manage` `customers.manage` `purchases.read` `purchases.write` `sales.create` `sales.read` `payments.in` `payments.out` `exchanges.create` `refunds.request` `refunds.decide` `damage.report` `damage.manage` `stock.adjust` `expenses.manage` `reports.daily` `reports.all` `records.void` `audit.read`.
 - **Engineering:** `users.manage` `settings.manage` `parties.manage` `payments.in` `payments.out` `expenses.manage` `reports.all` `records.void` `stock.manage` `eng.manage` `assets.manage` `attendance.self` `attendance.team` `attendance.all` `leave.self` `leave.team` `leave.all` `payroll.manage` `audit.read`.
 
 The role mapping follows [app-flow.md §2](app-flow.md#2-role-based-access-control).
@@ -292,6 +292,20 @@ Same shapes as the Inventory catalog above, without sale prices, and Admin only 
 | CRUD | `/customers` (`?q&type`) | Inventory: read A M S · write A M (S: quick-add at the POS). Engineering: A |
 | GET | `/customers/:id/ledger` (`?from&to`), `/customers/:id/ledger.pdf` | Inventory: A M S / A M. Engineering: A |
 | CRUD | `/suppliers` · GET `/suppliers/:id/ledger` | Inventory: A M (S read list). Engineering: A |
+
+**Inventory, as built (M1).** No delete: a customer or supplier is deactivated (`isActive:false`). Ledger endpoints come with LedgerService.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/customers`, `/customers/:id` | `sales.read` | `?q&type&active&page&limit`; `q` matches the start of code or phone, or any part of the name |
+| POST | `/customers` | `sales.create` | `{ name, type, phone?, email?, address?, binNo?, creditLimit?, openingDue? }` → 201, code `CUS-000001…`. Without `customers.manage` only `{ name, phone, type }` and the phone is required (POS quick-add); other fields → 403 |
+| PATCH | `/customers/:id` | `customers.manage` | any field of the create body + `isActive`; `""`/`null` clears an optional field |
+| POST | `/customers/import` (`?commit=true`) · GET `/customers/export` (`?template=true`) | `customers.manage` | xlsx; dry run unless `commit`. A row with a code updates that customer, else a row whose phone matches one customer updates it, else it adds one. Result `{ committed, total, toCreate, toUpdate, errors:[{ row, column, message }] }` |
+| GET | `/suppliers`, `/suppliers/:id` | `purchases.read` | `?q&active&page&limit` |
+| POST / PATCH | `/suppliers`, `/suppliers/:id` | `purchases.write` | `{ name, phone?, email?, address?, openingPayable? }` (+ `isActive` on PATCH), code `SUP-000001…` |
+| POST | `/suppliers/import` · GET `/suppliers/export` | `purchases.write` | as customers; a phone matches only when one supplier has it |
+
+Rules: `openingDue` / `openingPayable` need `opening.manage` (Admin) → 403 `FORBIDDEN` otherwise, in forms and imports (FR-A2-02). A customer's phone is unique (`DUPLICATE` 409, `details[0].path = "phone"`); suppliers may share one.
 
 #### Purchases [Inventory]
 | Method | Path | Roles | Notes |
