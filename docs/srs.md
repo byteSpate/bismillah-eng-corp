@@ -72,9 +72,9 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-A2-01](prd.md#a2-opening-balance-running-business) | On day one, Admin enters the stock already on the shelf: quantity and unit cost per product. | M1 | — |
-| [FR-A2-02](prd.md#a2-opening-balance-running-business) | Admin also enters opening dues: what each customer owes us and what we owe each supplier. | M1 | `server/test/parties.e2e.test.ts` "FR-A2-02 …" (entry and Admin-only rule; posting to the ledger comes with the opening lock) |
-| [FR-A2-03](prd.md#a2-opening-balance-running-business) | The opening balance can be edited while it is a draft. | M1 | — |
+| [FR-A2-01](prd.md#a2-opening-balance-running-business) | On day one, Admin enters the stock already on the shelf: quantity and unit cost per product. | M1 | `server/test/opening.test.ts` "FR-A2-01 …", `server/test/opening.e2e.test.ts` "FR-A2-01…03 …", `client/e2e/opening.spec.ts` "FR-A2-01 …" |
+| [FR-A2-02](prd.md#a2-opening-balance-running-business) | Admin also enters opening dues: what each customer owes us and what we owe each supplier. | M1 | `server/test/parties.e2e.test.ts` "FR-A2-02 …" (entry, Admin only); `server/test/opening.test.ts` "FR-A2-02 / FR-A2-03 …" (posted on lock, changed after lock) |
+| [FR-A2-03](prd.md#a2-opening-balance-running-business) | The opening balance can be edited while it is a draft. | M1 | `server/test/opening.test.ts` "FR-A2-03 …" (lock once, draft frozen, changes re-value and post `OPENING_ADJ` with a reason); `server/test/opening.e2e.test.ts` "FR-A2-01…03 …" |
 
 #### A3. Suppliers and purchases
 

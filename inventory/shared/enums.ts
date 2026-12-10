@@ -93,6 +93,7 @@ export type PartyType = (typeof PARTY_TYPES)[number];
 /** Ledger entry kinds (schema.md §3 ledgerEntries, Inventory). */
 export const LEDGER_KINDS = [
   'OPENING',
+  'OPENING_ADJ',
   'SALE',
   'EXCHANGE_DIFF',
   'CREDIT_NOTE',
@@ -107,6 +108,7 @@ export const LEDGER_KINDS = [
 export type LedgerKind = (typeof LEDGER_KINDS)[number];
 export const LEDGER_KIND_LABELS: Record<LedgerKind, string> = {
   OPENING: 'Opening balance',
+  OPENING_ADJ: 'Opening change',
   SALE: 'Sale',
   EXCHANGE_DIFF: 'Exchange difference',
   CREDIT_NOTE: 'Credit note',
@@ -118,3 +120,7 @@ export const LEDGER_KIND_LABELS: Record<LedgerKind, string> = {
   CREDIT_APPLIED: 'Credit applied',
   VOID_REVERSAL: 'Void',
 };
+
+/** Opening balance (schema.md §2 openingBalance). */
+export const OPENING_STATUSES = ['DRAFT', 'LOCKED'] as const;
+export type OpeningStatus = (typeof OPENING_STATUSES)[number];

@@ -11,6 +11,7 @@ import { nextCodes } from '../../lib/sequence';
 import type { Actor } from '../../middlewares/authenticate';
 import * as audit from '../audit/audit.service';
 import { matchRows } from '../parties/party-import';
+import { isLocked } from '../opening/opening.service';
 import { Supplier, type SupplierDoc } from './supplier.model';
 
 const blank = (v: unknown) => (v === '' ? undefined : v);
@@ -39,8 +40,13 @@ export async function importSuppliers(file: ArrayBuffer, commit: boolean, actor:
   );
   const allErrors = [...sheet.errors, ...errors];
   const mayOpen = can(actor.role, 'opening.manage');
+  const locked = await isLocked();
   const ok = matched.filter(({ row, data, target }) => {
     const opening = data.openingPayable ?? (target ? target.opening : 0);
+    if (locked && opening !== (target?.opening ?? 0)) {
+      allErrors.push({ row, column: SUPPLIER_COLUMNS.openingPayable, message: 'The opening balance is locked: change it from Opening balance, with a reason' });
+      return false;
+    }
     if (!mayOpen && opening !== (target?.opening ?? 0)) {
       allErrors.push({ row, column: SUPPLIER_COLUMNS.openingPayable, message: 'Only Admin can set opening payables' });
       return false;

@@ -267,9 +267,14 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | GET | `/categories`, `/units` | A M S | `?q&active`, every row (short lists), each with `productCount` |
 | POST/PATCH | `/categories`, `/units` (`/:id`) | A M | category `{ name }`; unit `{ name, shortName, allowDecimals }`; PATCH also `isActive`. Names are unique ignoring case (`409 DUPLICATE`). A unit can't turn off decimals while a product of it holds a fractional quantity (`422`) |
 | DELETE | `/categories/:id`, `/units/:id` | A M | only when no product uses it (`422 BUSINESS_RULE`, deactivate instead) → 204 |
-| GET/PUT | `/opening` , `/opening/stock-lines` | A | lines `[{ productId, qty, unitCost }]`, DRAFT only |
-| POST | `/opening/lock` | A | posts opening movements + ledger |
-| POST | `/opening/changes` | A | after lock, `{ target, newValue, reason }` |
+| GET | `/opening` | A | `{ status, asOfDate, lockedAt, lockedBy:{id,name}?, stockLines, stockValue, customersWithDue, customerDues, suppliersWithPayable, supplierPayables }`. Created as a DRAFT dated today on first read |
+| PUT | `/opening` | A | `{ asOfDate }`, DRAFT only |
+| GET | `/opening/stock-lines` | A | `?page&limit&q` (code prefix or name), by product code → `{ id, product:{id,code,name,unit:{shortName,allowDecimals}}, qty, unitCost, value }` |
+| PUT | `/opening/stock-lines` | A | `{ lines:[{ productId, qty, unitCost }] }` (1–1000, a product once): each line replaces that product's line, `qty "0"` removes it. DRAFT only |
+| POST | `/opening/stock-lines/import` | A | xlsx: Code, Quantity, Unit cost; dry run unless `?commit=true`. A code twice or unknown → row error. DRAFT only |
+| GET | `/opening/stock-lines/export` | A | xlsx of the lines; `?template=true` gives the import headers only |
+| POST | `/opening/lock` | A | posts an `OPENING` movement per line and an `OPENING` ledger entry per party with a due, on `asOfDate`, in one transaction. No lines → `422`; again → `409 OPENING_LOCKED` |
+| POST | `/opening/changes` | A | after lock (before → `422`), with `reason` (3–300 chars): `{ target:'STOCK', productId, qty, unitCost }` (a new cost re-values what is on hand; the quantity difference posts `OPENING_ADJ`; taking out more than is on hand → `409 INSUFFICIENT_STOCK`), `{ target:'CUSTOMER', customerId, amount }` or `{ target:'SUPPLIER', supplierId, amount }` (the difference posts an `OPENING_ADJ` ledger entry). Same value → `422`. Returns the opening view |
 | GET/POST | `/stock-adjustments` | A | `{ date, reason, lines:[{ productId, countedQty }] }` |
 
 #### Engineering stock (Admin) [Engineering]
@@ -317,7 +322,7 @@ Same shapes as the Inventory catalog above, without sale prices, and Admin only 
 - `ledger.reverse(ref)`: swaps debit and credit once.
 - Lines run in product `_id` order.
 
-Rules: `openingDue` / `openingPayable` need `opening.manage` (Admin) → 403 `FORBIDDEN` otherwise, in forms and imports (FR-A2-02). A customer's phone is unique (`DUPLICATE` 409, `details[0].path = "phone"`); suppliers may share one.
+Rules: after the opening balance is locked, a new `openingDue` / `openingPayable` in a form → `409 OPENING_LOCKED` and in an import → a row error; change it with `POST /opening/changes`. `openingDue` / `openingPayable` need `opening.manage` (Admin) → 403 `FORBIDDEN` otherwise, in forms and imports (FR-A2-02). A customer's phone is unique (`DUPLICATE` 409, `details[0].path = "phone"`); suppliers may share one.
 
 #### Purchases [Inventory]
 | Method | Path | Roles | Notes |

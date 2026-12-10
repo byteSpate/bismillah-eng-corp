@@ -10,6 +10,7 @@ import {
   movingAverageCost,
   paymentStatus,
   percentOf,
+  revaluedAverageCost,
 } from './calc';
 
 describe('divRoundHalfUp', () => {
@@ -164,5 +165,19 @@ describe('exchangeDifference and paymentStatus', () => {
     expect(paymentStatus(1000, 1000)).toBe('PAID');
     expect(paymentStatus(1000, 1200)).toBe('PAID');
     expect(paymentStatus(0, 0)).toBe('PAID');
+  });
+});
+
+describe('revaluedAverageCost (opening cost correction after lock)', () => {
+  it('puts the whole value difference on what is still on hand', () => {
+    // 10 opened at 100, 4 sold, 6 left at avg 100; the cost was really 110 → +10×10 over 6 = +16.67
+    expect(revaluedAverageCost(6000, 1_000_000, 10_000, 1_000_000, 1_100_000)).toBe(1_166_667);
+  });
+  it('leaves the average alone when nothing is on hand or the cost is the same', () => {
+    expect(revaluedAverageCost(0, 500, 1000, 500, 900)).toBe(500);
+    expect(revaluedAverageCost(1000, 500, 1000, 500, 500)).toBe(500);
+  });
+  it('never goes below zero', () => {
+    expect(revaluedAverageCost(1000, 100, 10_000, 500, 0)).toBe(0);
   });
 });

@@ -4,6 +4,7 @@ import { supplierInputSchema, type SupplierFormInput, type SupplierInput, type S
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, Field, Input, Textarea, toast } from '@ui';
 import { showError } from '../../../lib/errors';
 import { useAuth } from '../../auth/auth-provider';
+import { useOpening } from '../../opening/queries';
 import { useSaveSupplier } from '../queries';
 
 const FIELDS = ['name', 'phone', 'email', 'address', 'openingPayable'] as const;
@@ -12,6 +13,8 @@ const FIELDS = ['name', 'phone', 'email', 'address', 'openingPayable'] as const;
 export function SupplierFormDialog({ supplier, onClose }: { supplier: SupplierView | null; onClose: () => void }) {
   const { can } = useAuth();
   const opening = can('opening.manage');
+  // After lock an opening payable changes only from the supplier's page, with a reason (FR-A2-03).
+  const openingEditable = useOpening(opening).data?.status === 'DRAFT';
   const save = useSaveSupplier();
   const form = useForm<SupplierFormInput, unknown, SupplierInput>({
     resolver: zodResolver(supplierInputSchema),
@@ -61,7 +64,7 @@ export function SupplierFormDialog({ supplier, onClose }: { supplier: SupplierVi
           <Field label="Address (optional)" htmlFor="supplier-address" error={errors.address?.message}>
             <Textarea id="supplier-address" {...form.register('address')} />
           </Field>
-          {opening ? (
+          {openingEditable ? (
             <Field
               label="Opening payable"
               htmlFor="supplier-openingPayable"

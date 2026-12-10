@@ -52,6 +52,10 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/audit/pages/audit-log-page'),
     (m) => m.AuditLogPage,
   ),
+  opening: page(
+    () => import('../features/opening/pages/opening-page'),
+    (m) => m.OpeningPage,
+  ),
 };
 
 /** Detail pages under an area (design-system.md §6): the area's nav link stays highlighted. */

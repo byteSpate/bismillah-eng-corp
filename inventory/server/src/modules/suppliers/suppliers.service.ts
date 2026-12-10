@@ -9,6 +9,7 @@ import { nextCode } from '../../lib/sequence';
 import type { Actor } from '../../middlewares/authenticate';
 import * as audit from '../audit/audit.service';
 import { searchFilter } from '../customers/customers.service';
+import { assertOpeningDueEditable } from '../opening/opening.service';
 import { Supplier, type SupplierDoc } from './supplier.model';
 
 export type SupplierRow = Omit<SupplierDoc, 'nameLower' | 'createdBy' | 'updatedAt'> & { _id: Types.ObjectId };
@@ -57,6 +58,7 @@ function assertOpening(input: UpdateSupplierInput, actor: Actor): void {
 export async function create(input: SupplierInput, actor: Actor): Promise<SupplierView> {
   assertOpening(input, actor);
   return withTx(async (session) => {
+    await assertOpeningDueEditable((input.openingPayable ?? 0) > 0, session);
     const code = await nextCode('SUP', session);
     const [doc] = await Supplier.create(
       [
@@ -87,6 +89,7 @@ export async function update(id: string, input: UpdateSupplierInput, actor: Acto
   return withTx(async (session) => {
     const supplier = await Supplier.findById(id).session(session);
     if (!supplier) throw notFound('Supplier');
+    await assertOpeningDueEditable(input.openingPayable !== undefined && input.openingPayable !== supplier.openingPayable, session);
     const before = { name: supplier.name, phone: supplier.phone, openingPayable: supplier.openingPayable, isActive: supplier.isActive };
     const { name, ...rest } = input;
     supplier.set({ ...rest, ...(name !== undefined ? { name, nameLower: name.toLowerCase() } : {}) });
