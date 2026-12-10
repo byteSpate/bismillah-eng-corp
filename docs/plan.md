@@ -6,6 +6,37 @@
 
 ---
 
+## 2026-12-10: M1 purchases built
+
+**Decided**
+1. **Built** on `feat/m1-purchases`: the `purchases`, `goodsReceipts` and `payments` models, the purchases service, the `/purchases` endpoints with a purchase PDF (trd.md §6.4), and four pages: Purchases, Record purchase, a purchase, and Pending products.
+   - Save, in one transaction: number `PUR-…`, `PURCHASE` supplier credit, `PURCHASE_IN` stock at the landed cost when received now, and a payment voucher `PV-…` with a `PAYMENT_OUT` debit for any amount paid now.
+   - Receive later: a goods receipt `GRN-…` per delivery, never more than ordered (`409 OVER_DELIVERY`).
+   - Totals and landed cost come from shared calc (`purchaseTotals`), so the form's live preview and the server agree.
+2. **Voiding keeps the money paid as a supplier advance** (owner's choice): the stock and the purchase's ledger credit are reversed, the payments stay, so the supplier's balance goes below zero by what was paid. Blocked when the stock has already gone out ("Stock from this purchase has been sold; adjust instead.").
+3. **Small rules chosen here:**
+   - a product appears once per purchase;
+   - supplier and products must be active;
+   - a receipt can't be dated before its purchase;
+   - paying now can't use `CREDIT_BALANCE` (using an advance belongs to the payments screens);
+   - paying more than the total is refused with "record the extra as a supplier advance from Payments" (app-flow.md §4.2).
+4. **`POST /purchases` needs an `Idempotency-Key`** as well as receipts, because a purchase can carry a payment (trd.md §5.2 updated).
+5. **Showroom staff view purchases by URL.** The Purchases area now needs `purchases.read` (it was `purchases.write`), matching app-flow.md §2 "view". The staff nav still has no Purchases link, as app-flow.md §3 lists it. Recording, receiving and Pending products need `purchases.write`; voiding needs `records.void` (Admin).
+6. **New `SupplierPicker`** in the suppliers feature (design-system.md). The payments model is in place; the supplier payments screens are next.
+7. **Verified:**
+   - server: typecheck, lint, 166 tests (new: `purchases.test.ts`, `purchases.e2e.test.ts`, calc `purchaseTotals`);
+   - client: typecheck, lint, `lint:ds`, unit tests and build. Entry 249.2 KB gzip at level 9, up 1.2 KB for `LineItems` and two icons. The form manages its rows without `useFieldArray`, which alone would have pushed the entry to 250.7 KB, over NFR-8;
+   - Playwright: 18 tests in one run on a fresh dev DB.
+
+**Next**
+- PR `feat/m1-purchases` → `inventory`.
+- Rest of M1: supplier payments (later payments against purchases, advances), stock adjustment and the Low stock page.
+
+**Open**
+- None new.
+
+---
+
 ## 2026-12-10: M1 opening balance built
 
 **Decided**

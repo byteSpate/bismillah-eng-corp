@@ -129,7 +129,7 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
   `Product.findOneAndUpdate({ _id, stockQty: { $gte: qty } }, { $inc: { stockQty: -qty } }, { session, new: true })`. If it returns `null`, that's `INSUFFICIENT_STOCK` and the whole transaction aborts.
 - **`StockService` is the only writer of stock** (movement + product counters). **`LedgerService` is the only writer of ledger entries.**
 - **Document numbers** come from the `counters` collection: `findOneAndUpdate({ _id:'SAL-2026' }, { $inc:{ seq:1 } }, { upsert:true, new:true, session })`.
-- **Idempotency:** `POST` sale/payment/exchange/challan/receipt require the `Idempotency-Key` header. The stored response is replayed for 48 h (TTL index).
+- **Idempotency:** `POST` sale/payment/exchange/challan/receipt (and purchase, which can carry a payment) require the `Idempotency-Key` header. The stored response is replayed for 48 h (TTL index).
 - **Editing documents:** a document with stock or money effect is never edited after save. It is **voided** (with a reason) and re-entered. Voiding writes reversing movements and ledger entries.
 - **Per app.** All of the above holds inside each app's own database. Each app has its own `StockService` (the only writer of that app's stock) and its own `LedgerService`.
 
@@ -327,21 +327,23 @@ Rules: after the opening balance is locked, a new `openingDue` / `openingPayable
 #### Purchases [Inventory]
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| GET | `/purchases`, `/purchases/:id`, `/purchases/:id/pdf` | A M S | `?supplierId&from&to&paymentStatus&receiveStatus` |
-| POST | `/purchases` | A M | below |
-| POST | `/purchases/:id/receipts` | A M | `{ date, lines:[{ itemId, qty }] }` |
-| GET | `/purchases/pending` | A M | items not fully received |
-| POST | `/purchases/:id/void` | A | `{ reason }` |
+| GET | `/purchases` | A M S (`purchases.read`) | `?q&supplierId&from&to&paymentStatus&receiveStatus&status&page&limit`, newest first; `q` matches the start of the purchase number or the supplier's bill number. Rows: `{ id, purchaseNo, date, supplier{id,code,name}, supplierInvoiceNo, total, paidAmount, due, paymentStatus, receiveStatus, status }` |
+| GET | `/purchases/:id`, `/purchases/:id/pdf` | A M S (`purchases.read`) | the row plus `items[{ id, product{…unit}, orderedQty, receivedQty, unitCost, discount, lineTotal, landedUnitCost }]`, `subtotal, discount, vatAmount, otherCharges, note`, `receipts[{ id, receiptNo, date, lines[{itemId, qty}], status }]`, `payments[{ id, paymentNo, date, method, amount, status }]` (amount = the part allocated to this purchase), `void{reason, by, at}?`, `createdBy`, `createdAt` |
+| POST | `/purchases` | A M (`purchases.write`) | Idempotency-Key; below → `201` the purchase view |
+| GET | `/purchases/pending` | A M (`purchases.write`) | `?q&supplierId&page&limit`: one row per item not fully received, oldest purchase first: `{ purchaseId, purchaseNo, date, supplier, itemId, product, orderedQty, receivedQty, remainingQty }` |
+| POST | `/purchases/:id/receipts` | A M (`purchases.write`) | Idempotency-Key; `{ date, lines:[{ itemId, qty }] }` → `201` the purchase view. More than is still to come → `409 OVER_DELIVERY` (`details[].remaining`); a date before the purchase → `400`; a voided purchase → `422` |
+| POST | `/purchases/:id/void` | A (`records.void`) | `{ reason }` (3–300). Stock it brought in (now and by receipts) goes back out; already gone out → `409 INSUFFICIENT_STOCK` "Stock from this purchase has been sold; adjust instead." The supplier credit is reversed; **payments stay** as a supplier advance. Again → `422` |
 
 ```json
 POST /purchases
 { "supplierId":"…", "date":"2026-12-03", "supplierInvoiceNo":"SI-889",
   "items":[{ "productId":"…", "qty":"100", "unitCost":"42.50", "discount":"0.00" }],
   "discount":"50.00", "vatAmount":"0.00", "otherCharges":"300.00", "receiveNow":true,
-  "payment":{ "amount":"2000.00", "method":"CASH" } }
+  "payment":{ "amount":"2000.00", "method":"CASH", "reference":null }, "note":null }
 → 201 { "success":true, "data":{ "id":"…", "purchaseNo":"PUR-2026-000041", "total":"4500.00",
-                 "paymentStatus":"PARTIAL", "receiveStatus":"RECEIVED" } }
+                 "paymentStatus":"PARTIAL", "receiveStatus":"RECEIVED", … } }
 ```
+Rules: `total = Σ(qty × unitCost − line discount) − discount + vatAmount + otherCharges`; landed cost per §5.3. A product once per purchase; active supplier and products; whole-number units take whole quantities (`400`). A discount above its line or the subtotal → `400`. `payment.amount` above the total → `400` (`409 OVER_PAYMENT` if it reaches the service); `0` or no `payment` = on credit; `payment.method` is any method except `CREDIT_BALANCE`. Saving posts a `PURCHASE` ledger credit (ref `PURCHASE`), `PURCHASE_IN` movements at the landed cost when received now (ref `PURCHASE`; receipts use ref `GOODS_RECEIPT`, number `GRN-…`), and for an amount paid now a payment voucher `PV-…` (`payments`, allocated to the purchase) with a `PAYMENT_OUT` ledger debit (ref `PAYMENT`).
 
 #### Sales, payments, exchange, refund [Inventory; `/payments` also in Engineering for its own invoices and bills, Admin only]
 | Method | Path | Roles | Notes |

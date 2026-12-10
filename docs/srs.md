@@ -81,10 +81,10 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
 | [FR-A3-01](prd.md#a3-suppliers-and-purchases) | A supplier has a name, phone, address and opening payable, and a ledger behind them. | M1 | `server/test/parties.e2e.test.ts` "FR-A3-01 …"; `client/e2e/parties.spec.ts` (ledger: with LedgerService) |
-| [FR-A3-02](prd.md#a3-suppliers-and-purchases) | A purchase has many items, each with quantity, unit cost and discount. | M1 | — |
-| [FR-A3-03](prd.md#a3-suppliers-and-purchases) | Purchase items can be received now or left pending and received later in parts; each receipt adds stock. | M1 | — |
-| [FR-A3-04](prd.md#a3-suppliers-and-purchases) | Payment status is derived from the amounts: Paid / Part-paid / Due. | M1 | — |
-| [FR-A3-05](prd.md#a3-suppliers-and-purchases) | The supplier ledger shows purchases, payments, returns and credits, plus the running balance owed. | M1 | `server/test/ledger.e2e.test.ts` "FR-A4-08 / FR-A3-05 …" (ledger view; purchases and payments post to it when built) |
+| [FR-A3-02](prd.md#a3-suppliers-and-purchases) | A purchase has many items, each with quantity, unit cost and discount. | M1 | `shared/calc.test.ts` "purchaseTotals (FR-A3-02)"; `server/test/purchases.test.ts` "FR-A3-02 …"; `server/test/purchases.e2e.test.ts` "FR-A3-02…04 …"; `client/e2e/purchases.spec.ts` "FR-A3-02 …" |
+| [FR-A3-03](prd.md#a3-suppliers-and-purchases) | Purchase items can be received now or left pending and received later in parts; each receipt adds stock. | M1 | `server/test/purchases.test.ts` "FR-A3-03 …"; `server/test/purchases.e2e.test.ts`; `client/e2e/purchases.spec.ts` |
+| [FR-A3-04](prd.md#a3-suppliers-and-purchases) | Payment status is derived from the amounts: Paid / Part-paid / Due. | M1 | `server/test/purchases.test.ts` "… FR-A3-04 …"; `client/e2e/purchases.spec.ts` (later payments: with supplier payments) |
+| [FR-A3-05](prd.md#a3-suppliers-and-purchases) | The supplier ledger shows purchases, payments, returns and credits, plus the running balance owed. | M1 | `server/test/ledger.e2e.test.ts` "FR-A4-08 / FR-A3-05 …"; `server/test/purchases.test.ts` "… FR-A3-05 …" and `purchases.e2e.test.ts` (purchase credit, payment made, void reversal) |
 
 #### A4. Sales and customers (retail and distributor)
 

@@ -56,6 +56,10 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/opening/pages/opening-page'),
     (m) => m.OpeningPage,
   ),
+  purchases: page(
+    () => import('../features/purchases/pages/purchases-page'),
+    (m) => m.PurchasesPage,
+  ),
 };
 
 /** Detail pages under an area (design-system.md §6): the area's nav link stays highlighted. */
@@ -85,6 +89,33 @@ const DETAILS: readonly { path: string; title: string; permission: Permission; P
     Page: page(
       () => import('../features/suppliers/pages/supplier-page'),
       (m) => m.SupplierPage,
+    ),
+  },
+  {
+    path: '/purchases/new',
+    title: 'Record purchase',
+    permission: 'purchases.write',
+    Page: page(
+      () => import('../features/purchases/pages/new-purchase-page'),
+      (m) => m.NewPurchasePage,
+    ),
+  },
+  {
+    path: '/purchases/pending',
+    title: 'Pending products',
+    permission: 'purchases.write',
+    Page: page(
+      () => import('../features/purchases/pages/pending-page'),
+      (m) => m.PendingPage,
+    ),
+  },
+  {
+    path: '/purchases/:id',
+    title: 'Purchase',
+    permission: 'purchases.read',
+    Page: page(
+      () => import('../features/purchases/pages/purchase-page'),
+      (m) => m.PurchasePage,
     ),
   },
 ];

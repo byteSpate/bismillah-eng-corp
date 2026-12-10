@@ -128,6 +128,39 @@ export function landedUnitCosts(
   });
 }
 
+export interface PurchaseTotalsInput {
+  lines: readonly PurchaseLine[];
+  discount: number;
+  vatAmount: number;
+  otherCharges: number;
+}
+export interface PurchaseTotals {
+  lineTotals: number[];
+  subtotal: number;
+  total: number;
+  /** Cost units per line (landedUnitCosts). */
+  landedUnitCosts: number[];
+}
+/**
+ * Purchase totals (FR-A3-02): line = qty × unit cost − line discount; total = subtotal − discount
+ * + VAT + other charges. The landed cost spreads the discount and charges, never the VAT.
+ */
+export function purchaseTotals(input: PurchaseTotalsInput): PurchaseTotals {
+  const lineTotals = input.lines.map((l) => {
+    const v = lineValue(l.qty, l.unitCost) - l.discount;
+    if (v < 0) throw new RangeError('a line discount is larger than the line value');
+    return v;
+  });
+  const subtotal = lineTotals.reduce((s, v) => s + v, 0);
+  if (input.discount > subtotal) throw new RangeError('the discount is larger than the subtotal');
+  return {
+    lineTotals,
+    subtotal,
+    total: subtotal - input.discount + input.vatAmount + input.otherCharges,
+    landedUnitCosts: landedUnitCosts(input.lines, input.discount, input.otherCharges),
+  };
+}
+
 /** Moving weighted average cost after a stock IN (all Cost units, qty in milli). */
 export function movingAverageCost(
   currentQty: number,

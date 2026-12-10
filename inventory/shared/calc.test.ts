@@ -10,6 +10,7 @@ import {
   movingAverageCost,
   paymentStatus,
   percentOf,
+  purchaseTotals,
   revaluedAverageCost,
 } from './calc';
 
@@ -179,5 +180,30 @@ describe('revaluedAverageCost (opening cost correction after lock)', () => {
   });
   it('never goes below zero', () => {
     expect(revaluedAverageCost(1000, 100, 10_000, 500, 0)).toBe(0);
+  });
+});
+
+describe('purchaseTotals (FR-A3-02)', () => {
+  it('totals lines, header discount, VAT and charges; landed cost leaves VAT out', () => {
+    // 10 × 100.00 − 50.00 = 950.00; 5 × 10.00 = 50.00; subtotal 1000.00
+    const t = purchaseTotals({
+      lines: [
+        { qty: 10_000, unitCost: 10_000, discount: 5_000 },
+        { qty: 5_000, unitCost: 1_000, discount: 0 },
+      ],
+      discount: 10_000,
+      vatAmount: 7_500,
+      otherCharges: 30_000,
+    });
+    expect(t.lineTotals).toEqual([95_000, 5_000]);
+    expect(t.subtotal).toBe(100_000);
+    expect(t.total).toBe(100_000 - 10_000 + 7_500 + 30_000);
+    // +200.00 net charges split 190.00 / 10.00 → 1140.00 / 10 and 60.00 / 5
+    expect(t.landedUnitCosts).toEqual([1_140_000, 120_000]);
+  });
+  it('refuses a discount above the subtotal', () => {
+    expect(() =>
+      purchaseTotals({ lines: [{ qty: 1_000, unitCost: 100, discount: 0 }], discount: 101, vatAmount: 0, otherCharges: 0 }),
+    ).toThrow(RangeError);
   });
 });
