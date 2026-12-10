@@ -1,4 +1,5 @@
-import { RiFilePdf2Line } from '@remixicon/react';
+import { RiEditLine, RiFilePdf2Line } from '@remixicon/react';
+import { useState } from 'react';
 import { useParams } from 'react-router';
 import { CUSTOMER_TYPE_LABELS } from '@shared/enums';
 import { toPaisa } from '@shared/units';
@@ -8,6 +9,8 @@ import { useAuth } from '../../auth/auth-provider';
 import { DateRangeFilter } from '../../ledger/components/date-range-filter';
 import { LedgerTable, paisaOf } from '../../ledger/components/ledger-table';
 import { useDateRange } from '../../ledger/use-date-range';
+import { OpeningDueDialog } from '../../opening/components/opening-due-dialog';
+import { useOpening } from '../../opening/queries';
 import { customersApi } from '../api';
 import { useCustomer, useCustomerLedger } from '../queries';
 
@@ -19,6 +22,9 @@ export function CustomerPage() {
   const customer = useCustomer(id);
   const ledger = useCustomerLedger(id, dates.range);
   const c = customer.data;
+  const admin = can('opening.manage');
+  const locked = useOpening(admin).data?.status === 'LOCKED';
+  const [changing, setChanging] = useState(false);
 
   if (!c) return <Skeleton className="h-64 w-full" />;
   return (
@@ -32,17 +38,25 @@ export function CustomerPage() {
           </>
         }
         actions={
-          can('customers.manage') ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                customersApi.statement(c.id, c.code, dates.range).catch((err: unknown) => showError(err));
-              }}
-            >
-              <RiFilePdf2Line size={18} />
-              Download statement
-            </Button>
-          ) : null
+          <>
+            {admin && locked ? (
+              <Button variant="outline" onClick={() => setChanging(true)}>
+                <RiEditLine size={18} />
+                Change opening due
+              </Button>
+            ) : null}
+            {can('customers.manage') ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  customersApi.statement(c.id, c.code, dates.range).catch((err: unknown) => showError(err));
+                }}
+              >
+                <RiFilePdf2Line size={18} />
+                Download statement
+              </Button>
+            ) : null}
+          </>
         }
       />
       <Facts
@@ -51,6 +65,7 @@ export function CustomerPage() {
           { label: 'Phone', value: c.phone ?? '—' },
           { label: 'Credit limit', value: c.creditLimit === null ? '—' : <Money paisa={toPaisa(c.creditLimit)} /> },
           { label: 'Due now', value: <Money paisa={paisaOf(c.balance)} /> },
+          ...(admin ? [{ label: 'Opening due', value: <Money paisa={toPaisa(c.openingDue)} /> }] : []),
         ]}
       />
       <section className="flex flex-col gap-4">
@@ -58,6 +73,9 @@ export function CustomerPage() {
         <DateRangeFilter from={dates.raw.from} to={dates.raw.to} error={dates.error} onChange={dates.set} />
         <LedgerTable view={ledger.data} loading={ledger.isPending} balanceLabel="Due" />
       </section>
+      {changing ? (
+        <OpeningDueDialog party={{ kind: 'CUSTOMER', id: c.id, name: c.name, opening: c.openingDue }} onClose={() => setChanging(false)} />
+      ) : null}
     </div>
   );
 }

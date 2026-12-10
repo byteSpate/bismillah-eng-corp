@@ -180,12 +180,17 @@ Saving writes `RECEIPT_IN` movements. Money owed goes through `bills`, not the r
 status: String = 'DRAFT'   // DRAFT | LOCKED
 asOfDate: BizDate!
 lockedAt: Date?   lockedBy: → User?
+createdAt, updatedAt
 ```
+Created as a DRAFT dated today the first time it is read.
 ### openingStockLines
 ```
-product: → Product! unique   qty: Qty!   unitCost: Cost!
+product: → Product! unique   qty: Qty! (> 0)   unitCost: Cost!
+createdAt, updatedAt
 ```
-Opening balance and adjustments exist in both apps. Opening dues live on `customers.openingDue` and `suppliers.openingPayable`, and are posted to the ledger on LOCK. Changes after lock need a reason, write an audit entry, and post an `OPENING_ADJ` movement or ledger entry.
+Opening balance and adjustments exist in both apps. Opening dues live on `customers.openingDue` and `suppliers.openingPayable`, and are posted to the ledger on LOCK. Changes after lock need a reason, write an audit entry (`CORRECT`, entity `OpeningBalance`), and post an `OPENING_ADJ` movement or ledger entry dated the day of the change, with `ref: { type:'OPENING_CHANGE', no:'OPENING' }`; lock posts with `ref: { type:'OPENING', no:'OPENING' }` on `asOfDate`.
+- After lock `openingDue` / `openingPayable` change only through `/opening/changes`: party forms and imports refuse a new value (`409 OPENING_LOCKED`).
+- A stock line's new unit cost re-values the stock on hand: `avgCost` moves by (new − old cost) × the line's quantity, spread over `stockQty` (calc `revaluedAverageCost`; nothing on hand → unchanged). Quantity differences post `OPENING_ADJ` in or out.
 
 ### stockAdjustments
 ```
@@ -228,9 +233,9 @@ Codes come from the `SUP` counter. Suppliers may share a phone.
 partyType: String!     // CUSTOMER | SUPPLIER
 party: ObjectId!       // customer or supplier _id
 date: BizDate!
-kind: String!          // Inventory: OPENING | SALE | EXCHANGE_DIFF | CREDIT_NOTE | REFUND | PURCHASE | SUPPLIER_CREDIT |
+kind: String!          // Inventory: OPENING | OPENING_ADJ | SALE | EXCHANGE_DIFF | CREDIT_NOTE | REFUND | PURCHASE | SUPPLIER_CREDIT |
                        //            PAYMENT_IN | PAYMENT_OUT | CREDIT_APPLIED | VOID_REVERSAL
-                       // Engineering: OPENING | ENG_INVOICE | BILL | PAYMENT_IN | PAYMENT_OUT | VOID_REVERSAL
+                       // Engineering: OPENING | OPENING_ADJ | ENG_INVOICE | BILL | PAYMENT_IN | PAYMENT_OUT | VOID_REVERSAL
 debit: Money = 0
 credit: Money = 0
 ref: { type: String!, id: ObjectId!, no: String! }

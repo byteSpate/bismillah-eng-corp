@@ -6,6 +6,32 @@
 
 ---
 
+## 2026-12-10: M1 opening balance built
+
+**Decided**
+1. **Built** on `feat/m1-opening`: the `openingBalance` and `openingStockLines` models, the opening service, `/opening` endpoints with Excel import and export (trd.md §6.4), and Stock → Opening balance (Admin only).
+   - Draft: add, edit, remove or import lines; set the opening date; review totals; Lock with a confirm.
+   - Lock posts `OPENING` stock movements and ledger entries in one transaction, once.
+2. **A cost correction after lock re-values what is still on hand** (owner's choice): `avgCost` moves by (new − old cost) × the line's quantity, spread over the stock on hand. Past sales keep their recorded cost; nothing on hand means no change. Quantity differences post `OPENING_ADJ` in or out. New `StockService.revalue` and calc `revaluedAverageCost`.
+3. **Opening dues after lock** change only through `/opening/changes`, from a "Change opening due / payable" button on the customer or supplier page. Party forms hide the field once locked, and forms and imports refuse a new value (`409 OPENING_LOCKED`). Ledger kind `OPENING_ADJ` added (schema.md already described the entry).
+4. **A reason is 3–300 characters**, the same as the void reason in `ConfirmDialog`. Every change is audited as `CORRECT` on `OpeningBalance` with before and after.
+5. **New `ProductPicker`** in the catalog feature (design-system.md). POS and purchases will reuse it.
+6. **The browser test does not lock.** The opening is one record per database and Lock can't be undone, so the Playwright spec runs the draft only (add, edit, read the Lock warning, cancel, remove) and skips itself on a locked database. Lock and changes after lock are covered by the server API test.
+7. **Not built yet:** the dashboard banner "Opening balance not locked" (app-flow.md §4.1) comes with the dashboard.
+8. **Verified:**
+   - server: 159 tests;
+   - client: typecheck, lint, `lint:ds`, unit tests and build (entry 248.0 KB gzip at level 9, up 0.8 KB for two icons: the icon package is one module, so every icon used anywhere lands in the entry);
+   - Playwright: 16 tests in one run on a fresh dev DB (the opening spec caught a missing "Pick a product" error, fixed).
+
+**Next**
+- PR `feat/m1-opening` → `inventory`.
+- Rest of M1: purchases (receive now or later, landed cost, part payment), supplier payments, stock adjustment and the Low stock page.
+
+**Open**
+- None new.
+
+---
+
 ## 2026-12-10: M1 StockService and LedgerService built
 
 **Decided**

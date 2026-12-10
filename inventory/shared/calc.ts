@@ -154,3 +154,20 @@ export function paymentStatus(total: number, paid: number): DerivedPaymentStatus
   if (paid <= 0) return 'DUE';
   return 'PARTIAL';
 }
+
+/**
+ * Average cost after correcting the unit cost of `qty` already received (an opening line after lock,
+ * plan.md 2026-12-10): the value difference lands on the stock still on hand. Past outs keep their
+ * recorded cost. Nothing on hand → unchanged. Never below 0.
+ */
+export function revaluedAverageCost(
+  onHandQty: number,
+  currentAvg: number,
+  qty: number,
+  oldCost: number,
+  newCost: number,
+): number {
+  if (onHandQty <= 0 || qty <= 0 || oldCost === newCost) return currentAvg;
+  const shift = divRoundHalfUp(BigInt(newCost - oldCost) * BigInt(qty), BigInt(onHandQty));
+  return Math.max(0, currentAvg + shift);
+}

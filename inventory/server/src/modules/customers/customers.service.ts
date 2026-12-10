@@ -9,6 +9,7 @@ import { escapeRegex, pageWindow } from '../../lib/pagination';
 import { nextCode } from '../../lib/sequence';
 import type { Actor } from '../../middlewares/authenticate';
 import * as audit from '../audit/audit.service';
+import { assertOpeningDueEditable } from '../opening/opening.service';
 import { Customer, type CustomerDoc } from './customer.model';
 
 export type CustomerRow = Omit<CustomerDoc, 'nameLower' | 'createdBy' | 'updatedAt'> & { _id: Types.ObjectId };
@@ -91,6 +92,7 @@ export async function create(input: CustomerInput, actor: Actor): Promise<Custom
   assertAllowed(input, actor, true);
   try {
     return await withTx(async (session) => {
+      await assertOpeningDueEditable((input.openingDue ?? 0) > 0, session);
       const code = await nextCode('CUS', session);
       const [doc] = await Customer.create(
         [
@@ -127,6 +129,7 @@ export async function update(id: string, input: UpdateCustomerInput, actor: Acto
     return await withTx(async (session) => {
       const customer = await Customer.findById(id).session(session);
       if (!customer) throw notFound('Customer');
+      await assertOpeningDueEditable(input.openingDue !== undefined && input.openingDue !== customer.openingDue, session);
       const before = {
         name: customer.name,
         type: customer.type,

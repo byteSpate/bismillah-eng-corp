@@ -12,6 +12,7 @@ import { nextCodes } from '../../lib/sequence';
 import type { Actor } from '../../middlewares/authenticate';
 import * as audit from '../audit/audit.service';
 import { matchRows } from '../parties/party-import';
+import { isLocked } from '../opening/opening.service';
 import { Customer, type CustomerDoc } from './customer.model';
 
 const blank = (v: unknown) => (v === '' ? undefined : v);
@@ -58,8 +59,13 @@ export async function importCustomers(file: ArrayBuffer, commit: boolean, actor:
   );
   const allErrors = [...sheet.errors, ...errors];
   const mayOpen = can(actor.role, 'opening.manage');
+  const locked = await isLocked();
   const ok = matched.filter(({ row, data, target }) => {
     const opening = data.openingDue ?? (target ? target.opening : 0);
+    if (locked && opening !== (target?.opening ?? 0)) {
+      allErrors.push({ row, column: CUSTOMER_COLUMNS.openingDue, message: 'The opening balance is locked: change it from Opening balance, with a reason' });
+      return false;
+    }
     if (!mayOpen && opening !== (target?.opening ?? 0)) {
       allErrors.push({ row, column: CUSTOMER_COLUMNS.openingDue, message: 'Only Admin can set opening dues' });
       return false;

@@ -162,6 +162,7 @@ export type AreaKey = keyof typeof AREAS;
 
 /** Areas that have a real page; the rest show an empty page until their milestone. */
 export const BUILT_AREAS: readonly AreaKey[] = [
+  'opening',
   'customers',
   'suppliers',
   'products',

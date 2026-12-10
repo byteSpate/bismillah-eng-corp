@@ -6,7 +6,7 @@
  */
 import type { ClientSession, Types } from 'mongoose';
 import mongoose from 'mongoose';
-import { movingAverageCost } from '@shared/calc';
+import { movingAverageCost, revaluedAverageCost } from '@shared/calc';
 import type { StockBucket, StockMovementType } from '@shared/enums';
 import type { MovementListQuery, MovementView } from '@shared/schemas/stock';
 import { fromCost, fromMilli } from '@shared/units';
@@ -161,6 +161,23 @@ export async function reverse(
     session,
   );
   return [...undoneIns, ...undoneOuts];
+}
+
+/**
+ * Corrects the unit cost of `qty` units already received (an opening line after lock): the value
+ * difference moves `avgCost` of the stock on hand (calc `revaluedAverageCost`). No movement: the
+ * quantity doesn't change; the caller audits it. Returns the average before and after.
+ */
+export async function revalue(
+  product: Id,
+  change: { qty: number; oldCost: number; newCost: number },
+  session: ClientSession,
+): Promise<{ before: number; after: number }> {
+  const p = await Product.findById(product, { stockQty: 1, avgCost: 1 }).session(session).lean();
+  if (!p) throw notFound('Product');
+  const after = revaluedAverageCost(p.stockQty, p.avgCost, change.qty, change.oldCost, change.newCost);
+  if (after !== p.avgCost) await Product.updateOne({ _id: p._id }, { $set: { avgCost: after } }, { session });
+  return { before: p.avgCost, after };
 }
 
 // ---------- reading ----------

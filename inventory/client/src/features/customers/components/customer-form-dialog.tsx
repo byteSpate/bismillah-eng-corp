@@ -5,6 +5,7 @@ import { customerInputSchema, type CustomerFormInput, type CustomerInput, type C
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, Field, Input, Select, Textarea, toast } from '@ui';
 import { showError } from '../../../lib/errors';
 import { useAuth } from '../../auth/auth-provider';
+import { useOpening } from '../../opening/queries';
 import { useSaveCustomer } from '../queries';
 
 export const TYPE_OPTIONS = CUSTOMER_TYPES.map((t) => ({ value: t, label: CUSTOMER_TYPE_LABELS[t] }));
@@ -18,6 +19,8 @@ export function CustomerFormDialog({ customer, onClose }: { customer: CustomerVi
   const { can } = useAuth();
   const full = can('customers.manage');
   const opening = can('opening.manage');
+  // After lock an opening due changes only from the customer's page, with a reason (FR-A2-03).
+  const openingEditable = useOpening(opening).data?.status === 'DRAFT';
   const save = useSaveCustomer();
   const form = useForm<CustomerFormInput, unknown, CustomerInput>({
     resolver: zodResolver(customerInputSchema),
@@ -98,7 +101,7 @@ export function CustomerFormDialog({ customer, onClose }: { customer: CustomerVi
               <div className="grid gap-4 sm:grid-cols-3">
                 {text('binNo', 'BIN (optional)')}
                 {money('creditLimit', 'Credit limit (optional)', 'A warning at the POS above this due.')}
-                {opening ? money('openingDue', 'Opening due', 'What they owed on day one.') : null}
+                {openingEditable ? money('openingDue', 'Opening due', 'What they owed on day one.') : null}
               </div>
             </>
           ) : null}
