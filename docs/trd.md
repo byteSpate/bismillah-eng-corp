@@ -261,7 +261,7 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | GET | `/products/:id` | A M S | one row as above |
 | GET | `/products/lookup` | A M S | `?q&tier=SHOP\|WHOLESALE` → ≤ 20 active rows for the POS `{ id, code, name, unit, price, stockQty }`: exact code first, then codes starting with `q`, then names containing it |
 | POST/PATCH | `/products`, `/products/:id` | A M | `{ code, name, categoryId, unitId, buyPrice, shopPrice, wholesalePrice, minStock }`; PATCH takes any of them plus `isActive`. Codes are stored upper-case. Category and unit must be active. `minStock` must be whole for a unit without decimals. A product with stock can't change unit (`422 BUSINESS_RULE`) |
-| GET | `/products/:id/movements` | A M | stock history |
+| GET | `/products/:id/movements` | A M | stock history (`products.write`, it shows cost), newest first: `?page&limit&type&from&to` → rows `{ id, date, type, bucket, qty, unitCost, balanceAfter, ref:{type,id,no}, note, createdAt }`; `qty` is signed (`"+5.000"`, `"-2.000"`) |
 | POST | `/products/import` | A M | multipart, one `.xlsx` in field `file` (≤ 10 MB, ≤ 10,000 rows), columns as the template. Always a dry run unless `?commit=true`; it saves only when no row has an error. A code that exists updates that product; stock, cost and the active flag are never changed by import. → `{ committed, total, toCreate, toUpdate, errors: [{ row, column, message }] }` |
 | GET | `/products/export` | A M | xlsx of every product (template columns + Stock, Active); `?template=true` gives the headers only |
 | GET | `/categories`, `/units` | A M S | `?q&active`, every row (short lists), each with `productCount` |
@@ -304,6 +304,18 @@ Same shapes as the Inventory catalog above, without sale prices, and Admin only 
 | GET | `/suppliers`, `/suppliers/:id` | `purchases.read` | `?q&active&page&limit` |
 | POST / PATCH | `/suppliers`, `/suppliers/:id` | `purchases.write` | `{ name, phone?, email?, address?, openingPayable? }` (+ `isActive` on PATCH), code `SUP-000001…` |
 | POST | `/suppliers/import` · GET `/suppliers/export` | `purchases.write` | as customers; a phone matches only when one supplier has it |
+
+| GET | `/customers/:id/ledger` | `sales.read` | `?from&to` (BizDates, `from ≤ to`) → `{ party:{id,type,code,name}, from, to, openingBalance, lines:[{ id, date, kind, debit, credit, balance, ref, note }], totalDebit, totalCredit, closingBalance }`. `openingBalance` is everything before `from`; `balance` runs line by line. Customer: Σdebit − Σcredit |
+| GET | `/customers/:id/ledger.pdf` | `customers.manage` | the same range as an A4 statement |
+| GET | `/suppliers/:id/ledger` | `purchases.write` | as the customer ledger, in the supplier's sign (Σcredit − Σdebit: what we owe) |
+
+**StockService and LedgerService (M1, no endpoint of their own).** In-process calls that run in the caller's `withTx` session:
+- `stockIn(lines, ctx)`: `{ product, qty, unitCost, bucket? }`. A SALEABLE line moves `avgCost` to the moving weighted average.
+- `stockOut(lines, ctx)`: the conditional update. A short line → `409 INSUFFICIENT_STOCK` with `details:[{ path, message, productId, available, requested }]` and nothing is saved.
+- `reverse(ref)`: `VOID_REVERSAL` movements, once per document (again → `422`). An IN whose stock has already gone out can't be reversed (`409 INSUFFICIENT_STOCK`).
+- `ledger.post(postings)`: exactly one of debit or credit per entry, and the party's cached `balance` moves in the same transaction.
+- `ledger.reverse(ref)`: swaps debit and credit once.
+- Lines run in product `_id` order.
 
 Rules: `openingDue` / `openingPayable` need `opening.manage` (Admin) → 403 `FORBIDDEN` otherwise, in forms and imports (FR-A2-02). A customer's phone is unique (`DUPLICATE` 409, `details[0].path = "phone"`); suppliers may share one.
 

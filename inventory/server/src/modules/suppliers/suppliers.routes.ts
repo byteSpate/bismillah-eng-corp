@@ -19,5 +19,6 @@ suppliersRouter.post(
   c.importFile,
 );
 suppliersRouter.post('/', authenticate, authorize('purchases.write'), validate(c.createInput), c.create);
+suppliersRouter.get('/:id/ledger', authenticate, authorize('purchases.write'), validate(c.ledgerInput), c.ledgerView);
 suppliersRouter.get('/:id', authenticate, authorize('purchases.read'), validate(c.getInput), c.get);
 suppliersRouter.patch('/:id', authenticate, authorize('purchases.write'), validate(c.updateInput), c.update);

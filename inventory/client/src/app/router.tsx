@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
+import type { Permission } from '@shared/permissions';
 import { Skeleton } from '@ui';
 import { ChangePasswordPage } from '../features/auth/pages/change-password-page';
 import { LoginPage } from '../features/auth/pages/login-page';
@@ -52,6 +53,37 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     (m) => m.AuditLogPage,
   ),
 };
+
+/** Detail pages under an area (design-system.md §6): the area's nav link stays highlighted. */
+const DETAILS: readonly { path: string; title: string; permission: Permission; Page: ComponentType }[] = [
+  {
+    path: '/products/:id',
+    title: 'Product',
+    permission: 'products.write',
+    Page: page(
+      () => import('../features/catalog/pages/product-page'),
+      (m) => m.ProductPage,
+    ),
+  },
+  {
+    path: '/customers/:id',
+    title: 'Customer',
+    permission: 'sales.read',
+    Page: page(
+      () => import('../features/customers/pages/customer-page'),
+      (m) => m.CustomerPage,
+    ),
+  },
+  {
+    path: '/suppliers/:id',
+    title: 'Supplier',
+    permission: 'purchases.write',
+    Page: page(
+      () => import('../features/suppliers/pages/supplier-page'),
+      (m) => m.SupplierPage,
+    ),
+  },
+];
 
 function PageLoading() {
   return (
@@ -107,6 +139,17 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomeRedirect /> },
           ...areaRoutes,
+          ...DETAILS.map(({ path, title, permission, Page }) => ({
+            path,
+            handle: { title },
+            element: (
+              <RequirePermission permission={permission}>
+                <Suspense fallback={<PageLoading />}>
+                  <Page />
+                </Suspense>
+              </RequirePermission>
+            ),
+          })),
           { path: '*', element: <NotFoundPage /> },
         ],
       },

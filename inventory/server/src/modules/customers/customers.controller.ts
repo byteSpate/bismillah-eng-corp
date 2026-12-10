@@ -1,16 +1,20 @@
 import type { Request, Response } from 'express';
 import { exportQuerySchema, idParamsSchema, importQuerySchema } from '@shared/schemas/common';
 import { customerInputSchema, customerListQuerySchema, updateCustomerSchema } from '@shared/schemas/parties';
+import { ledgerQuerySchema } from '@shared/schemas/ledger';
 import { sendWorkbook } from '../../lib/excel/workbook';
 import { sendList, sendOk } from '../../lib/respond';
 import { actorOf } from '../../middlewares/authenticate';
 import { uploadedBytes } from '../../middlewares/upload';
 import { inputOf } from '../../middlewares/validate';
 import { CUSTOMER_EXPORT_COLUMNS, customerExportRows, importCustomers } from './customer-import';
+import { ledgerPdf } from '../ledger/ledger-pdf';
+import * as ledger from '../ledger/ledger.service';
 import * as customers from './customers.service';
 
 export const listInput = { query: customerListQuerySchema };
 export const getInput = { params: idParamsSchema };
+export const ledgerInput = { params: idParamsSchema, query: ledgerQuerySchema };
 export const createInput = { body: customerInputSchema };
 export const updateInput = { params: idParamsSchema, body: updateCustomerSchema };
 export const importInput = { query: importQuerySchema };
@@ -45,4 +49,18 @@ export async function exportFile(req: Request, res: Response): Promise<void> {
     query.template === 'true' ? CUSTOMER_EXPORT_COLUMNS.slice(0, 9) : CUSTOMER_EXPORT_COLUMNS,
     customerExportRows,
   );
+}
+
+/** FR-A4-08 the customer's ledger for a date range, with the balance brought forward. */
+export async function ledgerView(req: Request, res: Response): Promise<void> {
+  const { params, query } = inputOf(req, ledgerInput);
+  sendOk(res, await ledger.statement('CUSTOMER', params.id, query));
+}
+export async function ledgerFile(req: Request, res: Response): Promise<void> {
+  const { params, query } = inputOf(req, ledgerInput);
+  const view = await ledger.statement('CUSTOMER', params.id, query);
+  const pdf = await ledgerPdf(view);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="statement-${view.party.code}.pdf"`);
+  res.end(pdf);
 }

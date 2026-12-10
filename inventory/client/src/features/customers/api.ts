@@ -1,7 +1,9 @@
 import type { CustomerType } from '@shared/enums';
 import { importResultSchema, type ImportResult } from '@shared/schemas/common';
 import { customerViewSchema, type CustomerFormInput, type CustomerView } from '@shared/schemas/parties';
+import { ledgerViewSchema, type LedgerView } from '@shared/schemas/ledger';
 import { api, type ListMeta } from '../../lib/http';
+import type { DateRange } from '../ledger/use-date-range';
 
 export interface CustomerListParams {
   page: number;
@@ -14,6 +16,10 @@ export interface CustomerListParams {
 export type CustomerPatch = Partial<CustomerFormInput> & { isActive?: boolean };
 
 export const customersApi = {
+  get: (id: string): Promise<CustomerView> => api.get(`/customers/${id}`, customerViewSchema),
+  ledger: (id: string, r: DateRange): Promise<LedgerView> => api.get(`/customers/${id}/ledger`, ledgerViewSchema, { from: r.from, to: r.to }),
+  statement: (id: string, code: string, r: DateRange): Promise<void> =>
+    api.download(`/customers/${id}/ledger.pdf`, `statement-${code}.pdf`, { from: r.from, to: r.to }),
   list: (p: CustomerListParams): Promise<{ rows: CustomerView[]; meta: ListMeta }> =>
     api.list('/customers', customerViewSchema, { page: p.page, limit: p.limit, q: p.q, type: p.type, active: p.active }),
   create: (input: CustomerFormInput): Promise<CustomerView> => api.send('POST', '/customers', customerViewSchema, input),

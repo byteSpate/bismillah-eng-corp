@@ -1,12 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CategoryInput, UnitInput, UpdateCategoryInput, UpdateUnitInput } from '@shared/schemas/catalog';
-import { catalogApi, type ProductBody, type ProductListParams, type ProductPatch } from './api';
+import { catalogApi, type MovementParams, type ProductBody, type ProductListParams, type ProductPatch } from './api';
 
 export const catalogKeys = {
   categories: ['categories'] as const,
   units: ['units'] as const,
   products: ['products'] as const,
   productList: (p: ProductListParams) => ['products', 'list', p] as const,
+  product: (id: string) => ['products', 'one', id] as const,
+  movements: (id: string, p: MovementParams) => ['products', 'movements', id, p] as const,
 };
 
 /** Category and unit lists are short and change rarely: cache them for the session. */
@@ -89,5 +91,16 @@ export function useImportProducts() {
     onSuccess: async (result) => {
       if (result.committed) await onSuccess();
     },
+  });
+}
+
+export function useProduct(id: string) {
+  return useQuery({ queryKey: catalogKeys.product(id), queryFn: () => catalogApi.product(id) });
+}
+export function useMovements(id: string, params: MovementParams) {
+  return useQuery({
+    queryKey: catalogKeys.movements(id, params),
+    queryFn: () => catalogApi.movements(id, params),
+    placeholderData: keepPreviousData,
   });
 }

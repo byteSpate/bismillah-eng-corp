@@ -6,6 +6,9 @@ import { hashPassword } from '../modules/auth/password';
 import { ensureDefaults } from '../modules/settings/settings.service';
 import { Category } from '../modules/categories/category.model';
 import { Customer } from '../modules/customers/customer.model';
+import { LedgerEntry } from '../modules/ledger/ledger-entry.model';
+import { Notification } from '../modules/notifications/notification.model';
+import { StockMovement } from '../modules/stock/stock-movement.model';
 import { Supplier } from '../modules/suppliers/supplier.model';
 import { Product } from '../modules/products/product.model';
 import { Unit, ensureDefaultUnits } from '../modules/units/unit.model';
@@ -22,7 +25,7 @@ const seedEnvSchema = z.object({
  * Admin yet. The Admin must change the password at first login.
  */
 export async function seed(): Promise<void> {
-  await Promise.all([User.syncIndexes(), Category.syncIndexes(), Unit.syncIndexes(), Product.syncIndexes(), Customer.syncIndexes(), Supplier.syncIndexes()]);
+  await Promise.all([User.syncIndexes(), Category.syncIndexes(), Unit.syncIndexes(), Product.syncIndexes(), Customer.syncIndexes(), Supplier.syncIndexes(), StockMovement.syncIndexes(), LedgerEntry.syncIndexes(), Notification.syncIndexes()]);
   await ensureDefaults();
   await ensureDefaultUnits();
   if (await User.exists({ role: 'ADMIN' })) {

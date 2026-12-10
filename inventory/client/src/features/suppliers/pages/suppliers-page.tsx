@@ -1,5 +1,6 @@
 import { RiAddLine, RiDownload2Line, RiMore2Line, RiTruckLine, RiUpload2Line } from '@remixicon/react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import type { SupplierView } from '@shared/schemas/parties';
 import { toPaisa } from '@shared/units';
 import {
@@ -16,6 +17,7 @@ import {
   PageHeader,
   Select,
   StatusBadge,
+  linkClass,
   toast,
   type Column,
   type SelectOption,
@@ -45,7 +47,13 @@ function columns(canWrite: boolean, onAction: (a: Action, s: SupplierView) => vo
       header: 'Supplier',
       cell: (s) => (
         <div className="flex flex-col">
-          <span className="font-semibold">{s.name}</span>
+          {canWrite ? (
+            <Link to={`/suppliers/${s.id}`} className={linkClass}>
+              {s.name}
+            </Link>
+          ) : (
+            <span className="font-semibold">{s.name}</span>
+          )}
           {s.address ? <span className="text-xs text-muted-foreground">{s.address}</span> : null}
         </div>
       ),

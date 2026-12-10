@@ -16,7 +16,8 @@ import {
   type UpdateCategoryInput,
   type UpdateUnitInput,
 } from '@shared/schemas/catalog';
-import type { PriceTier } from '@shared/enums';
+import type { PriceTier, StockMovementType } from '@shared/enums';
+import { movementViewSchema, type MovementView } from '@shared/schemas/stock';
 import { api, type ListMeta } from '../../lib/http';
 
 export interface ProductListParams {
@@ -31,7 +32,18 @@ export interface ProductListParams {
 export type ProductBody = ProductFormInput;
 export type ProductPatch = Partial<ProductFormInput> & { isActive?: boolean };
 
+export interface MovementParams {
+  page: number;
+  limit: number;
+  type: StockMovementType | undefined;
+  from: string | undefined;
+  to: string | undefined;
+}
+
 export const catalogApi = {
+  product: (id: string): Promise<ProductView> => api.get(`/products/${id}`, productViewSchema),
+  movements: (id: string, p: MovementParams): Promise<{ rows: MovementView[]; meta: ListMeta }> =>
+    api.list(`/products/${id}/movements`, movementViewSchema, { page: p.page, limit: p.limit, type: p.type, from: p.from, to: p.to }),
   categories: (): Promise<CategoryView[]> => api.get('/categories', z.array(categoryViewSchema)),
   createCategory: (input: CategoryInput): Promise<CategoryView> =>
     api.send('POST', '/categories', categoryViewSchema, input),

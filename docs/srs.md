@@ -84,7 +84,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | [FR-A3-02](prd.md#a3-suppliers-and-purchases) | A purchase has many items, each with quantity, unit cost and discount. | M1 | — |
 | [FR-A3-03](prd.md#a3-suppliers-and-purchases) | Purchase items can be received now or left pending and received later in parts; each receipt adds stock. | M1 | — |
 | [FR-A3-04](prd.md#a3-suppliers-and-purchases) | Payment status is derived from the amounts: Paid / Part-paid / Due. | M1 | — |
-| [FR-A3-05](prd.md#a3-suppliers-and-purchases) | The supplier ledger shows purchases, payments, returns and credits, plus the running balance owed. | M1 | — |
+| [FR-A3-05](prd.md#a3-suppliers-and-purchases) | The supplier ledger shows purchases, payments, returns and credits, plus the running balance owed. | M1 | `server/test/ledger.e2e.test.ts` "FR-A4-08 / FR-A3-05 …" (ledger view; purchases and payments post to it when built) |
 
 #### A4. Sales and customers (retail and distributor)
 
@@ -97,7 +97,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | [FR-A4-05](prd.md#a4-sales-and-customers-retail-and-distributor) | Payment can be full, part, or later (due), by cash, bank or mobile banking (bKash, Nagad, Rocket and others). | M2 | — |
 | [FR-A4-06](prd.md#a4-sales-and-customers-retail-and-distributor) | Later payments are recorded against the sale or the customer. | M2 | — |
 | [FR-A4-07](prd.md#a4-sales-and-customers-retail-and-distributor) | The sale invoice can be printed or downloaded as a PDF with the company name and logo. | M2 | — |
-| [FR-A4-08](prd.md#a4-sales-and-customers-retail-and-distributor) | Each customer has a ledger of sales, payments, exchanges, credits, refunds and the balance owed. | M2 | — |
+| [FR-A4-08](prd.md#a4-sales-and-customers-retail-and-distributor) | Each customer has a ledger of sales, payments, exchanges, credits, refunds and the balance owed. | M2 | `server/test/ledger.e2e.test.ts` "FR-A4-08 / FR-A3-05 …", `client/e2e/stock-ledger.spec.ts` (ledger and statement; sales post to it in M2) |
 
 #### A5. Return as exchange (and refund)
 
@@ -122,7 +122,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
 | [FR-A7-01](prd.md#a7-stock-control) | Live stock is shown for every product, with a low-stock warning below the minimum. | M1 | — |
-| [FR-A7-02](prd.md#a7-stock-control) | Per-product stock history lists every movement, by type (no challan movements). *(changed 2026-12-09)* | M1 | — |
+| [FR-A7-02](prd.md#a7-stock-control) | Per-product stock history lists every movement, by type (no challan movements). *(changed 2026-12-09)* | M1 | `server/test/stock-ledger.test.ts` (StockService); `server/test/ledger.e2e.test.ts` "FR-A7-02 …"; `client/e2e/stock-ledger.spec.ts` |
 | [FR-A7-03](prd.md#a7-stock-control) | After a physical count, Admin adjusts stock and must give a reason. | M1 | — |
 | [FR-A7-04](prd.md#a7-stock-control) | ~~Stock API for other apps.~~ **Withdrawn 2026-12-09** (ADR-0007) | — | — |
 
@@ -219,9 +219,9 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Criterion (summary) | Checked in | Verified by |
 |---|---|---|---|
-| [SC-1](prd.md#8-success-criteria-acceptance-at-the-product-level) | In each app, stock on screen equals the sum of the product's movements, for every product, always. *(changed 2026-12-09)* | M7 | — |
+| [SC-1](prd.md#8-success-criteria-acceptance-at-the-product-level) | In each app, stock on screen equals the sum of the product's movements, for every product, always. *(changed 2026-12-09)* | M7 | `server/test/stock-ledger.test.ts` "SC-1 …" (the `stock:integrity` job finds drift and notifies Admin); full check at M7 |
 | [SC-2](prd.md#8-success-criteria-acceptance-at-the-product-level) | No sale (Inventory) or challan (Engineering) can push that app's stock below zero, even under a same-second race. *(changed 2026-12-09)* | M7 | — |
-| [SC-3](prd.md#8-success-criteria-acceptance-at-the-product-level) | Every customer and supplier balance can be reproduced from their ledger lines. | M7 | — |
+| [SC-3](prd.md#8-success-criteria-acceptance-at-the-product-level) | Every customer and supplier balance can be reproduced from their ledger lines. | M7 | `server/test/stock-ledger.test.ts` "SC-3 …" (cached balance = Σ ledger); full check at M7 |
 | [SC-4](prd.md#8-success-criteria-acceptance-at-the-product-level) | A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly. | M7 | — |
 | [SC-5](prd.md#8-success-criteria-acceptance-at-the-product-level) | All listed documents print as A4 PDFs with logo. | M7 | — |
 | [SC-6](prd.md#8-success-criteria-acceptance-at-the-product-level) | Each app runs within the NFR limits on the client's host and deploys and restarts on its own. | M7 | — |

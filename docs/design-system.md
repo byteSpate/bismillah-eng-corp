@@ -75,6 +75,8 @@ Status tints for badges are the same color at 15% opacity (`bg-success/15`).
 | `PageHeader` | Page title + action buttons on the right |
 | `DataTable` | Table with search, pagination, and empty/loading states built in |
 | `LineItems` | Editable item rows for sale, purchase, PO, challan, invoice |
+| `Facts` | The facts grid of a detail page: label over value, 2 columns, 4 on wide screens |
+| `linkClass` | Class for a text link, e.g. a name in a list that opens its detail page |
 | `Money` | Formats `৳ 1,23,456.00`; negative values in `danger` with parentheses |
 | `StatusBadge` | Shows any status with its color (table below) |
 | `ConfirmDialog` | Confirm a risky action, with an optional "reason" box |
@@ -94,7 +96,7 @@ An unknown status still renders, as neutral text (`SOME_CODE` → "Some code").
 ## 6. Page patterns
 Every page is one of three types, so all screens look alike:
 - **List page:** `PageHeader` → filters → `DataTable`.
-- **Detail page:** `PageHeader` (document number + `StatusBadge` + Print/Download) → facts grid → line items → totals.
+- **Detail page:** `PageHeader` (document number + `StatusBadge` + Print/Download) → `Facts` → line items → totals. A master's detail page (product, customer, supplier) is `PageHeader` → `Facts` → its history table (stock history, ledger) with date filters; the list links to it from the name.
 - **Form:** fields in a single column (two on wide screens) → Cancel / Save at the bottom. Use a `Dialog` for short forms (≤ 6 fields; a master with more short fields, like a product, may use a wider dialog with a grid).
 - **Sub-pages of one area** (Products · Categories · Units) sit under one nav link and switch with `Tabs` above the `PageHeader`; each tab is its own URL.
 

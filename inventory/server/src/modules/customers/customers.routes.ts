@@ -19,5 +19,7 @@ customersRouter.post(
   c.importFile,
 );
 customersRouter.post('/', authenticate, authorize('sales.create'), validate(c.createInput), c.create);
+customersRouter.get('/:id/ledger', authenticate, authorize('sales.read'), validate(c.ledgerInput), c.ledgerView);
+customersRouter.get('/:id/ledger.pdf', authenticate, authorize('customers.manage'), validate(c.ledgerInput), c.ledgerFile);
 customersRouter.get('/:id', authenticate, authorize('sales.read'), validate(c.getInput), c.get);
 customersRouter.patch('/:id', authenticate, authorize('customers.manage'), validate(c.updateInput), c.update);

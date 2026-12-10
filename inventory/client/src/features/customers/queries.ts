@@ -1,10 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CustomerFormInput } from '@shared/schemas/parties';
+import type { DateRange } from '../ledger/use-date-range';
 import { customersApi, type CustomerListParams, type CustomerPatch } from './api';
 
 export const customerKeys = {
   all: ['customers'] as const,
   list: (p: CustomerListParams) => ['customers', 'list', p] as const,
+  one: (id: string) => ['customers', 'one', id] as const,
+  ledger: (id: string, r: DateRange) => ['customers', 'ledger', id, r] as const,
 };
 
 export function useCustomers(params: CustomerListParams) {
@@ -33,4 +36,11 @@ export function useImportCustomers() {
       if (r.committed) await onSuccess();
     },
   });
+}
+
+export function useCustomer(id: string) {
+  return useQuery({ queryKey: customerKeys.one(id), queryFn: () => customersApi.get(id) });
+}
+export function useCustomerLedger(id: string, range: DateRange) {
+  return useQuery({ queryKey: customerKeys.ledger(id, range), queryFn: () => customersApi.ledger(id, range), placeholderData: keepPreviousData });
 }
