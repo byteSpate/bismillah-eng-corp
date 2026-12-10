@@ -65,7 +65,7 @@ export const AREAS = {
   purchases: {
     path: '/purchases',
     title: 'Purchases',
-    permission: 'purchases.write',
+    permission: 'purchases.read',
     icon: RiShoppingBag3Line,
     milestone: 'M1',
   },
@@ -162,6 +162,7 @@ export type AreaKey = keyof typeof AREAS;
 
 /** Areas that have a real page; the rest show an empty page until their milestone. */
 export const BUILT_AREAS: readonly AreaKey[] = [
+  'purchases',
   'opening',
   'customers',
   'suppliers',
@@ -175,7 +176,7 @@ export const BUILT_AREAS: readonly AreaKey[] = [
 ];
 
 /** Areas whose nav link stays highlighted on their sub-pages and detail pages (Products → Categories, a product). */
-const PARENT_AREAS: readonly AreaKey[] = ['products', 'customers', 'suppliers'];
+const PARENT_AREAS: readonly AreaKey[] = ['products', 'customers', 'suppliers', 'purchases'];
 
 function item(key: AreaKey, label?: string): NavItem {
   const area: Area = AREAS[key];

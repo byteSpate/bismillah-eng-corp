@@ -6,6 +6,7 @@ import { customersRouter } from './modules/customers/customers.routes';
 import { healthRouter } from './modules/health/health.routes';
 import { openingRouter } from './modules/opening/opening.routes';
 import { productsRouter } from './modules/products/products.routes';
+import { purchasesRouter } from './modules/purchases/purchases.routes';
 import { settingsRouter } from './modules/settings/settings.routes';
 import { suppliersRouter } from './modules/suppliers/suppliers.routes';
 import { unitsRouter } from './modules/units/units.routes';
@@ -25,5 +26,6 @@ export function apiRouter(): Router {
   router.use('/customers', customersRouter);
   router.use('/suppliers', suppliersRouter);
   router.use('/opening', openingRouter);
+  router.use('/purchases', purchasesRouter);
   return router;
 }

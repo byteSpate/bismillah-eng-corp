@@ -124,3 +124,26 @@ export const LEDGER_KIND_LABELS: Record<LedgerKind, string> = {
 /** Opening balance (schema.md §2 openingBalance). */
 export const OPENING_STATUSES = ['DRAFT', 'LOCKED'] as const;
 export type OpeningStatus = (typeof OPENING_STATUSES)[number];
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  CASH: 'Cash',
+  BANK: 'Bank',
+  BKASH: 'bKash',
+  NAGAD: 'Nagad',
+  ROCKET: 'Rocket',
+  OTHER_MOBILE: 'Other mobile wallet',
+  CHEQUE: 'Cheque',
+  CREDIT_BALANCE: 'Credit balance',
+};
+/** Money actually handed over; CREDIT_BALANCE (using an advance) is for the payments screens. */
+export const CASH_PAYMENT_METHODS = PAYMENT_METHODS.filter((m): m is Exclude<PaymentMethod, 'CREDIT_BALANCE'> => m !== 'CREDIT_BALANCE');
+
+/** Purchases (schema.md §4): how much of the ordered goods has come in. */
+export const RECEIVE_STATUSES = ['PENDING', 'PARTIAL', 'RECEIVED'] as const;
+export type ReceiveStatus = (typeof RECEIVE_STATUSES)[number];
+
+export const PAYMENT_DIRECTIONS = ['IN', 'OUT'] as const;
+export type PaymentDirection = (typeof PAYMENT_DIRECTIONS)[number];
+/** What a payment allocation points at (schema.md §6 payments). */
+export const PAYMENT_DOC_TYPES = ['SALE', 'EXCHANGE', 'PURCHASE', 'REFUND'] as const;
+export type PaymentDocType = (typeof PAYMENT_DOC_TYPES)[number];

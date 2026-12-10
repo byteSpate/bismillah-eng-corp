@@ -78,6 +78,7 @@ Status tints for badges are the same color at 15% opacity (`bg-success/15`).
 | `Facts` | The facts grid of a detail page: label over value, 2 columns, 4 on wide screens |
 | `linkClass` | Class for a text link, e.g. a name in a list that opens its detail page |
 | `ProductPicker` (catalog feature, not `@ui`) | Type a code or name, pick an active product from the list below the field. Used by opening stock; POS and purchases reuse it |
+| `SupplierPicker` (suppliers feature, not `@ui`) | Type a name, phone or code, pick an active supplier from the list below the field. Used by Record purchase; payments out will reuse it |
 | `Money` | Formats `৳ 1,23,456.00`; negative values in `danger` with parentheses |
 | `StatusBadge` | Shows any status with its color (table below) |
 | `ConfirmDialog` | Confirm a risky action, with an optional "reason" box |

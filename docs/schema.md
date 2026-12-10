@@ -253,12 +253,13 @@ Sign convention:
 
 ### purchases
 ```
-purchaseNo: String! unique
+purchaseNo: String! unique      // PUR-2026-000001
 supplier: → Supplier!   supplierInvoiceNo: String?   date: BizDate!
 items: [{
-  product: → Product!
-  orderedQty: Qty!
-  receivedQty: Qty = 0          (cache)
+  _id: ObjectId                 // itemId in receipts
+  product: → Product!           // once per purchase
+  orderedQty: Qty! (> 0)
+  receivedQty: Qty = 0          (cache) ≤ orderedQty
   unitCost: Money!   discount: Money = 0   lineTotal: Money!
   landedUnitCost: Cost!         // header discount + other charges allocated; VAT excluded
 }]
@@ -266,17 +267,21 @@ subtotal: Money!   discount: Money = 0   vatAmount: Money = 0   otherCharges: Mo
 paidAmount: Money = 0           (cache)
 paymentStatus: PaymentStatus    (cache)
 receiveStatus: String           (cache) PENDING | PARTIAL | RECEIVED
-note: String?   status: DocStatus = ACTIVE   void?: {…}
-indexes: { supplier:1, date:-1 }, { date:-1 }, { receiveStatus:1 }, { paymentStatus:1 }
+note: String?   status: DocStatus = ACTIVE   void?: { reason!, by → User!, at! }
+createdBy: → User?   createdAt, updatedAt
+indexes: { purchaseNo:1 } unique, { supplier:1, date:-1 }, { date:-1 }, { receiveStatus:1 }, { paymentStatus:1 }
 ```
+Saving posts a `PURCHASE` ledger credit for the total and, when received now, `PURCHASE_IN` movements at `landedUnitCost`, both with `ref: { type:'PURCHASE' }`. An amount paid now is a `payments` row (`PV-…`, direction OUT, allocated to the purchase) with a `PAYMENT_OUT` ledger debit, `ref: { type:'PAYMENT' }`. Voiding reverses the stock (purchase and its receipts) and the `PURCHASE` credit; payments are not voided, so what was paid becomes a supplier advance (owner's choice, 2026-12-10). Blocked when stock it brought in has already gone out.
 
 ### goodsReceipts  (pending products received in parts)
 ```
-receiptNo: String! unique   purchase: → Purchase!   date: BizDate!
+receiptNo: String! unique   purchase: → Purchase!   date: BizDate!   // GRN-2026-000001; date ≥ the purchase's
 lines: [{ itemId: ObjectId!, product: → Product!, qty: Qty! }]
-status: DocStatus = ACTIVE
-indexes: { purchase:1 }
+status: DocStatus = ACTIVE      // VOIDED with its purchase
+createdBy: → User?   createdAt, updatedAt
+indexes: { receiptNo:1 } unique, { purchase:1 }
 ```
+Each receipt adds `PURCHASE_IN` movements at the item's `landedUnitCost`, `ref: { type:'GOODS_RECEIPT' }`, and moves the items' `receivedQty` with a conditional update (never past `orderedQty`).
 
 ---
 
@@ -348,6 +353,7 @@ allocations: [{
 status: DocStatus = ACTIVE   void?: {…}
 indexes: { partyType:1, party:1, date:-1 }, { date:-1, direction:1 }, { 'allocations.docType':1, 'allocations.docId':1 }
 ```
+Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ paymentNo:1 } unique`. Purchases create the first `PV-…` rows (the amount paid now); the payments screens come with supplier payments.
 Rules:
 - Σ allocations ≤ amount, and the unallocated remainder becomes an advance or credit on the party.
 - Per document, Σ allocations ≤ total.
