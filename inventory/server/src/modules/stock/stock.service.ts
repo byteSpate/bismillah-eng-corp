@@ -15,6 +15,7 @@ import { refView } from '../../lib/doc-ref';
 import { AppError, notFound } from '../../lib/errors';
 import { pageWindow } from '../../lib/pagination';
 import { Product } from '../products/product.model';
+import { User } from '../users/user.model';
 import { StockMovement, type StockMovementDoc } from './stock-movement.model';
 
 type Id = Types.ObjectId | string;
@@ -181,7 +182,7 @@ export async function revalue(
 }
 
 // ---------- reading ----------
-export function toView(m: StockMovementDoc & { _id: Types.ObjectId }): MovementView {
+export function toView(m: StockMovementDoc & { _id: Types.ObjectId }, by: string | null = null): MovementView {
   const qty = fromMilli(Math.abs(m.qty));
   return {
     id: String(m._id),
@@ -193,6 +194,7 @@ export function toView(m: StockMovementDoc & { _id: Types.ObjectId }): MovementV
     balanceAfter: fromMilli(m.balanceAfter),
     ref: refView(m.ref),
     note: m.note,
+    by,
     createdAt: m.createdAt.toISOString(),
   };
 }
@@ -208,7 +210,9 @@ export async function history(productId: string, q: MovementListQuery): Promise<
     StockMovement.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
     StockMovement.countDocuments(filter),
   ]);
-  return { rows: rows.map(toView), total };
+  const users = await User.find({ _id: { $in: rows.flatMap((r) => (r.createdBy ? [r.createdBy] : [])) } }, { name: 1 }).lean();
+  const nameById = new Map(users.map((u) => [String(u._id), u.name]));
+  return { rows: rows.map((r) => toView(r, r.createdBy ? (nameById.get(String(r.createdBy)) ?? null) : null)), total };
 }
 
 export interface StockDrift {

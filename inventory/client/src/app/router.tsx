@@ -60,6 +60,10 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/purchases/pages/purchases-page'),
     (m) => m.PurchasesPage,
   ),
+  adjust: page(
+    () => import('../features/stock-adjustments/pages'),
+    (m) => m.StockAdjustmentsPage,
+  ),
 };
 
 /** Detail pages under an area (design-system.md §6): the area's nav link stays highlighted. */
@@ -134,6 +138,24 @@ const DETAILS: readonly { path: string; title: string; permission: Permission; P
     Page: page(
       () => import('../features/payments/pages/payment-page'),
       (m) => m.PaymentPage,
+    ),
+  },
+  {
+    path: '/stock/adjust/new',
+    title: 'New stock count',
+    permission: 'stock.adjust',
+    Page: page(
+      () => import('../features/stock-adjustments/pages'),
+      (m) => m.NewStockAdjustmentPage,
+    ),
+  },
+  {
+    path: '/stock/adjust/:id',
+    title: 'Stock adjustment',
+    permission: 'stock.adjust',
+    Page: page(
+      () => import('../features/stock-adjustments/pages'),
+      (m) => m.StockAdjustmentPage,
     ),
   },
   {

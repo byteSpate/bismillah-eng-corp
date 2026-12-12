@@ -9,6 +9,8 @@ export interface PickedProduct {
   code: string;
   name: string;
   unit: { shortName: string; allowDecimals: boolean };
+  /** Saleable stock when picked (decimal string). */
+  stockQty?: string;
 }
 
 /** Find an active product by code or name and pick it. Shows up to the lookup's own limit. */
@@ -46,7 +48,7 @@ export function ProductPicker({
                   'flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm outline-none',
                   'hover:bg-muted focus-visible:bg-muted',
                 )}
-                onClick={() => onPick({ id: p.id, code: p.code, name: p.name, unit: p.unit })}
+                onClick={() => onPick({ id: p.id, code: p.code, name: p.name, unit: p.unit, stockQty: p.stockQty })}
               >
                 <span className="flex flex-col">
                   <span className="font-semibold">{p.name}</span>

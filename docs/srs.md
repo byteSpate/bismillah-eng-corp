@@ -123,7 +123,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 |---|---|---|---|
 | [FR-A7-01](prd.md#a7-stock-control) | Live stock is shown for every product, with a low-stock warning below the minimum. | M1 | — |
 | [FR-A7-02](prd.md#a7-stock-control) | Per-product stock history lists every movement, by type (no challan movements). *(changed 2026-12-09)* | M1 | `server/test/stock-ledger.test.ts` (StockService); `server/test/ledger.e2e.test.ts` "FR-A7-02 …"; `client/e2e/stock-ledger.spec.ts` |
-| [FR-A7-03](prd.md#a7-stock-control) | After a physical count, Admin adjusts stock and must give a reason. | M1 | — |
+| [FR-A7-03](prd.md#a7-stock-control) | After a physical count, Admin adjusts stock and must give a reason. | M1 | `server/test/stock-adjustments.test.ts`, `server/test/stock-adjustments.e2e.test.ts`, `client/e2e/stock-adjustment.spec.ts` |
 | [FR-A7-04](prd.md#a7-stock-control) | ~~Stock API for other apps.~~ **Withdrawn 2026-12-09** (ADR-0007) | — | — |
 
 #### A8. Expenses, dashboard and reports

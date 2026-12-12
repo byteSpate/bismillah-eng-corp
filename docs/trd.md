@@ -261,7 +261,7 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | GET | `/products/:id` | A M S | one row as above |
 | GET | `/products/lookup` | A M S | `?q&tier=SHOP\|WHOLESALE` → ≤ 20 active rows for the POS `{ id, code, name, unit, price, stockQty }`: exact code first, then codes starting with `q`, then names containing it |
 | POST/PATCH | `/products`, `/products/:id` | A M | `{ code, name, categoryId, unitId, buyPrice, shopPrice, wholesalePrice, minStock }`; PATCH takes any of them plus `isActive`. Codes are stored upper-case. Category and unit must be active. `minStock` must be whole for a unit without decimals. A product with stock can't change unit (`422 BUSINESS_RULE`) |
-| GET | `/products/:id/movements` | A M | stock history (`products.write`, it shows cost), newest first: `?page&limit&type&from&to` → rows `{ id, date, type, bucket, qty, unitCost, balanceAfter, ref:{type,id,no}, note, createdAt }`; `qty` is signed (`"+5.000"`, `"-2.000"`) |
+| GET | `/products/:id/movements` | A M | stock history (`products.write`, it shows cost), newest first: `?page&limit&type&from&to` → rows `{ id, date, type, bucket, qty, unitCost, balanceAfter, ref:{type,id,no}, note, by, createdAt }` (`by`: the user's name or null); `qty` is signed (`"+5.000"`, `"-2.000"`) |
 | POST | `/products/import` | A M | multipart, one `.xlsx` in field `file` (≤ 10 MB, ≤ 10,000 rows), columns as the template. Always a dry run unless `?commit=true`; it saves only when no row has an error. A code that exists updates that product; stock, cost and the active flag are never changed by import. → `{ committed, total, toCreate, toUpdate, errors: [{ row, column, message }] }` |
 | GET | `/products/export` | A M | xlsx of every product (template columns + Stock, Active); `?template=true` gives the headers only |
 | GET | `/categories`, `/units` | A M S | `?q&active`, every row (short lists), each with `productCount` |
@@ -275,7 +275,9 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | GET | `/opening/stock-lines/export` | A | xlsx of the lines; `?template=true` gives the import headers only |
 | POST | `/opening/lock` | A | posts an `OPENING` movement per line and an `OPENING` ledger entry per party with a due, on `asOfDate`, in one transaction. No lines → `422`; again → `409 OPENING_LOCKED` |
 | POST | `/opening/changes` | A | after lock (before → `422`), with `reason` (3–300 chars): `{ target:'STOCK', productId, qty, unitCost }` (a new cost re-values what is on hand; the quantity difference posts `OPENING_ADJ`; taking out more than is on hand → `409 INSUFFICIENT_STOCK`), `{ target:'CUSTOMER', customerId, amount }` or `{ target:'SUPPLIER', supplierId, amount }` (the difference posts an `OPENING_ADJ` ledger entry). Same value → `422`. Returns the opening view |
-| GET/POST | `/stock-adjustments` | A | `{ date, reason, lines:[{ productId, countedQty }] }` |
+| GET | `/stock-adjustments` | A (`stock.adjust`) | `?page&limit&q&from&to` (`q`: start of the `ADJ-` number), newest first → `{ id, adjNo, date, reason, lineCount, changedCount, status, createdBy }` |
+| GET | `/stock-adjustments/:id` | A | the list row + `lines:[{ product:{id,code,name,unit:{shortName,allowDecimals}}, systemQty, countedQty, diffQty }]` (`diffQty` signed, `"+2.000"` / `"-1.500"` / `"0.000"`), `createdAt` |
+| POST | `/stock-adjustments` | A | with `Idempotency-Key`: `{ date, reason (3–300), lines:[{ productId, countedQty }] }` (1–1000, a product once, `countedQty ≥ 0`; a part count of a whole-unit product → `400`). In one transaction each line's difference from the stock now on hand posts an `ADJUSTMENT` movement at `avgCost`, through StockService; a sale committed meanwhile makes the transaction retry against the new stock. Returns the view, `201` |
 
 #### Engineering stock (Admin) [Engineering]
 Same shapes as the Inventory catalog above, without sale prices, and Admin only (`stock.manage`).
