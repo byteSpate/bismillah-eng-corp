@@ -1,11 +1,11 @@
-import { RiDownload2Line, RiForbidLine, RiInboxArchiveLine } from '@remixicon/react';
+import { RiDownload2Line, RiForbidLine, RiInboxArchiveLine, RiWallet3Line } from '@remixicon/react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { formatBizDate } from '@shared/dates';
-import { PAYMENT_METHOD_LABELS } from '@shared/enums';
+import { SUPPLIER_METHOD_LABELS } from '@shared/schemas/payments';
 import type { PurchaseView } from '@shared/schemas/purchases';
 import { toPaisa } from '@shared/units';
-import { Button, ConfirmDialog, DataTable, Facts, Money, PageHeader, Skeleton, StatusBadge, linkClass, toast, type Column } from '@ui';
+import { Button, ConfirmDialog, DataTable, Facts, Money, PageHeader, Skeleton, StatusBadge, buttonVariants, linkClass, toast, type Column } from '@ui';
 import { formatDateTime } from '../../../lib/dates';
 import { showError } from '../../../lib/errors';
 import { useAuth } from '../../auth/auth-provider';
@@ -77,6 +77,12 @@ export function PurchasePage() {
                 <RiForbidLine size={18} />
                 Void
               </Button>
+            ) : null}
+            {active && p.paymentStatus !== 'PAID' && can('payments.out') ? (
+              <Link to={`/purchases/payments/new?supplierId=${p.supplier.id}&purchaseId=${p.id}`} className={buttonVariants({ variant: 'outline' })}>
+                <RiWallet3Line size={18} />
+                Record payment
+              </Link>
             ) : null}
             {active && p.receiveStatus !== 'RECEIVED' && can('purchases.write') ? (
               <Button onClick={() => setOpen('receive')}>
@@ -153,10 +159,23 @@ export function PurchasePage() {
           <h2 className="text-base font-semibold">Payments</h2>
           <DataTable
             columns={[
-              { key: 'no', header: 'Voucher', className: 'whitespace-nowrap', cell: (x) => <span className="font-mono text-xs">{x.paymentNo}</span> },
+              {
+                key: 'no',
+                header: 'Voucher',
+                className: 'whitespace-nowrap',
+                cell: (x) =>
+                  can('payments.out') ? (
+                    <Link to={`/purchases/payments/${x.id}`} className={linkClass}>
+                      {x.paymentNo}
+                    </Link>
+                  ) : (
+                    <span className="font-mono text-xs">{x.paymentNo}</span>
+                  ),
+              },
               { key: 'date', header: 'Date', className: 'whitespace-nowrap tabular-nums', cell: (x) => formatBizDate(x.date) },
-              { key: 'method', header: 'Method', cell: (x) => PAYMENT_METHOD_LABELS[x.method] },
+              { key: 'method', header: 'Method', cell: (x) => SUPPLIER_METHOD_LABELS[x.method] },
               { key: 'amount', header: 'Amount', align: 'right', cell: (x) => money(x.amount) },
+              { key: 'status', header: 'Status', cell: (x) => <StatusBadge status={x.status} /> },
             ]}
             rows={p.payments}
             rowKey={(x) => x.id}

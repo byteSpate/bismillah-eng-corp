@@ -110,6 +110,33 @@ const DETAILS: readonly { path: string; title: string; permission: Permission; P
     ),
   },
   {
+    path: '/purchases/payments',
+    title: 'Supplier payments',
+    permission: 'payments.out',
+    Page: page(
+      () => import('../features/payments/pages/payments-page'),
+      (m) => m.PaymentsPage,
+    ),
+  },
+  {
+    path: '/purchases/payments/new',
+    title: 'Record payment',
+    permission: 'payments.out',
+    Page: page(
+      () => import('../features/payments/pages/new-payment-page'),
+      (m) => m.NewPaymentPage,
+    ),
+  },
+  {
+    path: '/purchases/payments/:id',
+    title: 'Payment',
+    permission: 'payments.out',
+    Page: page(
+      () => import('../features/payments/pages/payment-page'),
+      (m) => m.PaymentPage,
+    ),
+  },
+  {
     path: '/purchases/:id',
     title: 'Purchase',
     permission: 'purchases.read',

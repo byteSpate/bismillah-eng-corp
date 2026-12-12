@@ -144,6 +144,12 @@ export type ReceiveStatus = (typeof RECEIVE_STATUSES)[number];
 
 export const PAYMENT_DIRECTIONS = ['IN', 'OUT'] as const;
 export type PaymentDirection = (typeof PAYMENT_DIRECTIONS)[number];
-/** What a payment allocation points at (schema.md §6 payments). */
-export const PAYMENT_DOC_TYPES = ['SALE', 'EXCHANGE', 'PURCHASE', 'REFUND'] as const;
+/**
+ * What a payment allocation points at (schema.md §6 payments). OPENING is the party's opening
+ * due or payable (docId = the party itself; owner's choice 2026-12-12).
+ */
+export const PAYMENT_DOC_TYPES = ['SALE', 'EXCHANGE', 'PURCHASE', 'REFUND', 'OPENING'] as const;
 export type PaymentDocType = (typeof PAYMENT_DOC_TYPES)[number];
+/** What a supplier payment can be allocated to. */
+export const SUPPLIER_PAYMENT_DOC_TYPES = ['PURCHASE', 'OPENING'] as const satisfies readonly PaymentDocType[];
+export type SupplierPaymentDocType = (typeof SUPPLIER_PAYMENT_DOC_TYPES)[number];

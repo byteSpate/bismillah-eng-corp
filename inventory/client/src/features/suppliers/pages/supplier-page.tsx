@@ -1,8 +1,8 @@
-import { RiEditLine } from '@remixicon/react';
+import { RiEditLine, RiWallet3Line } from '@remixicon/react';
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { toPaisa } from '@shared/units';
-import { Button, Facts, Money, PageHeader, Skeleton, StatusBadge } from '@ui';
+import { Button, Facts, Money, PageHeader, Skeleton, StatusBadge, buttonVariants } from '@ui';
 import { useAuth } from '../../auth/auth-provider';
 import { DateRangeFilter } from '../../ledger/components/date-range-filter';
 import { LedgerTable, paisaOf } from '../../ledger/components/ledger-table';
@@ -35,12 +35,20 @@ export function SupplierPage() {
           </>
         }
         actions={
-          admin && locked ? (
-            <Button variant="outline" onClick={() => setChanging(true)}>
-              <RiEditLine size={18} />
-              Change opening payable
-            </Button>
-          ) : null
+          <>
+            {admin && locked ? (
+              <Button variant="outline" onClick={() => setChanging(true)}>
+                <RiEditLine size={18} />
+                Change opening payable
+              </Button>
+            ) : null}
+            {can('payments.out') ? (
+              <Link to={`/purchases/payments/new?supplierId=${s.id}`} className={buttonVariants()}>
+                <RiWallet3Line size={18} />
+                Pay supplier
+              </Link>
+            ) : null}
+          </>
         }
       />
       <Facts

@@ -133,6 +133,15 @@ A notification bell (with unread count, polled every 60 s) sits in the top bar f
 
 *Edge cases:* receiving more than ordered → blocked. Paying more than the total → blocked (the extra can be recorded as a supplier advance through Payments). Voiding a purchase whose received stock was already sold → blocked with the message "Stock from this purchase has been sold; adjust instead."
 
+### 4.2a Supplier payment (Admin/Manager)
+1. Open **Purchases → Supplier payments → Record payment**, or **Record payment** on a purchase with a due (supplier and that due filled in), or **Pay supplier** on a supplier.
+2. Pick the supplier → the screen shows what we owe, the advance already paid, and the rows to pay against: the **opening payable** (after the opening balance is locked) and each purchase with a due, oldest first.
+3. Enter date, method, amount and reference. Put amounts against the rows by hand or with **Fill oldest first**. What is left over is shown as **Left as advance**.
+4. To use an advance, pick the method **Supplier advance**: no new money moves, and the whole amount must go against rows.
+5. Save → voucher `PV-…` → PDF. Purchases move Due → Part-paid → Paid.
+
+*Edge cases:* paying a row more than its due → blocked. Using more advance than there is → blocked. Voiding a payment (Admin) makes its purchases due again; if its leftover advance was already used, void that advance payment first. Voiding a purchase keeps its payments as an advance (§4.2). Lowering a locked opening payable below what is already paid against it → blocked.
+
 ### 4.3 Sale at the counter (POS) (Showroom staff, Manager, Admin)
 1. `/pos`: choose **Walk-in** (default) or search for a customer (name/phone). Quick-add customer is available. The customer type sets the **price tier** (Retail → shop price, Distributor → wholesale), and a tier badge is shown.
 2. Search a product (code or name; barcode scanners type into the same box) → Enter adds it with qty 1 → edit qty. The available stock shows on each line, and a red line means not enough stock.
