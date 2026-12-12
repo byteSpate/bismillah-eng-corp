@@ -6,6 +6,33 @@
 
 ---
 
+## 2026-12-12: M1 stock adjustment built
+
+**Decided**
+1. **Built** on `feat/m1-stock-adjustment`: the `stockAdjustments` model, the adjustment service, `GET/POST /stock-adjustments` and `GET /stock-adjustments/:id` (trd.md §6.4), and three pages under Stock → Adjust: the list, **New count** and one count. Admin only (`stock.adjust`).
+2. **How a count posts:** the system qty is the stock on hand when the count is saved, and each difference is one `ADJUSTMENT` movement through StockService, with the reason as its note. Found and missing units both move at the current `avgCost`, so a count never changes the average. Lines that match post nothing but stay on the count. The products of a line that matches are touched in the transaction so that a sale saved at the same moment makes it retry.
+3. **Small rules chosen here** (docs were silent):
+   - a count is **not edited or voided**: a wrong count is fixed by another count;
+   - inactive products can be counted through the API; the page adds active ones;
+   - the opening balance doesn't need to be locked first (purchases don't need it either);
+   - up to 1000 products in one count, matching the opening import.
+4. **Stock history shows who:** movement rows now carry `by` (the user's name), and the product page's history gets a Note column with the note and "by …" (app-flow.md §4.8).
+5. **Bundle:** the three pages load as one lazy chunk (`stock-adjustments/pages/index.ts`), because each separate chunk adds a hashed file name to the entry's preload map. Entry is 249,951 B at gzip level 9, **49 B under** NFR-8.
+6. **Fixed two races in `payments.spec.ts`** that showed up in this run: the list check now waits for the debounced search to filter, and the "Paid" check targets the status badge.
+7. **Verified:**
+   - server: typecheck, lint, 177 tests (new: `stock-adjustments.test.ts`, `stock-adjustments.e2e.test.ts`);
+   - client: typecheck, lint, `lint:ds`, unit tests, build;
+   - Playwright: 20 tests in one run on a fresh dev DB (new `stock-adjustment.spec.ts`).
+
+**Next**
+- PR `feat/m1-stock-adjustment` → `inventory`.
+- Then the Low stock page and the M1 gate. Low stock is a new area route and will likely push the entry over NFR-8: decide how to make room first.
+
+**Open**
+- How to make room in the entry bundle for Low stock (and M2's pages).
+
+---
+
 ## 2026-12-12: M1 supplier payments built
 
 **Decided**

@@ -188,6 +188,8 @@ Notification "Refund requested: ৳ 450, EXC-2026-000012" → Refunds → approv
 ### 4.8 Stock count adjustment (Admin)
 Stock → Adjust → pick products (or filter by category) → the system qty is shown → enter the counted qty → **reason (required)** → save. Each difference becomes an ADJUSTMENT movement, and the movement history shows who adjusted it and why.
 
+*Details (2026-12-12):* the products are added one by one or a whole active category at once (**Add all**). The count shows each product's stock when it was added, the counted qty and the difference; the server takes the stock at the moment of saving. Lines that match post nothing. Counted and found units go in and out at the average cost, so the average doesn't change. A saved count can't be edited or voided; if it was wrong, count again. Pages: Stock → Adjust (`/stock/adjust`), New count, and one count's page.
+
 ### 4.9 Reports
 Reports → pick a report → date range (presets: Today, Yesterday, This month, Last month, Custom) → view on screen → **Export Excel / PDF**. Showroom staff see only **Daily report** (today, or a picked day).
 

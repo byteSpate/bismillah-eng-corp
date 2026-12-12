@@ -47,7 +47,8 @@ test('FR-A3-04 Admin pays a purchase later, leaves an advance, uses it on the ne
   await expect(page.getByRole('link', { name: first.purchaseNo })).toBeVisible();
 
   await page.getByRole('link', { name: first.purchaseNo }).click();
-  await expect(page.getByText('Paid', { exact: true })).toBeVisible();
+  // The status badge, not the "Paid" amount label next to it.
+  await expect(page.locator('span').filter({ hasText: /^Paid$/ })).toBeVisible();
 
   // From the supplier: use the advance on the second purchase.
   await page.goto(`/suppliers/${supplierId}`);
@@ -77,5 +78,6 @@ test('FR-A3-04 Admin pays a purchase later, leaves an advance, uses it on the ne
 
   await page.goto('/purchases/payments');
   await page.getByPlaceholder('Search voucher or reference').fill(`TX-${RUN}`);
-  await expect(page.getByRole('cell', { name: supplierName })).toBeVisible();
+  // The search is debounced: until it applies both of this supplier's payments are listed.
+  await expect(page.getByRole('cell', { name: supplierName })).toHaveCount(1);
 });

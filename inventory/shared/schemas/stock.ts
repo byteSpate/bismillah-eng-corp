@@ -14,7 +14,10 @@ export const movementListQuerySchema = listQuerySchema
     to: bizDateSchema.optional(),
     type: z.enum(STOCK_MOVEMENT_TYPES).optional(),
   })
-  .refine((q) => !q.from || !q.to || q.from <= q.to, { error: 'The start date is after the end date', path: ['to'] });
+  .refine((q) => !q.from || !q.to || q.from <= q.to, {
+    error: 'The start date is after the end date',
+    path: ['to'],
+  });
 export type MovementListQuery = z.infer<typeof movementListQuerySchema>;
 
 export const movementViewSchema = z.object({
@@ -28,6 +31,8 @@ export const movementViewSchema = z.object({
   balanceAfter: z.string(),
   ref: docRefSchema,
   note: z.string().nullable(),
+  /** Who made the movement (app-flow.md §4.8: history shows who adjusted and why). */
+  by: z.string().nullable(),
   createdAt: z.string(),
 });
 export type MovementView = z.infer<typeof movementViewSchema>;

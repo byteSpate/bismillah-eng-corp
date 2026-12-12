@@ -164,6 +164,7 @@ export type AreaKey = keyof typeof AREAS;
 export const BUILT_AREAS: readonly AreaKey[] = [
   'purchases',
   'opening',
+  'adjust',
   'customers',
   'suppliers',
   'products',

@@ -195,9 +195,11 @@ Opening balance and adjustments exist in both apps. Opening dues live on `custom
 ### stockAdjustments
 ```
 adjNo: String! unique   date: BizDate!   reason: String!   status: DocStatus = ACTIVE
-lines: [{ product: → Product!, systemQty: Qty!, countedQty: Qty!, diffQty: Qty! }]
-indexes: { date:-1 }
+lines: [{ product: → Product!, systemQty: Qty!, countedQty: Qty!, diffQty: Qty! }]   // diffQty = counted − system, signed
+createdBy: → User?   createdAt, updatedAt
+indexes: { adjNo:1 } unique, { date:-1 }
 ```
+`systemQty` is the stock on hand when the count is saved. Each non-zero `diffQty` posts one `ADJUSTMENT` movement (in or out) at the product's current `avgCost`, with the reason as its `note` and `ref: { type:'STOCK_ADJUSTMENT', no: adjNo }`; matching lines post nothing. A count is never edited or voided: a wrong count is corrected by another count.
 
 ---
 

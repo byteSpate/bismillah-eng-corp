@@ -44,6 +44,16 @@ export function ProductPage() {
     },
     { key: 'ref', header: 'Document', cell: (m) => <span className="font-mono text-xs">{m.ref.no}</span> },
     {
+      key: 'note',
+      header: 'Note',
+      cell: (m) => (
+        <span className="flex flex-col">
+          {m.note ? <span>{m.note}</span> : null}
+          {m.by ? <span className="text-xs text-muted-foreground">by {m.by}</span> : null}
+        </span>
+      ),
+    },
+    {
       key: 'qty',
       header: 'Quantity',
       align: 'right',
