@@ -6,6 +6,33 @@
 
 ---
 
+## 2026-12-12: M1 supplier payments built
+
+**Decided**
+1. **Built** on `feat/m1-supplier-payments`: the payments service and `/payments` endpoints for payments **out** to suppliers (trd.md §6.4), a payment voucher PDF, and three pages under Purchases: Supplier payments, Record payment and a payment. Entry points are **Supplier payments** on Purchases, **Record payment** on a purchase with a due (fills in that due), and **Pay supplier** on a supplier. Inventory's nav has no Payments item (app-flow.md §3), so the pages sit under `/purchases/payments` like Pending products. Payments in come with sales (M2); `POST /payments` takes only `direction: 'OUT'` until then.
+2. **The opening payable is paid like a purchase** (owner's choice): a new allocation type `OPENING` (`docId` = the supplier), shown as an "Opening payable" row after the opening balance is locked. A locked opening payable can't be changed to less than what is already paid against it.
+3. **Advances are used with method "Supplier advance"** (`CREDIT_BALANCE`, owner's choice). The payment is fully allocated and posts no ledger entry, because the balance already counts the money. Advance = money paid − what is allocated to the opening payable and active purchases. So a voided purchase's payments are advance, as decided on 2026-12-10. Using more than there is → `409 OVER_PAYMENT`.
+4. **Small rules chosen here:**
+   - an allocation can't exceed what is still due (`409 OVER_PAYMENT`);
+   - the purchase must be this supplier's, active, and not dated after the payment;
+   - inactive suppliers can still be paid;
+   - rows at 0 are dropped, and **Fill oldest first** spreads the amount over the opening payable and then the oldest purchases.
+5. **Voiding a payment** (Admin, `records.void`) lowers the purchases' paid amounts and reverses its `PAYMENT_OUT`. It is blocked when the advance it left was already used: void the advance payment first. Every payment writes its supplier in the transaction, so two payments using the same advance can't both commit (race test).
+6. **Verified:**
+   - server: typecheck, lint and the full test suite (new: `payments.test.ts` with the advance race, `payments.e2e.test.ts`);
+   - client: typecheck, lint, `lint:ds`, unit tests and build. Entry 249.5 KB gzip at level 9, up 0.3 KB for the three routes, with about 0.5 KB left under NFR-8. `SUPPLIER_METHOD_LABELS` lives in `@shared/schemas/payments`, not enums, so it stays out of the entry;
+   - Playwright: 19 tests in one run on a fresh dev DB (new `payments.spec.ts`).
+
+**Next**
+- PR `feat/m1-supplier-payments` → `inventory`.
+- Rest of M1: stock adjustment, then the Low stock page, then the M1 gate and `inventory` → `main`.
+- The entry bundle has little room left. The next pages should avoid new `@ui` components and icons in the entry.
+
+**Open**
+- None new.
+
+---
+
 ## 2026-12-10: M1 purchases built
 
 **Decided**

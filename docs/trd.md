@@ -352,9 +352,12 @@ Rules: `total = Σ(qty × unitCost − line discount) − discount + vatAmount +
 | POST | `/sales` | A M S | Idempotency-Key; below |
 | GET | `/sales/today-summary` | A M S | `{ count, total, cash, bank, mobile, due }` |
 | POST | `/sales/:id/void` | A | `{ reason }`; blocked if exchanges exist |
-| POST | `/payments` | IN: A M S · OUT: A M | `{ direction, customerId\|supplierId, date, method, amount, reference?, allocations:[{ docType, docId, amount }] }` |
-| GET | `/payments`, `/payments/:id/pdf` | A M (S: IN only) | money receipt / payment voucher |
-| POST | `/payments/:id/void` | A | |
+| POST | `/payments` | IN: A M S · OUT: A M | `{ direction, customerId\|supplierId, date, method, amount, reference?, note?, allocations:[{ docType, docId, amount }] }`, Idempotency-Key. **M1 builds OUT** (`payments.out`, below); IN comes with sales (M2) |
+| GET | `/payments`, `/payments/:id`, `/payments/:id/pdf` | A M (S: IN only) | money receipt / payment voucher. M1 (OUT): `?q&supplierId&method&status&from&to&page&limit`, newest first; `q` matches the start of the voucher number or the reference. Rows: `{ id, paymentNo, date, direction, partyType, party{id,code,name}, method, amount, allocated, unallocated, reference, status }`; one adds `note`, `allocations[{ docType, docId, no, date, amount }]` (`no` is the purchase number or "Opening payable"), `void?`, `createdBy`, `createdAt` |
+| GET | `/payments/dues?supplierId` | A M (`payments.out`) | what a supplier can be paid against: `{ supplier{id,code,name,isActive}, balance, advance, opening{payable, paid, due}?, purchases[{ id, purchaseNo, date, supplierInvoiceNo, total, paidAmount, due }] }`; `opening` only after lock and while some is unpaid; purchases are active ones with a due, oldest first |
+| POST | `/payments/:id/void` | A (`records.void`) | `{ reason }` (3–300). Purchases it paid become due again; its ledger debit is reversed. Its advance already used by a `CREDIT_BALANCE` payment → `422`. Again → `422` |
+
+Supplier payment rules (M1): `direction` is `OUT`; `allocations[].docType` is `PURCHASE` (a purchase of this supplier, active, not dated after the payment) or `OPENING` (`docId` = the supplier; after the opening balance is locked). Rows with amount `0` are dropped. Σ allocations above `amount` → `400`; an allocation above what is still due → `409 OVER_PAYMENT`. `method: CREDIT_BALANCE` uses the supplier's advance: Σ allocations must equal `amount` (`400`), above the advance → `409 OVER_PAYMENT`, and no ledger entry is posted. Any other method posts a `PAYMENT_OUT` ledger debit (ref `PAYMENT`, number `PV-…`); the unallocated rest is an advance. Changing a locked opening payable to less than what is paid against it → `422`.
 | GET | `/sales/:id/returnable` | A M S | lines with returnable qty |
 | POST | `/exchanges` | A M S | `{ saleId, date, returnLines:[{ saleItemId, qty, condition }], issueLines:[{ productId, qty, unitPrice }], settlement, payment?, reason? }` |
 | GET | `/exchanges`, `/exchanges/:id/pdf` | A M S | exchange slip |

@@ -1,4 +1,4 @@
-import { RiAddLine, RiInboxArchiveLine, RiShoppingBag3Line } from '@remixicon/react';
+import { RiAddLine, RiInboxArchiveLine, RiShoppingBag3Line, RiWallet3Line } from '@remixicon/react';
 import { Link } from 'react-router';
 import { formatBizDate } from '@shared/dates';
 import { PAYMENT_STATUSES, RECEIVE_STATUSES, type PaymentStatus, type ReceiveStatus } from '@shared/enums';
@@ -57,6 +57,7 @@ const COLUMNS: Column<PurchaseListItem>[] = [
 export function PurchasesPage() {
   const { can } = useAuth();
   const canWrite = can('purchases.write');
+  const canPay = can('payments.out');
   const params = useListParams<'q' | 'paymentStatus' | 'receiveStatus'>();
   const q = params.get('q');
   const [search, setSearch] = useSearchBox(q, (value) => params.update({ q: value }));
@@ -80,16 +81,26 @@ export function PurchasesPage() {
         title="Purchases"
         description="What we bought, what has come in and what we still owe for it."
         actions={
-          canWrite ? (
+          canWrite || canPay ? (
             <>
-              <Link to="/purchases/pending" className={buttonVariants({ variant: 'outline' })}>
-                <RiInboxArchiveLine size={18} />
-                Pending products
-              </Link>
-              <Link to="/purchases/new" className={buttonVariants()}>
-                <RiAddLine size={18} />
-                Record purchase
-              </Link>
+              {canPay ? (
+                <Link to="/purchases/payments" className={buttonVariants({ variant: 'outline' })}>
+                  <RiWallet3Line size={18} />
+                  Supplier payments
+                </Link>
+              ) : null}
+              {canWrite ? (
+                <>
+                  <Link to="/purchases/pending" className={buttonVariants({ variant: 'outline' })}>
+                    <RiInboxArchiveLine size={18} />
+                    Pending products
+                  </Link>
+                  <Link to="/purchases/new" className={buttonVariants()}>
+                    <RiAddLine size={18} />
+                    Record purchase
+                  </Link>
+                </>
+              ) : null}
             </>
           ) : null
         }

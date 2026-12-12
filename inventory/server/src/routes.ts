@@ -5,6 +5,7 @@ import { categoriesRouter } from './modules/categories/categories.routes';
 import { customersRouter } from './modules/customers/customers.routes';
 import { healthRouter } from './modules/health/health.routes';
 import { openingRouter } from './modules/opening/opening.routes';
+import { paymentsRouter } from './modules/payments/payments.routes';
 import { productsRouter } from './modules/products/products.routes';
 import { purchasesRouter } from './modules/purchases/purchases.routes';
 import { settingsRouter } from './modules/settings/settings.routes';
@@ -27,5 +28,6 @@ export function apiRouter(): Router {
   router.use('/suppliers', suppliersRouter);
   router.use('/opening', openingRouter);
   router.use('/purchases', purchasesRouter);
+  router.use('/payments', paymentsRouter);
   return router;
 }
