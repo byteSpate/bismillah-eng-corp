@@ -6,6 +6,27 @@
 
 ---
 
+## 2026-12-13: M1 gate green
+
+**Decided**
+1. **The M1 test gate passes** on `inventory` (042b11c) plus a new gate test on `feat/m1-gate`. Against the M1 row of the milestone table:
+   - **movement sums = product counters:** `server/test/m1-gate.test.ts` runs every M1 document on the same products and supplier (opening lock, purchase received now and part-paid, a pending purchase received in two parts, a voided purchase, a later payment split over a purchase, the opening payable and an advance, a shelf count), then `findDrift` and the `stock:integrity` job report no drift. The job also found none on the dev DB after the Playwright run;
+   - **purchase → stock and ledger correct:** the same test checks stock per product and that the supplier's and customer's cached balances equal their ledgers (schema.md §12 rules 1 and 10); `purchases.test.ts` and `payments.test.ts` cover the single cases;
+   - **opening lock rules:** `opening.test.ts` and `opening.e2e.test.ts`, plus the locked draft refusing edits in the gate test;
+   - **4,000-product import < 30 s and search < 300 ms:** `product-import.e2e.test.ts` "NFR-1 / FR-A1-03".
+2. **NFR-2 now has a test:** 13 list endpoints, 20 runs each over 4,000 products and 60 purchases, p95 < 400 ms (in-memory DB; NFR-1 and NFR-2 are measured again on the host at deploy).
+3. **The standing gate parts:** calculation unit tests (shared calc), API e2e with a 403 per role (each feature's `*.e2e.test.ts` and `route-permissions.test.ts`), and the click-through, done by the Playwright suite of 22 journeys over all three roles.
+4. **Verified:** server typecheck, lint, 179 tests (2 new), build; client typecheck, lint, `lint:ds`, unit tests, build (entry 233,897 B at gzip level 9); `check-shared-copies`; Playwright 22 tests on a fresh dev DB.
+
+**Next**
+- PR `feat/m1-gate` → `inventory`, then PR `inventory` → `main` (M1).
+- M2 (Selling) from `inventory`.
+
+**Open**
+- Still open from the low stock entry: should Admin's nav have a Low stock link?
+
+---
+
 ## 2026-12-13: M1 low stock built
 
 **Decided**
