@@ -6,6 +6,41 @@
 
 ---
 
+## 2026-12-13: M1 low stock built
+
+**Decided**
+1. **Built** on `feat/m1-low-stock` (with the lazy auth pages of the entry below): the **Low stock** page at `/stock/low` (FR-A7-01). It lists active products at or below their minimum with their stock, minimum and **Short by** (minimum − stock), with search and a category filter. Stock at or below 0 shows **Out of stock** (`danger`), the rest **Low** (`warning`), as the status table in design-system.md §5 lists them.
+2. **No new endpoint:** the page reads `GET /products?lowStock=true&active=true` (trd.md §6.4). "Low" keeps the rule built with the catalog: `minStock > 0` and `stockQty ≤ minStock`. Inactive products are left out.
+3. **Who sees it:** the area needs `products.read`, so Admin, Manager and Showroom staff can open it. Only the Manager nav links it, as app-flow.md §3 lists it; Admin also has Products → "Low stock only". **Record purchase** shows for `purchases.write`; product names link to the product page for `products.write`.
+4. **Test fix:** `client/e2e/purchases.spec.ts` names its supplier `Buy supplier <run>`, because `parties.spec.ts` creates `Supplier <run>` in the same run and the picker found two.
+5. **Verified:** client typecheck, lint, `lint:ds`, unit tests, build (entry 233,897 B at gzip level 9); Playwright 22 tests on a fresh dev DB (new `low-stock.spec.ts`). No server code changed.
+
+**Next**
+- PR `feat/m1-low-stock` → `inventory`.
+- The M1 gate (plan table: movement sums = product counters; purchase → stock and ledger; opening lock rules; 4k import < 30 s, search < 300 ms), then `inventory` → `main`.
+
+**Open**
+- Should Admin's nav have a Low stock link too? app-flow.md §3 lists it only for Manager.
+
+---
+
+## 2026-12-13: Entry bundle room: auth pages load lazily
+
+Answers the **Open** item of the 2026-12-12 entry (how to make room for Low stock).
+
+**Decided**
+1. **The login and change-password pages are lazy routes** (`router.tsx`), like the feature pages. They were the only up-front pages with forms, so they kept react-hook-form, its zod resolver and the form components in the entry. The entry goes from 249,951 B to **233,856 B** at gzip level 9, about 16 KB under NFR-8. Each auth page is now a chunk of about 1 KB gzip.
+2. **Options measured and not taken:**
+   - turning off Vite's module preload saves about 1.2 KB once, but lazy pages would then fetch their shared chunks one after another;
+   - merging more pages into shared chunks saves about 50–100 B per page and doesn't scale.
+3. **Where the rest of the entry goes** (gzip, from the source map): React DOM about 64 KB, Base UI about 49 KB, React Router about 30 KB, zod about 24 KB. Our own code is about 10 KB. zod is the next thing to move out if M2 needs more room (see the M0 note on NFR-8).
+4. **Verified:** client typecheck, lint, `lint:ds`, unit tests, build; Playwright 20 tests on a fresh dev DB (every test signs in through the lazy login page).
+
+**Next**
+- The Low stock page, on the same branch (renamed `feat/m1-low-stock`, see the next entry), then the M1 gate.
+
+---
+
 ## 2026-12-12: M1 stock adjustment built
 
 **Decided**

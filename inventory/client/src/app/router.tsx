@@ -2,8 +2,6 @@ import { lazy, Suspense, type ComponentType } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import type { Permission } from '@shared/permissions';
 import { Skeleton } from '@ui';
-import { ChangePasswordPage } from '../features/auth/pages/change-password-page';
-import { LoginPage } from '../features/auth/pages/login-page';
 import { AreaPage } from '../features/shell/pages/area-page';
 import { NotFoundPage } from '../features/shell/pages/status-pages';
 import { AREAS, BUILT_AREAS, type AreaKey } from './areas';
@@ -14,6 +12,17 @@ import { ShellLayout } from './shell-layout';
 function page<M>(load: () => Promise<M>, pick: (m: M) => ComponentType): ComponentType {
   return lazy(() => load().then((m) => ({ default: pick(m) })));
 }
+
+// The auth pages are lazy too: they are the only up-front pages with forms, and
+// loading them eagerly put react-hook-form and its resolver in the entry.
+const LoginPage = page(
+  () => import('../features/auth/pages/login-page'),
+  (m) => m.LoginPage,
+);
+const ChangePasswordPage = page(
+  () => import('../features/auth/pages/change-password-page'),
+  (m) => m.ChangePasswordPage,
+);
 
 const BUILT: Partial<Record<AreaKey, ComponentType>> = {
   customers: page(
@@ -63,6 +72,10 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
   adjust: page(
     () => import('../features/stock-adjustments/pages'),
     (m) => m.StockAdjustmentsPage,
+  ),
+  lowStock: page(
+    () => import('../features/catalog/pages/low-stock-page'),
+    (m) => m.LowStockPage,
   ),
 };
 
@@ -203,7 +216,9 @@ export const router = createBrowserRouter([
     path: '/login',
     element: (
       <PublicOnly>
-        <LoginPage />
+        <Suspense fallback={null}>
+          <LoginPage />
+        </Suspense>
       </PublicOnly>
     ),
   },
@@ -211,7 +226,9 @@ export const router = createBrowserRouter([
     path: '/change-password',
     element: (
       <RequireSession>
-        <ChangePasswordPage />
+        <Suspense fallback={null}>
+          <ChangePasswordPage />
+        </Suspense>
       </RequireSession>
     ),
   },

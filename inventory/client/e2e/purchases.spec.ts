@@ -17,7 +17,7 @@ test('FR-A3-02 / FR-A3-03 / FR-A3-04 Admin records a pending purchase, receives 
   });
   expect(product.ok()).toBe(true);
   const productId = ((await product.json()) as { data: { id: string } }).data.id;
-  const supplierName = `Supplier ${RUN}`;
+  const supplierName = `Buy supplier ${RUN}`; // parties.spec.ts makes `Supplier ${RUN}` in the same run
   expect((await api.post('/api/suppliers', { headers: CSRF, data: { name: supplierName } })).ok()).toBe(true);
   await api.dispose();
 
