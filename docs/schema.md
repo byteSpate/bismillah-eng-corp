@@ -312,6 +312,7 @@ paymentStatus: PaymentStatus     (cache)
 note: String?   status: DocStatus = ACTIVE   void?: {…}
 indexes: { date:-1, status:1 }, { customer:1, date:-1 }, { paymentStatus:1 }, { createdBy:1, date:-1 }, { 'items.product':1 }
 ```
+A sale writes `SALE_OUT` movements (`ref: { type:'SALE' }`) at the product's `avgCost`, which is also kept as `items.unitCost`; `costTotal = Σ qty × unitCost`. Each payment taken with it is a `payments` doc (`direction: IN`, `MR-…`, allocated to the sale; `party` null for a walk-in). Voiding reverses the movements and ledger entries and voids those payments.
 
 ### exchanges  (always against an earlier sale)
 ```

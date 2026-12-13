@@ -6,6 +6,33 @@
 
 ---
 
+## 2026-12-13: M2 POS sale built
+
+**Decided**
+1. **Owner answers (prd.md §10):** thermal receipts: A4 PDF only for now (item 5); language: English UI and PDFs, Bangla names are fine (item 6); mobile-banking fees: ignored (item 7); a voided sale voids its money receipts too, walk-in or named customer (the money is handed back).
+2. **Built** on `feat/m2-sales`: `POST /sales` (Idempotency-Key), `GET /sales`, `/sales/:id`, `/sales/:id/pdf` (A4 invoice), `/sales/today-summary`, the new `GET /sales/pos-config` (VAT rates for the POS without `settings.manage`) and `POST /sales/:id/void` (Admin). UI: **POS** (`/pos`), **Sales** (`/sales`), **Today's sales** (`/sales/today`) and the sale page (`/sales/:id`). Rules are in trd.md §6.4.
+3. **Decisions where the docs were silent:**
+   - payments sent with a sale may not pass the total; the POS works out the change from the cash rows and sends only what is kept;
+   - each payment line is its own money receipt `MR-…` (`party: null` for a walk-in); only named customers get ledger entries (`SALE` debit, `PAYMENT_IN` credits);
+   - Showroom staff can't sell below average cost (field error at the price); Managers and Admins can;
+   - credit limit: Staff are refused, Manager/Admin confirm (`confirmOverLimit`);
+   - `vatRate` must be one of the allowed rates;
+   - Showroom staff see today's sales only (all counters) and no cost;
+   - `CREDIT_BALANCE` is not offered at the POS until exchanges/credits are built;
+   - the cart lives in sessionStorage (key `pos-cart`) with its Idempotency-Key, so a refresh or a retry can't sell twice;
+   - changing the customer moves lines still at the tier price to the new tier's price.
+4. **Product picker:** Enter takes the first match (barcode scans), and it takes a price tier. **Customer quick-add** at the POS picks the new customer.
+5. **Verified:** server typecheck, lint, 185 tests (6 new: `sales.test.ts` incl. the NFR-9 race test, `sales.e2e.test.ts`); client typecheck, lint, `lint:ds`, 17 unit tests (4 new cart tests), build (entry 234,400 B at gzip level 9); Playwright 24 tests on a fresh dev DB (new `sales.spec.ts`); `stock:integrity` no drift afterwards.
+
+**Next**
+- PR `feat/m2-sales` → `inventory`.
+- M2 next: customer payments in (FR-A4-06), then damage, exchange and refunds, supplier returns, then the M2 gate (incl. NFR-3).
+
+**Open**
+- Still open: should Admin's nav have a Low stock link?
+
+---
+
 ## 2026-12-13: M1 gate green
 
 **Decided**

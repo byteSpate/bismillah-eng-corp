@@ -51,7 +51,7 @@ A classic SRS (IEEE 830 / ISO 29148) has the chapters on the left. In this proje
 | [NFR-6](trd.md#4-non-functional-requirements) | Cold start after idle < 4 s | Deploy | — |
 | [NFR-7](trd.md#4-non-functional-requirements) | API memory < 300 MB RSS | Deploy | — |
 | [NFR-8](trd.md#4-non-functional-requirements) | Initial web bundle < 250 KB gzip, feature routes lazy | M7 | — |
-| [NFR-9](trd.md#4-non-functional-requirements) | 2–5 counters at once, zero oversell (race test) | M2 | — |
+| [NFR-9](trd.md#4-non-functional-requirements) | 2–5 counters at once, zero oversell (race test) | M2 | `server/test/sales.test.ts` "NFR-9 / FR-A4-03 …" (two sales of the last unit at once: exactly one succeeds, no drift) |
 | [NFR-10](trd.md#4-non-functional-requirements) | Chrome/Edge at 1366 px; Android Chrome ≥ 360 px | M7 | — |
 
 ### 3.2 Functional
@@ -91,12 +91,12 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
 | [FR-A4-01](prd.md#a4-sales-and-customers-retail-and-distributor) | The business is both retailer and distributor. | M2 | `server/test/parties.e2e.test.ts` "FR-A4-01 …" (customer types); `client/e2e/parties.spec.ts` |
-| [FR-A4-02](prd.md#a4-sales-and-customers-retail-and-distributor) | Sale price is filled from the customer type; a line price override is allowed and recorded. | M2 | — |
-| [FR-A4-03](prd.md#a4-sales-and-customers-retail-and-distributor) | The system blocks a sale if stock is not enough for any line. | M2 | — |
-| [FR-A4-04](prd.md#a4-sales-and-customers-retail-and-distributor) | A sale can carry a discount, VAT and extra charges. | M2 | — |
-| [FR-A4-05](prd.md#a4-sales-and-customers-retail-and-distributor) | Payment can be full, part, or later (due), by cash, bank or mobile banking (bKash, Nagad, Rocket and others). | M2 | — |
+| [FR-A4-02](prd.md#a4-sales-and-customers-retail-and-distributor) | Sale price is filled from the customer type; a line price override is allowed and recorded. | M2 | `server/test/sales.test.ts` "FR-A4-01 / FR-A4-02 / …" (shop and wholesale tiers, override recorded) and the refusals test (Staff below cost) |
+| [FR-A4-03](prd.md#a4-sales-and-customers-retail-and-distributor) | The system blocks a sale if stock is not enough for any line. | M2 | `server/test/sales.test.ts` "NFR-9 / FR-A4-03 …" and the refusals test; `sales.e2e.test.ts` (409 at `items.0.qty`); `client/e2e/sales.spec.ts` (a lost race keeps the cart) |
+| [FR-A4-04](prd.md#a4-sales-and-customers-retail-and-distributor) | A sale can carry a discount, VAT and extra charges. | M2 | `server/test/sales.test.ts` "FR-A4-01 / … FR-A4-04 …"; `client/src/features/sales/cart.test.ts`; `client/e2e/sales.spec.ts` "… FR-A4-04 …" |
+| [FR-A4-05](prd.md#a4-sales-and-customers-retail-and-distributor) | Payment can be full, part, or later (due), by cash, bank or mobile banking (bKash, Nagad, Rocket and others). | M2 | `server/test/sales.test.ts` "… FR-A4-05 …" (part-paid, receipt per method, walk-in must pay in full, credit limit); `sales.e2e.test.ts`; `client/e2e/sales.spec.ts` "… FR-A4-05 …" (change from cash) |
 | [FR-A4-06](prd.md#a4-sales-and-customers-retail-and-distributor) | Later payments are recorded against the sale or the customer. | M2 | — |
-| [FR-A4-07](prd.md#a4-sales-and-customers-retail-and-distributor) | The sale invoice can be printed or downloaded as a PDF with the company name and logo. | M2 | — |
+| [FR-A4-07](prd.md#a4-sales-and-customers-retail-and-distributor) | The sale invoice can be printed or downloaded as a PDF with the company name and logo. | M2 | `server/test/sales.e2e.test.ts` "FR-A4-01…07 …" (A4 PDF) |
 | [FR-A4-08](prd.md#a4-sales-and-customers-retail-and-distributor) | Each customer has a ledger of sales, payments, exchanges, credits, refunds and the balance owed. | M2 | `server/test/ledger.e2e.test.ts` "FR-A4-08 / FR-A3-05 …", `client/e2e/stock-ledger.spec.ts` (ledger and statement; sales post to it in M2) |
 
 #### A5. Return as exchange (and refund)
