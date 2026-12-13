@@ -1,4 +1,5 @@
 import { RiMore2Line } from '@remixicon/react';
+import { Link } from 'react-router';
 import type { ProductView } from '@shared/schemas/catalog';
 import { toMilli, toPaisa } from '@shared/units';
 import {
@@ -11,6 +12,7 @@ import {
   Money,
   StatusBadge,
   formatQty,
+  linkClass,
   type Column,
 } from '@ui';
 
@@ -34,7 +36,13 @@ export function productColumns(opts: {
       header: 'Product',
       cell: (p) => (
         <div className="flex flex-col">
-          <span className="font-semibold">{p.name}</span>
+          {opts.canWrite ? (
+            <Link to={`/products/${p.id}`} className={linkClass}>
+              {p.name}
+            </Link>
+          ) : (
+            <span className="font-semibold">{p.name}</span>
+          )}
           <span className="text-xs text-muted-foreground">{p.category.name}</span>
         </div>
       ),

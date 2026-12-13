@@ -128,6 +128,39 @@ export function landedUnitCosts(
   });
 }
 
+export interface PurchaseTotalsInput {
+  lines: readonly PurchaseLine[];
+  discount: number;
+  vatAmount: number;
+  otherCharges: number;
+}
+export interface PurchaseTotals {
+  lineTotals: number[];
+  subtotal: number;
+  total: number;
+  /** Cost units per line (landedUnitCosts). */
+  landedUnitCosts: number[];
+}
+/**
+ * Purchase totals (FR-A3-02): line = qty × unit cost − line discount; total = subtotal − discount
+ * + VAT + other charges. The landed cost spreads the discount and charges, never the VAT.
+ */
+export function purchaseTotals(input: PurchaseTotalsInput): PurchaseTotals {
+  const lineTotals = input.lines.map((l) => {
+    const v = lineValue(l.qty, l.unitCost) - l.discount;
+    if (v < 0) throw new RangeError('a line discount is larger than the line value');
+    return v;
+  });
+  const subtotal = lineTotals.reduce((s, v) => s + v, 0);
+  if (input.discount > subtotal) throw new RangeError('the discount is larger than the subtotal');
+  return {
+    lineTotals,
+    subtotal,
+    total: subtotal - input.discount + input.vatAmount + input.otherCharges,
+    landedUnitCosts: landedUnitCosts(input.lines, input.discount, input.otherCharges),
+  };
+}
+
 /** Moving weighted average cost after a stock IN (all Cost units, qty in milli). */
 export function movingAverageCost(
   currentQty: number,
@@ -153,4 +186,21 @@ export function paymentStatus(total: number, paid: number): DerivedPaymentStatus
   if (paid >= total) return 'PAID';
   if (paid <= 0) return 'DUE';
   return 'PARTIAL';
+}
+
+/**
+ * Average cost after correcting the unit cost of `qty` already received (an opening line after lock,
+ * plan.md 2026-12-10): the value difference lands on the stock still on hand. Past outs keep their
+ * recorded cost. Nothing on hand → unchanged. Never below 0.
+ */
+export function revaluedAverageCost(
+  onHandQty: number,
+  currentAvg: number,
+  qty: number,
+  oldCost: number,
+  newCost: number,
+): number {
+  if (onHandQty <= 0 || qty <= 0 || oldCost === newCost) return currentAvg;
+  const shift = divRoundHalfUp(BigInt(newCost - oldCost) * BigInt(qty), BigInt(onHandQty));
+  return Math.max(0, currentAvg + shift);
 }

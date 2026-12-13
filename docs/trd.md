@@ -129,7 +129,7 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
   `Product.findOneAndUpdate({ _id, stockQty: { $gte: qty } }, { $inc: { stockQty: -qty } }, { session, new: true })`. If it returns `null`, that's `INSUFFICIENT_STOCK` and the whole transaction aborts.
 - **`StockService` is the only writer of stock** (movement + product counters). **`LedgerService` is the only writer of ledger entries.**
 - **Document numbers** come from the `counters` collection: `findOneAndUpdate({ _id:'SAL-2026' }, { $inc:{ seq:1 } }, { upsert:true, new:true, session })`.
-- **Idempotency:** `POST` sale/payment/exchange/challan/receipt require the `Idempotency-Key` header. The stored response is replayed for 48 h (TTL index).
+- **Idempotency:** `POST` sale/payment/exchange/challan/receipt (and purchase, which can carry a payment) require the `Idempotency-Key` header. The stored response is replayed for 48 h (TTL index).
 - **Editing documents:** a document with stock or money effect is never edited after save. It is **voided** (with a reason) and re-entered. Voiding writes reversing movements and ledger entries.
 - **Per app.** All of the above holds inside each app's own database. Each app has its own `StockService` (the only writer of that app's stock) and its own `LedgerService`.
 
@@ -224,7 +224,7 @@ notFound → errorHandler (AppError | ZodError | Mongo duplicate key 11000 → 4
 ```
 
 ### 6.3 Permission keys (each app's `@shared/permissions.ts`)
-- **Inventory:** `users.manage` `settings.manage` `products.read` `products.write` `opening.manage` `purchases.read` `purchases.write` `sales.create` `sales.read` `payments.in` `payments.out` `exchanges.create` `refunds.request` `refunds.decide` `damage.report` `damage.manage` `stock.adjust` `expenses.manage` `reports.daily` `reports.all` `records.void` `audit.read`.
+- **Inventory:** `users.manage` `settings.manage` `products.read` `products.write` `opening.manage` `customers.manage` `purchases.read` `purchases.write` `sales.create` `sales.read` `payments.in` `payments.out` `exchanges.create` `refunds.request` `refunds.decide` `damage.report` `damage.manage` `stock.adjust` `expenses.manage` `reports.daily` `reports.all` `records.void` `audit.read`.
 - **Engineering:** `users.manage` `settings.manage` `parties.manage` `payments.in` `payments.out` `expenses.manage` `reports.all` `records.void` `stock.manage` `eng.manage` `assets.manage` `attendance.self` `attendance.team` `attendance.all` `leave.self` `leave.team` `leave.all` `payroll.manage` `audit.read`.
 
 The role mapping follows [app-flow.md §2](app-flow.md#2-role-based-access-control).
@@ -261,16 +261,23 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | GET | `/products/:id` | A M S | one row as above |
 | GET | `/products/lookup` | A M S | `?q&tier=SHOP\|WHOLESALE` → ≤ 20 active rows for the POS `{ id, code, name, unit, price, stockQty }`: exact code first, then codes starting with `q`, then names containing it |
 | POST/PATCH | `/products`, `/products/:id` | A M | `{ code, name, categoryId, unitId, buyPrice, shopPrice, wholesalePrice, minStock }`; PATCH takes any of them plus `isActive`. Codes are stored upper-case. Category and unit must be active. `minStock` must be whole for a unit without decimals. A product with stock can't change unit (`422 BUSINESS_RULE`) |
-| GET | `/products/:id/movements` | A M | stock history |
+| GET | `/products/:id/movements` | A M | stock history (`products.write`, it shows cost), newest first: `?page&limit&type&from&to` → rows `{ id, date, type, bucket, qty, unitCost, balanceAfter, ref:{type,id,no}, note, by, createdAt }` (`by`: the user's name or null); `qty` is signed (`"+5.000"`, `"-2.000"`) |
 | POST | `/products/import` | A M | multipart, one `.xlsx` in field `file` (≤ 10 MB, ≤ 10,000 rows), columns as the template. Always a dry run unless `?commit=true`; it saves only when no row has an error. A code that exists updates that product; stock, cost and the active flag are never changed by import. → `{ committed, total, toCreate, toUpdate, errors: [{ row, column, message }] }` |
 | GET | `/products/export` | A M | xlsx of every product (template columns + Stock, Active); `?template=true` gives the headers only |
 | GET | `/categories`, `/units` | A M S | `?q&active`, every row (short lists), each with `productCount` |
 | POST/PATCH | `/categories`, `/units` (`/:id`) | A M | category `{ name }`; unit `{ name, shortName, allowDecimals }`; PATCH also `isActive`. Names are unique ignoring case (`409 DUPLICATE`). A unit can't turn off decimals while a product of it holds a fractional quantity (`422`) |
 | DELETE | `/categories/:id`, `/units/:id` | A M | only when no product uses it (`422 BUSINESS_RULE`, deactivate instead) → 204 |
-| GET/PUT | `/opening` , `/opening/stock-lines` | A | lines `[{ productId, qty, unitCost }]`, DRAFT only |
-| POST | `/opening/lock` | A | posts opening movements + ledger |
-| POST | `/opening/changes` | A | after lock, `{ target, newValue, reason }` |
-| GET/POST | `/stock-adjustments` | A | `{ date, reason, lines:[{ productId, countedQty }] }` |
+| GET | `/opening` | A | `{ status, asOfDate, lockedAt, lockedBy:{id,name}?, stockLines, stockValue, customersWithDue, customerDues, suppliersWithPayable, supplierPayables }`. Created as a DRAFT dated today on first read |
+| PUT | `/opening` | A | `{ asOfDate }`, DRAFT only |
+| GET | `/opening/stock-lines` | A | `?page&limit&q` (code prefix or name), by product code → `{ id, product:{id,code,name,unit:{shortName,allowDecimals}}, qty, unitCost, value }` |
+| PUT | `/opening/stock-lines` | A | `{ lines:[{ productId, qty, unitCost }] }` (1–1000, a product once): each line replaces that product's line, `qty "0"` removes it. DRAFT only |
+| POST | `/opening/stock-lines/import` | A | xlsx: Code, Quantity, Unit cost; dry run unless `?commit=true`. A code twice or unknown → row error. DRAFT only |
+| GET | `/opening/stock-lines/export` | A | xlsx of the lines; `?template=true` gives the import headers only |
+| POST | `/opening/lock` | A | posts an `OPENING` movement per line and an `OPENING` ledger entry per party with a due, on `asOfDate`, in one transaction. No lines → `422`; again → `409 OPENING_LOCKED` |
+| POST | `/opening/changes` | A | after lock (before → `422`), with `reason` (3–300 chars): `{ target:'STOCK', productId, qty, unitCost }` (a new cost re-values what is on hand; the quantity difference posts `OPENING_ADJ`; taking out more than is on hand → `409 INSUFFICIENT_STOCK`), `{ target:'CUSTOMER', customerId, amount }` or `{ target:'SUPPLIER', supplierId, amount }` (the difference posts an `OPENING_ADJ` ledger entry). Same value → `422`. Returns the opening view |
+| GET | `/stock-adjustments` | A (`stock.adjust`) | `?page&limit&q&from&to` (`q`: start of the `ADJ-` number), newest first → `{ id, adjNo, date, reason, lineCount, changedCount, status, createdBy }` |
+| GET | `/stock-adjustments/:id` | A | the list row + `lines:[{ product:{id,code,name,unit:{shortName,allowDecimals}}, systemQty, countedQty, diffQty }]` (`diffQty` signed, `"+2.000"` / `"-1.500"` / `"0.000"`), `createdAt` |
+| POST | `/stock-adjustments` | A | with `Idempotency-Key`: `{ date, reason (3–300), lines:[{ productId, countedQty }] }` (1–1000, a product once, `countedQty ≥ 0`; a part count of a whole-unit product → `400`). In one transaction each line's difference from the stock now on hand posts an `ADJUSTMENT` movement at `avgCost`, through StockService; a sale committed meanwhile makes the transaction retry against the new stock. Returns the view, `201` |
 
 #### Engineering stock (Admin) [Engineering]
 Same shapes as the Inventory catalog above, without sale prices, and Admin only (`stock.manage`).
@@ -293,24 +300,52 @@ Same shapes as the Inventory catalog above, without sale prices, and Admin only 
 | GET | `/customers/:id/ledger` (`?from&to`), `/customers/:id/ledger.pdf` | Inventory: A M S / A M. Engineering: A |
 | CRUD | `/suppliers` · GET `/suppliers/:id/ledger` | Inventory: A M (S read list). Engineering: A |
 
+**Inventory, as built (M1).** No delete: a customer or supplier is deactivated (`isActive:false`). Ledger endpoints come with LedgerService.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/customers`, `/customers/:id` | `sales.read` | `?q&type&active&page&limit`; `q` matches the start of code or phone, or any part of the name |
+| POST | `/customers` | `sales.create` | `{ name, type, phone?, email?, address?, binNo?, creditLimit?, openingDue? }` → 201, code `CUS-000001…`. Without `customers.manage` only `{ name, phone, type }` and the phone is required (POS quick-add); other fields → 403 |
+| PATCH | `/customers/:id` | `customers.manage` | any field of the create body + `isActive`; `""`/`null` clears an optional field |
+| POST | `/customers/import` (`?commit=true`) · GET `/customers/export` (`?template=true`) | `customers.manage` | xlsx; dry run unless `commit`. A row with a code updates that customer, else a row whose phone matches one customer updates it, else it adds one. Result `{ committed, total, toCreate, toUpdate, errors:[{ row, column, message }] }` |
+| GET | `/suppliers`, `/suppliers/:id` | `purchases.read` | `?q&active&page&limit` |
+| POST / PATCH | `/suppliers`, `/suppliers/:id` | `purchases.write` | `{ name, phone?, email?, address?, openingPayable? }` (+ `isActive` on PATCH), code `SUP-000001…` |
+| POST | `/suppliers/import` · GET `/suppliers/export` | `purchases.write` | as customers; a phone matches only when one supplier has it |
+
+| GET | `/customers/:id/ledger` | `sales.read` | `?from&to` (BizDates, `from ≤ to`) → `{ party:{id,type,code,name}, from, to, openingBalance, lines:[{ id, date, kind, debit, credit, balance, ref, note }], totalDebit, totalCredit, closingBalance }`. `openingBalance` is everything before `from`; `balance` runs line by line. Customer: Σdebit − Σcredit |
+| GET | `/customers/:id/ledger.pdf` | `customers.manage` | the same range as an A4 statement |
+| GET | `/suppliers/:id/ledger` | `purchases.write` | as the customer ledger, in the supplier's sign (Σcredit − Σdebit: what we owe) |
+
+**StockService and LedgerService (M1, no endpoint of their own).** In-process calls that run in the caller's `withTx` session:
+- `stockIn(lines, ctx)`: `{ product, qty, unitCost, bucket? }`. A SALEABLE line moves `avgCost` to the moving weighted average.
+- `stockOut(lines, ctx)`: the conditional update. A short line → `409 INSUFFICIENT_STOCK` with `details:[{ path, message, productId, available, requested }]` and nothing is saved.
+- `reverse(ref)`: `VOID_REVERSAL` movements, once per document (again → `422`). An IN whose stock has already gone out can't be reversed (`409 INSUFFICIENT_STOCK`).
+- `ledger.post(postings)`: exactly one of debit or credit per entry, and the party's cached `balance` moves in the same transaction.
+- `ledger.reverse(ref)`: swaps debit and credit once.
+- Lines run in product `_id` order.
+
+Rules: after the opening balance is locked, a new `openingDue` / `openingPayable` in a form → `409 OPENING_LOCKED` and in an import → a row error; change it with `POST /opening/changes`. `openingDue` / `openingPayable` need `opening.manage` (Admin) → 403 `FORBIDDEN` otherwise, in forms and imports (FR-A2-02). A customer's phone is unique (`DUPLICATE` 409, `details[0].path = "phone"`); suppliers may share one.
+
 #### Purchases [Inventory]
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| GET | `/purchases`, `/purchases/:id`, `/purchases/:id/pdf` | A M S | `?supplierId&from&to&paymentStatus&receiveStatus` |
-| POST | `/purchases` | A M | below |
-| POST | `/purchases/:id/receipts` | A M | `{ date, lines:[{ itemId, qty }] }` |
-| GET | `/purchases/pending` | A M | items not fully received |
-| POST | `/purchases/:id/void` | A | `{ reason }` |
+| GET | `/purchases` | A M S (`purchases.read`) | `?q&supplierId&from&to&paymentStatus&receiveStatus&status&page&limit`, newest first; `q` matches the start of the purchase number or the supplier's bill number. Rows: `{ id, purchaseNo, date, supplier{id,code,name}, supplierInvoiceNo, total, paidAmount, due, paymentStatus, receiveStatus, status }` |
+| GET | `/purchases/:id`, `/purchases/:id/pdf` | A M S (`purchases.read`) | the row plus `items[{ id, product{…unit}, orderedQty, receivedQty, unitCost, discount, lineTotal, landedUnitCost }]`, `subtotal, discount, vatAmount, otherCharges, note`, `receipts[{ id, receiptNo, date, lines[{itemId, qty}], status }]`, `payments[{ id, paymentNo, date, method, amount, status }]` (amount = the part allocated to this purchase), `void{reason, by, at}?`, `createdBy`, `createdAt` |
+| POST | `/purchases` | A M (`purchases.write`) | Idempotency-Key; below → `201` the purchase view |
+| GET | `/purchases/pending` | A M (`purchases.write`) | `?q&supplierId&page&limit`: one row per item not fully received, oldest purchase first: `{ purchaseId, purchaseNo, date, supplier, itemId, product, orderedQty, receivedQty, remainingQty }` |
+| POST | `/purchases/:id/receipts` | A M (`purchases.write`) | Idempotency-Key; `{ date, lines:[{ itemId, qty }] }` → `201` the purchase view. More than is still to come → `409 OVER_DELIVERY` (`details[].remaining`); a date before the purchase → `400`; a voided purchase → `422` |
+| POST | `/purchases/:id/void` | A (`records.void`) | `{ reason }` (3–300). Stock it brought in (now and by receipts) goes back out; already gone out → `409 INSUFFICIENT_STOCK` "Stock from this purchase has been sold; adjust instead." The supplier credit is reversed; **payments stay** as a supplier advance. Again → `422` |
 
 ```json
 POST /purchases
 { "supplierId":"…", "date":"2026-12-03", "supplierInvoiceNo":"SI-889",
   "items":[{ "productId":"…", "qty":"100", "unitCost":"42.50", "discount":"0.00" }],
   "discount":"50.00", "vatAmount":"0.00", "otherCharges":"300.00", "receiveNow":true,
-  "payment":{ "amount":"2000.00", "method":"CASH" } }
+  "payment":{ "amount":"2000.00", "method":"CASH", "reference":null }, "note":null }
 → 201 { "success":true, "data":{ "id":"…", "purchaseNo":"PUR-2026-000041", "total":"4500.00",
-                 "paymentStatus":"PARTIAL", "receiveStatus":"RECEIVED" } }
+                 "paymentStatus":"PARTIAL", "receiveStatus":"RECEIVED", … } }
 ```
+Rules: `total = Σ(qty × unitCost − line discount) − discount + vatAmount + otherCharges`; landed cost per §5.3. A product once per purchase; active supplier and products; whole-number units take whole quantities (`400`). A discount above its line or the subtotal → `400`. `payment.amount` above the total → `400` (`409 OVER_PAYMENT` if it reaches the service); `0` or no `payment` = on credit; `payment.method` is any method except `CREDIT_BALANCE`. Saving posts a `PURCHASE` ledger credit (ref `PURCHASE`), `PURCHASE_IN` movements at the landed cost when received now (ref `PURCHASE`; receipts use ref `GOODS_RECEIPT`, number `GRN-…`), and for an amount paid now a payment voucher `PV-…` (`payments`, allocated to the purchase) with a `PAYMENT_OUT` ledger debit (ref `PAYMENT`).
 
 #### Sales, payments, exchange, refund [Inventory; `/payments` also in Engineering for its own invoices and bills, Admin only]
 | Method | Path | Roles | Notes |
@@ -319,9 +354,12 @@ POST /purchases
 | POST | `/sales` | A M S | Idempotency-Key; below |
 | GET | `/sales/today-summary` | A M S | `{ count, total, cash, bank, mobile, due }` |
 | POST | `/sales/:id/void` | A | `{ reason }`; blocked if exchanges exist |
-| POST | `/payments` | IN: A M S · OUT: A M | `{ direction, customerId\|supplierId, date, method, amount, reference?, allocations:[{ docType, docId, amount }] }` |
-| GET | `/payments`, `/payments/:id/pdf` | A M (S: IN only) | money receipt / payment voucher |
-| POST | `/payments/:id/void` | A | |
+| POST | `/payments` | IN: A M S · OUT: A M | `{ direction, customerId\|supplierId, date, method, amount, reference?, note?, allocations:[{ docType, docId, amount }] }`, Idempotency-Key. **M1 builds OUT** (`payments.out`, below); IN comes with sales (M2) |
+| GET | `/payments`, `/payments/:id`, `/payments/:id/pdf` | A M (S: IN only) | money receipt / payment voucher. M1 (OUT): `?q&supplierId&method&status&from&to&page&limit`, newest first; `q` matches the start of the voucher number or the reference. Rows: `{ id, paymentNo, date, direction, partyType, party{id,code,name}, method, amount, allocated, unallocated, reference, status }`; one adds `note`, `allocations[{ docType, docId, no, date, amount }]` (`no` is the purchase number or "Opening payable"), `void?`, `createdBy`, `createdAt` |
+| GET | `/payments/dues?supplierId` | A M (`payments.out`) | what a supplier can be paid against: `{ supplier{id,code,name,isActive}, balance, advance, opening{payable, paid, due}?, purchases[{ id, purchaseNo, date, supplierInvoiceNo, total, paidAmount, due }] }`; `opening` only after lock and while some is unpaid; purchases are active ones with a due, oldest first |
+| POST | `/payments/:id/void` | A (`records.void`) | `{ reason }` (3–300). Purchases it paid become due again; its ledger debit is reversed. Its advance already used by a `CREDIT_BALANCE` payment → `422`. Again → `422` |
+
+Supplier payment rules (M1): `direction` is `OUT`; `allocations[].docType` is `PURCHASE` (a purchase of this supplier, active, not dated after the payment) or `OPENING` (`docId` = the supplier; after the opening balance is locked). Rows with amount `0` are dropped. Σ allocations above `amount` → `400`; an allocation above what is still due → `409 OVER_PAYMENT`. `method: CREDIT_BALANCE` uses the supplier's advance: Σ allocations must equal `amount` (`400`), above the advance → `409 OVER_PAYMENT`, and no ledger entry is posted. Any other method posts a `PAYMENT_OUT` ledger debit (ref `PAYMENT`, number `PV-…`); the unallocated rest is an advance. Changing a locked opening payable to less than what is paid against it → `422`.
 | GET | `/sales/:id/returnable` | A M S | lines with returnable qty |
 | POST | `/exchanges` | A M S | `{ saleId, date, returnLines:[{ saleItemId, qty, condition }], issueLines:[{ productId, qty, unitPrice }], settlement, payment?, reason? }` |
 | GET | `/exchanges`, `/exchanges/:id/pdf` | A M S | exchange slip |

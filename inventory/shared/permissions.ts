@@ -7,6 +7,7 @@ export const PERMISSIONS = [
   'products.read',
   'products.write',
   'opening.manage',
+  'customers.manage',
   'purchases.read',
   'purchases.write',
   'sales.create',
@@ -34,6 +35,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   MANAGER: [
     'products.read',
     'products.write',
+    'customers.manage',
     'purchases.read',
     'purchases.write',
     'sales.create',

@@ -1,8 +1,7 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
+import type { Permission } from '@shared/permissions';
 import { Skeleton } from '@ui';
-import { ChangePasswordPage } from '../features/auth/pages/change-password-page';
-import { LoginPage } from '../features/auth/pages/login-page';
 import { AreaPage } from '../features/shell/pages/area-page';
 import { NotFoundPage } from '../features/shell/pages/status-pages';
 import { AREAS, BUILT_AREAS, type AreaKey } from './areas';
@@ -14,7 +13,26 @@ function page<M>(load: () => Promise<M>, pick: (m: M) => ComponentType): Compone
   return lazy(() => load().then((m) => ({ default: pick(m) })));
 }
 
+// The auth pages are lazy too: they are the only up-front pages with forms, and
+// loading them eagerly put react-hook-form and its resolver in the entry.
+const LoginPage = page(
+  () => import('../features/auth/pages/login-page'),
+  (m) => m.LoginPage,
+);
+const ChangePasswordPage = page(
+  () => import('../features/auth/pages/change-password-page'),
+  (m) => m.ChangePasswordPage,
+);
+
 const BUILT: Partial<Record<AreaKey, ComponentType>> = {
+  customers: page(
+    () => import('../features/customers/pages/customers-page'),
+    (m) => m.CustomersPage,
+  ),
+  suppliers: page(
+    () => import('../features/suppliers/pages/suppliers-page'),
+    (m) => m.SuppliersPage,
+  ),
   products: page(
     () => import('../features/catalog/pages/products-page'),
     (m) => m.ProductsPage,
@@ -43,7 +61,126 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/audit/pages/audit-log-page'),
     (m) => m.AuditLogPage,
   ),
+  opening: page(
+    () => import('../features/opening/pages/opening-page'),
+    (m) => m.OpeningPage,
+  ),
+  purchases: page(
+    () => import('../features/purchases/pages/purchases-page'),
+    (m) => m.PurchasesPage,
+  ),
+  adjust: page(
+    () => import('../features/stock-adjustments/pages'),
+    (m) => m.StockAdjustmentsPage,
+  ),
+  lowStock: page(
+    () => import('../features/catalog/pages/low-stock-page'),
+    (m) => m.LowStockPage,
+  ),
 };
+
+/** Detail pages under an area (design-system.md §6): the area's nav link stays highlighted. */
+const DETAILS: readonly { path: string; title: string; permission: Permission; Page: ComponentType }[] = [
+  {
+    path: '/products/:id',
+    title: 'Product',
+    permission: 'products.write',
+    Page: page(
+      () => import('../features/catalog/pages/product-page'),
+      (m) => m.ProductPage,
+    ),
+  },
+  {
+    path: '/customers/:id',
+    title: 'Customer',
+    permission: 'sales.read',
+    Page: page(
+      () => import('../features/customers/pages/customer-page'),
+      (m) => m.CustomerPage,
+    ),
+  },
+  {
+    path: '/suppliers/:id',
+    title: 'Supplier',
+    permission: 'purchases.write',
+    Page: page(
+      () => import('../features/suppliers/pages/supplier-page'),
+      (m) => m.SupplierPage,
+    ),
+  },
+  {
+    path: '/purchases/new',
+    title: 'Record purchase',
+    permission: 'purchases.write',
+    Page: page(
+      () => import('../features/purchases/pages/new-purchase-page'),
+      (m) => m.NewPurchasePage,
+    ),
+  },
+  {
+    path: '/purchases/pending',
+    title: 'Pending products',
+    permission: 'purchases.write',
+    Page: page(
+      () => import('../features/purchases/pages/pending-page'),
+      (m) => m.PendingPage,
+    ),
+  },
+  {
+    path: '/purchases/payments',
+    title: 'Supplier payments',
+    permission: 'payments.out',
+    Page: page(
+      () => import('../features/payments/pages/payments-page'),
+      (m) => m.PaymentsPage,
+    ),
+  },
+  {
+    path: '/purchases/payments/new',
+    title: 'Record payment',
+    permission: 'payments.out',
+    Page: page(
+      () => import('../features/payments/pages/new-payment-page'),
+      (m) => m.NewPaymentPage,
+    ),
+  },
+  {
+    path: '/purchases/payments/:id',
+    title: 'Payment',
+    permission: 'payments.out',
+    Page: page(
+      () => import('../features/payments/pages/payment-page'),
+      (m) => m.PaymentPage,
+    ),
+  },
+  {
+    path: '/stock/adjust/new',
+    title: 'New stock count',
+    permission: 'stock.adjust',
+    Page: page(
+      () => import('../features/stock-adjustments/pages'),
+      (m) => m.NewStockAdjustmentPage,
+    ),
+  },
+  {
+    path: '/stock/adjust/:id',
+    title: 'Stock adjustment',
+    permission: 'stock.adjust',
+    Page: page(
+      () => import('../features/stock-adjustments/pages'),
+      (m) => m.StockAdjustmentPage,
+    ),
+  },
+  {
+    path: '/purchases/:id',
+    title: 'Purchase',
+    permission: 'purchases.read',
+    Page: page(
+      () => import('../features/purchases/pages/purchase-page'),
+      (m) => m.PurchasePage,
+    ),
+  },
+];
 
 function PageLoading() {
   return (
@@ -79,7 +216,9 @@ export const router = createBrowserRouter([
     path: '/login',
     element: (
       <PublicOnly>
-        <LoginPage />
+        <Suspense fallback={null}>
+          <LoginPage />
+        </Suspense>
       </PublicOnly>
     ),
   },
@@ -87,7 +226,9 @@ export const router = createBrowserRouter([
     path: '/change-password',
     element: (
       <RequireSession>
-        <ChangePasswordPage />
+        <Suspense fallback={null}>
+          <ChangePasswordPage />
+        </Suspense>
       </RequireSession>
     ),
   },
@@ -99,6 +240,17 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomeRedirect /> },
           ...areaRoutes,
+          ...DETAILS.map(({ path, title, permission, Page }) => ({
+            path,
+            handle: { title },
+            element: (
+              <RequirePermission permission={permission}>
+                <Suspense fallback={<PageLoading />}>
+                  <Page />
+                </Suspense>
+              </RequirePermission>
+            ),
+          })),
           { path: '*', element: <NotFoundPage /> },
         ],
       },

@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { ROLES } from '@shared/enums';
+import { ROLES, type Role } from '@shared/enums';
 import { permissionsFor } from '@shared/permissions';
 import { ACCESS_COOKIE } from '../config/constants';
 import { env } from '../config/env';
@@ -67,4 +67,14 @@ export function authOf(res: Response): NonNullable<Response['locals']['auth']> {
   const auth = res.locals.auth;
   if (!auth) throw new AppError('UNAUTHENTICATED', 'Please log in.');
   return auth;
+}
+
+/** Who is acting, for services whose rules depend on the role (e.g. who may set opening dues). */
+export interface Actor {
+  id: string;
+  role: Role;
+}
+export function actorOf(res: Response): Actor {
+  const auth = authOf(res);
+  return { id: auth.userId, role: auth.role };
 }

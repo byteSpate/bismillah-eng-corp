@@ -18,8 +18,10 @@ export function useListParams<K extends string>() {
   const update = useCallback(
     (patch: Patch<K>) => {
       setParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
+        () => {
+          // Start from the live URL, not React Router's `prev`: that is the query string of the last
+          // render, so two quick changes (From, then To) would make the second drop the first.
+          const next = new URLSearchParams(window.location.search);
           for (const [key, value] of Object.entries(patch)) {
             if (value === undefined || value === '') next.delete(key);
             else next.set(key, String(value));

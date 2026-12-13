@@ -375,3 +375,23 @@ export function LineItems<T>({
     </div>
   );
 }
+
+/* ---------- Facts ---------- */
+
+/** The facts grid of a detail page: label over value, 2–4 columns by width. */
+export function Facts({ items }: { items: readonly { label: string; value: ReactNode }[] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-lg border border-border bg-card p-4 md:grid-cols-4">
+      {items.map((item) => (
+        <div key={item.label} className="flex min-w-0 flex-col gap-1">
+          <dt className="text-xs text-muted-foreground">{item.label}</dt>
+          <dd className="truncate text-sm font-semibold">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** A text link inside a table or text (e.g. a name that opens its detail page). */
+export const linkClass =
+  'font-semibold text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring';

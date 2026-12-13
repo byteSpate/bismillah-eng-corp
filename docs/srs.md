@@ -44,7 +44,7 @@ A classic SRS (IEEE 830 / ISO 29148) has the chapters on the left. In this proje
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
 | [NFR-1](trd.md#4-non-functional-requirements) | Product search over 4,000 products, p95 < 300 ms | M1 | `server/test/product-import.e2e.test.ts` "NFR-1 / FR-A1-03 …" (single-run check, in-memory DB; measure p95 on the host at deploy) |
-| [NFR-2](trd.md#4-non-functional-requirements) | List endpoints (≤ 50 rows), p95 < 400 ms | M1 | — |
+| [NFR-2](trd.md#4-non-functional-requirements) | List endpoints (≤ 50 rows), p95 < 400 ms | M1 | `server/test/m1-gate.test.ts` "NFR-2 …" (13 list endpoints × 20 runs over 4,000 products, in-memory DB; measure p95 on the host at deploy) |
 | [NFR-3](trd.md#4-non-functional-requirements) | Create sale (≤ 30 lines) incl. stock, ledger and number, p95 < 1 s | M2 | — |
 | [NFR-4](trd.md#4-non-functional-requirements) | PDF documents < 1.5 s | M2 | — |
 | [NFR-5](trd.md#4-non-functional-requirements) | Reports and Excel (≤ 20k rows) < 10 s, streamed | M6 | — |
@@ -72,32 +72,32 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-A2-01](prd.md#a2-opening-balance-running-business) | On day one, Admin enters the stock already on the shelf: quantity and unit cost per product. | M1 | — |
-| [FR-A2-02](prd.md#a2-opening-balance-running-business) | Admin also enters opening dues: what each customer owes us and what we owe each supplier. | M1 | — |
-| [FR-A2-03](prd.md#a2-opening-balance-running-business) | The opening balance can be edited while it is a draft. | M1 | — |
+| [FR-A2-01](prd.md#a2-opening-balance-running-business) | On day one, Admin enters the stock already on the shelf: quantity and unit cost per product. | M1 | `server/test/opening.test.ts` "FR-A2-01 …", `server/test/opening.e2e.test.ts` "FR-A2-01…03 …", `client/e2e/opening.spec.ts` "FR-A2-01 …" |
+| [FR-A2-02](prd.md#a2-opening-balance-running-business) | Admin also enters opening dues: what each customer owes us and what we owe each supplier. | M1 | `server/test/parties.e2e.test.ts` "FR-A2-02 …" (entry, Admin only); `server/test/opening.test.ts` "FR-A2-02 / FR-A2-03 …" (posted on lock, changed after lock) |
+| [FR-A2-03](prd.md#a2-opening-balance-running-business) | The opening balance can be edited while it is a draft. | M1 | `server/test/opening.test.ts` "FR-A2-03 …" (lock once, draft frozen, changes re-value and post `OPENING_ADJ` with a reason); `server/test/opening.e2e.test.ts` "FR-A2-01…03 …" |
 
 #### A3. Suppliers and purchases
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-A3-01](prd.md#a3-suppliers-and-purchases) | A supplier has a name, phone, address and opening payable, and a ledger behind them. | M1 | — |
-| [FR-A3-02](prd.md#a3-suppliers-and-purchases) | A purchase has many items, each with quantity, unit cost and discount. | M1 | — |
-| [FR-A3-03](prd.md#a3-suppliers-and-purchases) | Purchase items can be received now or left pending and received later in parts; each receipt adds stock. | M1 | — |
-| [FR-A3-04](prd.md#a3-suppliers-and-purchases) | Payment status is derived from the amounts: Paid / Part-paid / Due. | M1 | — |
-| [FR-A3-05](prd.md#a3-suppliers-and-purchases) | The supplier ledger shows purchases, payments, returns and credits, plus the running balance owed. | M1 | — |
+| [FR-A3-01](prd.md#a3-suppliers-and-purchases) | A supplier has a name, phone, address and opening payable, and a ledger behind them. | M1 | `server/test/parties.e2e.test.ts` "FR-A3-01 …"; `client/e2e/parties.spec.ts` (ledger: with LedgerService) |
+| [FR-A3-02](prd.md#a3-suppliers-and-purchases) | A purchase has many items, each with quantity, unit cost and discount. | M1 | `shared/calc.test.ts` "purchaseTotals (FR-A3-02)"; `server/test/purchases.test.ts` "FR-A3-02 …"; `server/test/purchases.e2e.test.ts` "FR-A3-02…04 …"; `client/e2e/purchases.spec.ts` "FR-A3-02 …" |
+| [FR-A3-03](prd.md#a3-suppliers-and-purchases) | Purchase items can be received now or left pending and received later in parts; each receipt adds stock. | M1 | `server/test/purchases.test.ts` "FR-A3-03 …"; `server/test/purchases.e2e.test.ts`; `client/e2e/purchases.spec.ts` |
+| [FR-A3-04](prd.md#a3-suppliers-and-purchases) | Payment status is derived from the amounts: Paid / Part-paid / Due. | M1 | `server/test/purchases.test.ts` "… FR-A3-04 …"; `server/test/payments.test.ts` "FR-A3-04 …" (later payments, opening payable, advances, void, race) and `payments.e2e.test.ts`; `client/e2e/purchases.spec.ts`, `client/e2e/payments.spec.ts` |
+| [FR-A3-05](prd.md#a3-suppliers-and-purchases) | The supplier ledger shows purchases, payments, returns and credits, plus the running balance owed. | M1 | `server/test/ledger.e2e.test.ts` "FR-A4-08 / FR-A3-05 …"; `server/test/purchases.test.ts` "… FR-A3-05 …" and `purchases.e2e.test.ts` (purchase credit, payment made, void reversal); `server/test/payments.test.ts` "FR-A3-04 / FR-A3-05 …" (later payment, payment void); `server/test/m1-gate.test.ts` "SC-1 / FR-A3-05 …" (balance = ledger after a mixed run) |
 
 #### A4. Sales and customers (retail and distributor)
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-A4-01](prd.md#a4-sales-and-customers-retail-and-distributor) | The business is both retailer and distributor. | M2 | — |
+| [FR-A4-01](prd.md#a4-sales-and-customers-retail-and-distributor) | The business is both retailer and distributor. | M2 | `server/test/parties.e2e.test.ts` "FR-A4-01 …" (customer types); `client/e2e/parties.spec.ts` |
 | [FR-A4-02](prd.md#a4-sales-and-customers-retail-and-distributor) | Sale price is filled from the customer type; a line price override is allowed and recorded. | M2 | — |
 | [FR-A4-03](prd.md#a4-sales-and-customers-retail-and-distributor) | The system blocks a sale if stock is not enough for any line. | M2 | — |
 | [FR-A4-04](prd.md#a4-sales-and-customers-retail-and-distributor) | A sale can carry a discount, VAT and extra charges. | M2 | — |
 | [FR-A4-05](prd.md#a4-sales-and-customers-retail-and-distributor) | Payment can be full, part, or later (due), by cash, bank or mobile banking (bKash, Nagad, Rocket and others). | M2 | — |
 | [FR-A4-06](prd.md#a4-sales-and-customers-retail-and-distributor) | Later payments are recorded against the sale or the customer. | M2 | — |
 | [FR-A4-07](prd.md#a4-sales-and-customers-retail-and-distributor) | The sale invoice can be printed or downloaded as a PDF with the company name and logo. | M2 | — |
-| [FR-A4-08](prd.md#a4-sales-and-customers-retail-and-distributor) | Each customer has a ledger of sales, payments, exchanges, credits, refunds and the balance owed. | M2 | — |
+| [FR-A4-08](prd.md#a4-sales-and-customers-retail-and-distributor) | Each customer has a ledger of sales, payments, exchanges, credits, refunds and the balance owed. | M2 | `server/test/ledger.e2e.test.ts` "FR-A4-08 / FR-A3-05 …", `client/e2e/stock-ledger.spec.ts` (ledger and statement; sales post to it in M2) |
 
 #### A5. Return as exchange (and refund)
 
@@ -121,9 +121,9 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-A7-01](prd.md#a7-stock-control) | Live stock is shown for every product, with a low-stock warning below the minimum. | M1 | — |
-| [FR-A7-02](prd.md#a7-stock-control) | Per-product stock history lists every movement, by type (no challan movements). *(changed 2026-12-09)* | M1 | — |
-| [FR-A7-03](prd.md#a7-stock-control) | After a physical count, Admin adjusts stock and must give a reason. | M1 | — |
+| [FR-A7-01](prd.md#a7-stock-control) | Live stock is shown for every product, with a low-stock warning below the minimum. | M1 | `server/test/catalog.e2e.test.ts` (`lowStock` filter); `client/e2e/low-stock.spec.ts` "FR-A7-01 …" |
+| [FR-A7-02](prd.md#a7-stock-control) | Per-product stock history lists every movement, by type (no challan movements). *(changed 2026-12-09)* | M1 | `server/test/stock-ledger.test.ts` (StockService); `server/test/ledger.e2e.test.ts` "FR-A7-02 …"; `client/e2e/stock-ledger.spec.ts` |
+| [FR-A7-03](prd.md#a7-stock-control) | After a physical count, Admin adjusts stock and must give a reason. | M1 | `server/test/stock-adjustments.test.ts`, `server/test/stock-adjustments.e2e.test.ts`, `client/e2e/stock-adjustment.spec.ts` |
 | [FR-A7-04](prd.md#a7-stock-control) | ~~Stock API for other apps.~~ **Withdrawn 2026-12-09** (ADR-0007) | — | — |
 
 #### A8. Expenses, dashboard and reports
@@ -219,9 +219,9 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Criterion (summary) | Checked in | Verified by |
 |---|---|---|---|
-| [SC-1](prd.md#8-success-criteria-acceptance-at-the-product-level) | In each app, stock on screen equals the sum of the product's movements, for every product, always. *(changed 2026-12-09)* | M7 | — |
+| [SC-1](prd.md#8-success-criteria-acceptance-at-the-product-level) | In each app, stock on screen equals the sum of the product's movements, for every product, always. *(changed 2026-12-09)* | M7 | `server/test/stock-ledger.test.ts` "SC-1 …" (the `stock:integrity` job finds drift and notifies Admin); `server/test/m1-gate.test.ts` "SC-1 / FR-A3-05 …" (no drift after every M1 document); full check at M7 |
 | [SC-2](prd.md#8-success-criteria-acceptance-at-the-product-level) | No sale (Inventory) or challan (Engineering) can push that app's stock below zero, even under a same-second race. *(changed 2026-12-09)* | M7 | — |
-| [SC-3](prd.md#8-success-criteria-acceptance-at-the-product-level) | Every customer and supplier balance can be reproduced from their ledger lines. | M7 | — |
+| [SC-3](prd.md#8-success-criteria-acceptance-at-the-product-level) | Every customer and supplier balance can be reproduced from their ledger lines. | M7 | `server/test/stock-ledger.test.ts` "SC-3 …" (cached balance = Σ ledger); full check at M7 |
 | [SC-4](prd.md#8-success-criteria-acceptance-at-the-product-level) | A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly. | M7 | — |
 | [SC-5](prd.md#8-success-criteria-acceptance-at-the-product-level) | All listed documents print as A4 PDFs with logo. | M7 | — |
 | [SC-6](prd.md#8-success-criteria-acceptance-at-the-product-level) | Each app runs within the NFR limits on the client's host and deploys and restarts on its own. | M7 | — |

@@ -159,6 +159,7 @@ balanceAfter: Qty!
 date: BizDate!
 ref: { type: String!, id: ObjectId!, no: String! }   // e.g. { type:'SALE', id, no:'SAL-2026-000318' }
 note: String?
+createdBy: → User?   createdAt: Date (no updatedAt: rows never change)
 indexes: { product:1, createdAt:-1 }, { date:1, type:1 }, { 'ref.type':1, 'ref.id':1 }
 ```
 
@@ -179,19 +180,26 @@ Saving writes `RECEIPT_IN` movements. Money owed goes through `bills`, not the r
 status: String = 'DRAFT'   // DRAFT | LOCKED
 asOfDate: BizDate!
 lockedAt: Date?   lockedBy: → User?
+createdAt, updatedAt
 ```
+Created as a DRAFT dated today the first time it is read.
 ### openingStockLines
 ```
-product: → Product! unique   qty: Qty!   unitCost: Cost!
+product: → Product! unique   qty: Qty! (> 0)   unitCost: Cost!
+createdAt, updatedAt
 ```
-Opening balance and adjustments exist in both apps. Opening dues live on `customers.openingDue` and `suppliers.openingPayable`, and are posted to the ledger on LOCK. Changes after lock need a reason, write an audit entry, and post an `OPENING_ADJ` movement or ledger entry.
+Opening balance and adjustments exist in both apps. Opening dues live on `customers.openingDue` and `suppliers.openingPayable`, and are posted to the ledger on LOCK. Changes after lock need a reason, write an audit entry (`CORRECT`, entity `OpeningBalance`), and post an `OPENING_ADJ` movement or ledger entry dated the day of the change, with `ref: { type:'OPENING_CHANGE', no:'OPENING' }`; lock posts with `ref: { type:'OPENING', no:'OPENING' }` on `asOfDate`.
+- After lock `openingDue` / `openingPayable` change only through `/opening/changes`: party forms and imports refuse a new value (`409 OPENING_LOCKED`).
+- A stock line's new unit cost re-values the stock on hand: `avgCost` moves by (new − old cost) × the line's quantity, spread over `stockQty` (calc `revaluedAverageCost`; nothing on hand → unchanged). Quantity differences post `OPENING_ADJ` in or out.
 
 ### stockAdjustments
 ```
 adjNo: String! unique   date: BizDate!   reason: String!   status: DocStatus = ACTIVE
-lines: [{ product: → Product!, systemQty: Qty!, countedQty: Qty!, diffQty: Qty! }]
-indexes: { date:-1 }
+lines: [{ product: → Product!, systemQty: Qty!, countedQty: Qty!, diffQty: Qty! }]   // diffQty = counted − system, signed
+createdBy: → User?   createdAt, updatedAt
+indexes: { adjNo:1 } unique, { date:-1 }
 ```
+`systemQty` is the stock on hand when the count is saved. Each non-zero `diffQty` posts one `ADJUSTMENT` movement (in or out) at the product's current `avgCost`, with the reason as its `note` and `ref: { type:'STOCK_ADJUSTMENT', no: adjNo }`; matching lines post nothing. A count is never edited or voided: a wrong count is corrected by another count.
 
 ---
 
@@ -206,33 +214,35 @@ openingDue: Money = 0
 creditLimit: Money?
 balance: Money = 0     (cache) Σ ledger; >0 they owe us, <0 customer credit
 isActive: Boolean = true
-indexes: { nameLower:1 }, { phone:1 }, { type:1, isActive:1 }
+indexes: { code:1 } unique, { nameLower:1 }, { phone:1 } unique where phone is a string (Inventory), { type:1, isActive:1 }
 ```
-Walk-in sales have no customer. Walk-in customers can't carry dues or credit. `creditLimit` is Inventory only. A party used by both businesses is entered in each app separately.
+Codes come from the `CUS` counter. In Inventory a phone identifies one customer (POS search, dues, imports); customers without a phone are allowed. Walk-in sales have no customer. Walk-in customers can't carry dues or credit. `creditLimit` is Inventory only. A party used by both businesses is entered in each app separately.
 
 ### suppliers
 ```
 code: String! unique   name: String!   nameLower: String!
 phone?  email?  address?
-isSubcontractor: Boolean = false
+isSubcontractor: Boolean = false   // Engineering only
 openingPayable: Money = 0
 balance: Money = 0     (cache) >0 we owe them
 isActive: Boolean = true
-indexes: { nameLower:1 }
+indexes: { code:1 } unique, { nameLower:1 }, { phone:1 }
 ```
+Codes come from the `SUP` counter. Suppliers may share a phone.
 
 ### ledgerEntries  (APPEND-ONLY; written only by LedgerService)
 ```
 partyType: String!     // CUSTOMER | SUPPLIER
 party: ObjectId!       // customer or supplier _id
 date: BizDate!
-kind: String!          // Inventory: OPENING | SALE | EXCHANGE_DIFF | CREDIT_NOTE | REFUND | PURCHASE | SUPPLIER_CREDIT |
+kind: String!          // Inventory: OPENING | OPENING_ADJ | SALE | EXCHANGE_DIFF | CREDIT_NOTE | REFUND | PURCHASE | SUPPLIER_CREDIT |
                        //            PAYMENT_IN | PAYMENT_OUT | CREDIT_APPLIED | VOID_REVERSAL
-                       // Engineering: OPENING | ENG_INVOICE | BILL | PAYMENT_IN | PAYMENT_OUT | VOID_REVERSAL
+                       // Engineering: OPENING | OPENING_ADJ | ENG_INVOICE | BILL | PAYMENT_IN | PAYMENT_OUT | VOID_REVERSAL
 debit: Money = 0
 credit: Money = 0
 ref: { type: String!, id: ObjectId!, no: String! }
 note: String?
+createdBy: → User?   createdAt: Date (no updatedAt: rows never change)
 indexes: { partyType:1, party:1, date:1 }, { 'ref.type':1, 'ref.id':1 }
 ```
 Sign convention:
@@ -245,12 +255,13 @@ Sign convention:
 
 ### purchases
 ```
-purchaseNo: String! unique
+purchaseNo: String! unique      // PUR-2026-000001
 supplier: → Supplier!   supplierInvoiceNo: String?   date: BizDate!
 items: [{
-  product: → Product!
-  orderedQty: Qty!
-  receivedQty: Qty = 0          (cache)
+  _id: ObjectId                 // itemId in receipts
+  product: → Product!           // once per purchase
+  orderedQty: Qty! (> 0)
+  receivedQty: Qty = 0          (cache) ≤ orderedQty
   unitCost: Money!   discount: Money = 0   lineTotal: Money!
   landedUnitCost: Cost!         // header discount + other charges allocated; VAT excluded
 }]
@@ -258,17 +269,21 @@ subtotal: Money!   discount: Money = 0   vatAmount: Money = 0   otherCharges: Mo
 paidAmount: Money = 0           (cache)
 paymentStatus: PaymentStatus    (cache)
 receiveStatus: String           (cache) PENDING | PARTIAL | RECEIVED
-note: String?   status: DocStatus = ACTIVE   void?: {…}
-indexes: { supplier:1, date:-1 }, { date:-1 }, { receiveStatus:1 }, { paymentStatus:1 }
+note: String?   status: DocStatus = ACTIVE   void?: { reason!, by → User!, at! }
+createdBy: → User?   createdAt, updatedAt
+indexes: { purchaseNo:1 } unique, { supplier:1, date:-1 }, { date:-1 }, { receiveStatus:1 }, { paymentStatus:1 }
 ```
+Saving posts a `PURCHASE` ledger credit for the total and, when received now, `PURCHASE_IN` movements at `landedUnitCost`, both with `ref: { type:'PURCHASE' }`. An amount paid now is a `payments` row (`PV-…`, direction OUT, allocated to the purchase) with a `PAYMENT_OUT` ledger debit, `ref: { type:'PAYMENT' }`. Voiding reverses the stock (purchase and its receipts) and the `PURCHASE` credit; payments are not voided, so what was paid becomes a supplier advance (owner's choice, 2026-12-10). Blocked when stock it brought in has already gone out.
 
 ### goodsReceipts  (pending products received in parts)
 ```
-receiptNo: String! unique   purchase: → Purchase!   date: BizDate!
+receiptNo: String! unique   purchase: → Purchase!   date: BizDate!   // GRN-2026-000001; date ≥ the purchase's
 lines: [{ itemId: ObjectId!, product: → Product!, qty: Qty! }]
-status: DocStatus = ACTIVE
-indexes: { purchase:1 }
+status: DocStatus = ACTIVE      // VOIDED with its purchase
+createdBy: → User?   createdAt, updatedAt
+indexes: { receiptNo:1 } unique, { purchase:1 }
 ```
+Each receipt adds `PURCHASE_IN` movements at the item's `landedUnitCost`, `ref: { type:'GOODS_RECEIPT' }`, and moves the items' `receivedQty` with a conditional update (never past `orderedQty`).
 
 ---
 
@@ -333,16 +348,20 @@ partyType: String!                // CUSTOMER | SUPPLIER
 party: ObjectId?                  // null only for walk-in sale payments
 date: BizDate!   method: PaymentMethod!   amount: Money!   reference: String?   note: String?
 allocations: [{
-  docType: String!                // Inventory: SALE | EXCHANGE | PURCHASE | REFUND · Engineering: ENG_INVOICE | BILL
-  docId: ObjectId!
+  docType: String!                // Inventory: SALE | EXCHANGE | PURCHASE | REFUND | OPENING · Engineering: ENG_INVOICE | BILL
+  docId: ObjectId!                // OPENING: the party itself (its opening due / payable)
   amount: Money!
 }]
 status: DocStatus = ACTIVE   void?: {…}
 indexes: { partyType:1, party:1, date:-1 }, { date:-1, direction:1 }, { 'allocations.docType':1, 'allocations.docId':1 }
 ```
+Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ paymentNo:1 } unique`. Purchases create `PV-…` rows for the amount paid now; supplier payments (M1) create the rest.
 Rules:
 - Σ allocations ≤ amount, and the unallocated remainder becomes an advance or credit on the party.
-- Per document, Σ allocations ≤ total.
+- Per document, Σ allocations ≤ total. For `OPENING`, Σ allocations ≤ the party's opening due/payable, and only after the opening balance is locked (owner's choice, 2026-12-12). A locked opening payable can't be changed to less than what is allocated to it.
+- **Money paid** (any method but `CREDIT_BALANCE`) posts a `PAYMENT_OUT` (supplier) ledger debit, `ref: { type:'PAYMENT' }`.
+- **`CREDIT_BALANCE` uses an advance**: the payment is fully allocated and posts **no** ledger entry, because the balance already counts the money (owner's choice, 2026-12-12). Supplier advance = Σ money paid (active, not `CREDIT_BALANCE`) − Σ allocated to `OPENING` − Σ `paidAmount` of active purchases; it never goes below 0. Payments allocated to a voided purchase stay, so they count as advance.
+- **Voiding** a payment lowers each allocated document's `paidAmount` and reverses its ledger entry. Blocked when the advance it left has already been used by a `CREDIT_BALANCE` payment.
 - A walk-in payment must fully settle its sale.
 
 ---
