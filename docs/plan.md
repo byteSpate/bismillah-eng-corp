@@ -6,6 +6,23 @@
 
 ---
 
+## 2026-12-13: M2 customer payments built
+
+**Decided**
+1. **Built** on `feat/m2-customer-payments` (FR-A4-06): `POST /payments` takes `direction: IN` from customers (`payments.in`, A M S); `GET /payments?direction=IN`, `/payments/:id`, `/payments/:id/pdf` (money receipt) open to staff for receipts only; the new `GET /payments/customer-dues`. UI: **Receive payment** on the customer page and on a sale with a due (`/customers/receipts/new`), **Money receipts** list (`/customers/receipts`, linked from Customers) and the receipt page (`/customers/receipts/:id`). Rules are in trd.md §6.4.
+2. **Decisions where the docs were silent** (mirroring supplier payments, owner's choices 2026-12-10/12):
+   - a receipt can pay sales and the customer's opening due (after lock);
+   - money left over is customer credit, used later as `CREDIT_BALANCE` (no ledger entry);
+   - the form places the amount oldest due first as it is typed, until a row is edited by hand;
+   - a walk-in's receipt can't be voided alone (void the sale);
+   - voiding a sale is refused while one of its receipts also holds credit (void that receipt first), so credit can't vanish.
+   - The receipts list sits under Customers (nav stays as app-flow.md §3 lists it).
+3. **Verified:** server typecheck, lint, 190 tests (5 new: `customer-payments.test.ts` incl. the race test, `customer-payments.e2e.test.ts`); client typecheck, lint, `lint:ds`, 17 unit tests, build (entry 235,087 B at gzip level 9); Playwright 25 tests on a fresh dev DB (new `receipts.spec.ts`); `stock:integrity` no drift afterwards.
+
+**Next**
+- PR `feat/m2-customer-payments` → `inventory`.
+- M2 next: damage, exchange and refunds, supplier returns, then the M2 gate (incl. NFR-3).
+
 ## 2026-12-13: M2 POS sale built
 
 **Decided**

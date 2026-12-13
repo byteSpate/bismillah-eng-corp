@@ -112,6 +112,33 @@ const DETAILS: readonly { path: string; title: string; permission: Permission; P
     ),
   },
   {
+    path: '/customers/receipts',
+    title: 'Money receipts',
+    permission: 'payments.in',
+    Page: page(
+      () => import('../features/payments/pages/receipt-pages'),
+      (m) => m.ReceiptsPage,
+    ),
+  },
+  {
+    path: '/customers/receipts/new',
+    title: 'Receive payment',
+    permission: 'payments.in',
+    Page: page(
+      () => import('../features/payments/pages/receipt-pages'),
+      (m) => m.NewReceiptPage,
+    ),
+  },
+  {
+    path: '/customers/receipts/:id',
+    title: 'Money receipt',
+    permission: 'payments.in',
+    Page: page(
+      () => import('../features/payments/pages/receipt-pages'),
+      (m) => m.ReceiptPage,
+    ),
+  },
+  {
     path: '/customers/:id',
     title: 'Customer',
     permission: 'sales.read',

@@ -229,6 +229,8 @@ export async function voidSale(saleId: string, input: SaleVoidInput, actor: Acto
     const payments = await Payment.find({ 'allocations.docType': 'SALE', 'allocations.docId': sale._id, status: 'ACTIVE' }).session(session).lean();
     const shared = payments.find((p) => p.allocations.some((a) => !(a.docType === 'SALE' && String(a.docId) === String(sale._id))));
     if (shared) throw new AppError('BUSINESS_RULE', `Receipt ${shared.paymentNo} also pays other documents. Void that receipt first.`);
+    const withCredit = payments.find((p) => p.allocations.reduce((sum, a) => sum + a.amount, 0) < p.amount);
+    if (withCredit) throw new AppError('BUSINESS_RULE', `Receipt ${withCredit.paymentNo} also holds the customer's credit. Void that receipt first.`);
 
     await stock.reverse({ type: 'SALE', id: sale._id }, { date, note: input.reason, actor: actor.id }, session);
     await ledger.reverse({ type: 'SALE', id: sale._id }, { date, note: input.reason }, session, actor.id);

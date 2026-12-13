@@ -1,11 +1,11 @@
-import { RiDownload2Line, RiForbidLine } from '@remixicon/react';
+import { RiDownload2Line, RiForbidLine, RiHandCoinLine } from '@remixicon/react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { formatBizDate } from '@shared/dates';
-import { PAYMENT_METHOD_LABELS } from '@shared/enums';
+import { CUSTOMER_METHOD_LABELS } from '@shared/schemas/payments';
 import type { SaleView } from '@shared/schemas/sales';
 import { toPaisa } from '@shared/units';
-import { Badge, Button, ConfirmDialog, DataTable, Facts, Money, PageHeader, Skeleton, StatusBadge, linkClass, toast, type Column } from '@ui';
+import { Badge, Button, ConfirmDialog, DataTable, Facts, Money, PageHeader, Skeleton, StatusBadge, buttonVariants, linkClass, toast, type Column } from '@ui';
 import { formatDateTime } from '../../../lib/dates';
 import { showError } from '../../../lib/errors';
 import { useAuth } from '../../auth/auth-provider';
@@ -63,6 +63,12 @@ export function SalePage() {
               <RiDownload2Line size={18} />
               Invoice PDF
             </Button>
+            {active && s.customer && s.due !== '0.00' && can('payments.in') ? (
+              <Link to={`/customers/receipts/new?customerId=${s.customer.id}&saleId=${s.id}`} className={buttonVariants()}>
+                <RiHandCoinLine size={18} />
+                Receive payment
+              </Link>
+            ) : null}
             {active && can('records.void') ? (
               <Button variant="outline" onClick={() => setVoiding(true)}>
                 <RiForbidLine size={18} />
@@ -122,9 +128,18 @@ export function SalePage() {
           <h2 className="text-base font-semibold">Money receipts</h2>
           <DataTable
             columns={[
-              { key: 'no', header: 'Receipt', className: 'whitespace-nowrap', cell: (p) => <span className="font-mono text-xs">{p.paymentNo}</span> },
+              {
+                key: 'no',
+                header: 'Receipt',
+                className: 'whitespace-nowrap',
+                cell: (p) => (
+                  <Link to={`/customers/receipts/${p.id}`} className={linkClass}>
+                    {p.paymentNo}
+                  </Link>
+                ),
+              },
               { key: 'date', header: 'Date', className: 'whitespace-nowrap tabular-nums', cell: (p) => formatBizDate(p.date) },
-              { key: 'method', header: 'Method', cell: (p) => PAYMENT_METHOD_LABELS[p.method] },
+              { key: 'method', header: 'Method', cell: (p) => CUSTOMER_METHOD_LABELS[p.method] },
               { key: 'reference', header: 'Reference', cell: (p) => p.reference ?? '—' },
               { key: 'amount', header: 'Amount', align: 'right', cell: (p) => money(p.amount) },
               { key: 'status', header: 'Status', cell: (p) => <StatusBadge status={p.status} /> },

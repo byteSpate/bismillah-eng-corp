@@ -1,8 +1,9 @@
-import { RiAddLine, RiDownload2Line, RiUpload2Line, RiUserLine } from '@remixicon/react';
+import { RiAddLine, RiDownload2Line, RiUpload2Line, RiUserLine, RiWallet3Line } from '@remixicon/react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { CUSTOMER_TYPES, type CustomerType } from '@shared/enums';
 import type { CustomerView } from '@shared/schemas/parties';
-import { Button, ConfirmDialog, DataTable, EmptyState, ImportDialog, PageHeader, Select, toast, type SelectOption } from '@ui';
+import { Button, ConfirmDialog, DataTable, EmptyState, ImportDialog, PageHeader, Select, buttonVariants, toast, type SelectOption } from '@ui';
 import { showError } from '../../../lib/errors';
 import { useListParams, useSearchBox } from '../../../lib/use-list-params';
 import { useAuth } from '../../auth/auth-provider';
@@ -52,6 +53,12 @@ export function CustomersPage() {
         description="Retail customers pay the shop price, distributors the wholesale price. Dues come from sales and payments."
         actions={
           <>
+            {can('payments.in') ? (
+              <Link to="/customers/receipts" className={buttonVariants({ variant: 'outline' })}>
+                <RiWallet3Line size={18} />
+                Money receipts
+              </Link>
+            ) : null}
             {canManage ? (
               <>
                 <Button
