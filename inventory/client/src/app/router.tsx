@@ -85,6 +85,14 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/stock-adjustments/pages'),
     (m) => m.StockAdjustmentsPage,
   ),
+  damage: page(
+    () => import('../features/damage/pages/damage-pages'),
+    (m) => m.DamagesPage,
+  ),
+  damageReport: page(
+    () => import('../features/damage/pages/damage-pages'),
+    (m) => m.ReportDamagePage,
+  ),
   lowStock: page(
     () => import('../features/catalog/pages/low-stock-page'),
     (m) => m.LowStockPage,
@@ -208,6 +216,15 @@ const DETAILS: readonly { path: string; title: string; permission: Permission; P
     Page: page(
       () => import('../features/stock-adjustments/pages'),
       (m) => m.NewStockAdjustmentPage,
+    ),
+  },
+  {
+    path: '/stock/damage/:id',
+    title: 'Damage record',
+    permission: 'damage.manage',
+    Page: page(
+      () => import('../features/damage/pages/damage-pages'),
+      (m) => m.DamagePage,
     ),
   },
   {

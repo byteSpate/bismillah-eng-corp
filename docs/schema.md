@@ -150,7 +150,7 @@ Search: `{ $or: [{ code: /^q/i }, { nameLower: /q/ }] }`, with the regex escaped
 ```
 product: → Product!
 type: String!     // Inventory:   OPENING | OPENING_ADJ | PURCHASE_IN | SALE_OUT | EXCHANGE_IN | EXCHANGE_OUT |
-                  //              DAMAGE_OUT | DAMAGE_RESTORE | SUPPLIER_RETURN | REPLACEMENT_IN | ADJUSTMENT | VOID_REVERSAL
+                  //              DAMAGE_OUT | DAMAGE_RESTORE | DAMAGE_WRITE_OFF | SUPPLIER_RETURN | REPLACEMENT_IN | ADJUSTMENT | VOID_REVERSAL
                   // Engineering: OPENING | OPENING_ADJ | RECEIPT_IN | CHALLAN_OUT | ADJUSTMENT | VOID_REVERSAL
 bucket: String = 'SALEABLE'    // SALEABLE | DAMAGED (DAMAGED: Inventory only)
 qty: Qty!                      // signed: + in, − out
@@ -378,9 +378,11 @@ source: String!        // STOCK | EXCHANGE
 exchange: → Exchange?   supplier: → Supplier?   unitCost: Cost!
 returnedQty: Qty = 0   (cache)
 state: String = 'HELD' // HELD | RETURNED_TO_SUPPLIER | WRITTEN_OFF | RESTORED
+decision: { by: → User!, at: Date!, note: String? }?   // the Admin write-off or restore
 status: DocStatus = ACTIVE   void?: {…}
 indexes: { date:-1 }, { product:1 }, { state:1 }
 ```
+Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ damageNo:1 } unique`. Reporting writes two `DAMAGE_OUT` movements (SALEABLE −qty, DAMAGED +qty) at the average cost, kept as `unitCost`. Write-off (`DAMAGE_WRITE_OFF`, DAMAGED −held) and restore (`DAMAGE_RESTORE`, DAMAGED −held, SALEABLE +held at `unitCost`) act on all still held (`qty − returnedQty`) once (owner's choice 2026-12-13). Movement refs are `{ type:'DAMAGE', no: damageNo }`.
 
 ### supplierReturns
 ```

@@ -63,6 +63,7 @@ export const STOCK_MOVEMENT_TYPES = [
   'EXCHANGE_OUT',
   'DAMAGE_OUT',
   'DAMAGE_RESTORE',
+  'DAMAGE_WRITE_OFF',
   'SUPPLIER_RETURN',
   'REPLACEMENT_IN',
   'ADJUSTMENT',
@@ -78,11 +79,20 @@ export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   EXCHANGE_OUT: 'Exchange out',
   DAMAGE_OUT: 'Damaged',
   DAMAGE_RESTORE: 'Damage restored',
+  DAMAGE_WRITE_OFF: 'Damage written off',
   SUPPLIER_RETURN: 'Supplier return',
   REPLACEMENT_IN: 'Replacement',
   ADJUSTMENT: 'Adjustment',
   VOID_REVERSAL: 'Void',
 };
+/** Damage records (schema.md §7 damages, FR-A6-01). */
+export const DAMAGE_TYPES = ['BROKEN', 'DEFECTIVE', 'EXPIRED', 'LOST', 'OTHER'] as const;
+export type DamageType = (typeof DAMAGE_TYPES)[number];
+export const DAMAGE_TYPE_LABELS: Record<DamageType, string> = { BROKEN: 'Broken', DEFECTIVE: 'Defective', EXPIRED: 'Expired', LOST: 'Lost', OTHER: 'Other' };
+export const DAMAGE_STATES = ['HELD', 'RETURNED_TO_SUPPLIER', 'WRITTEN_OFF', 'RESTORED'] as const;
+export type DamageState = (typeof DAMAGE_STATES)[number];
+export const DAMAGE_SOURCES = ['STOCK', 'EXCHANGE'] as const;
+export type DamageSource = (typeof DAMAGE_SOURCES)[number];
 /** SALEABLE feeds `stockQty`, DAMAGED feeds `damagedQty`. */
 export const STOCK_BUCKETS = ['SALEABLE', 'DAMAGED'] as const;
 export type StockBucket = (typeof STOCK_BUCKETS)[number];

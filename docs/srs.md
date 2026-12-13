@@ -113,9 +113,9 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-A6-01](prd.md#a6-damage-and-supplier-returns) | Damage is recorded per product with a type (broken, defective, expired, lost, other), a quantity and a reason. | M2 | — |
+| [FR-A6-01](prd.md#a6-damage-and-supplier-returns) | Damage is recorded per product with a type (broken, defective, expired, lost, other), a quantity and a reason. | M2 | `damages.test.ts`, `damages.e2e.test.ts`, e2e `damage.spec.ts` |
 | [FR-A6-02](prd.md#a6-damage-and-supplier-returns) | Damaged goods can be returned to the supplier. | M2 | — |
-| [FR-A6-03](prd.md#a6-damage-and-supplier-returns) | A damage report and a supplier return slip can be printed. | M2 | — |
+| [FR-A6-03](prd.md#a6-damage-and-supplier-returns) | A damage report and a supplier return slip can be printed. | M2 | damage report: `damages.e2e.test.ts`, e2e `damage.spec.ts`; supplier return slip: — |
 
 #### A7. Stock control
 
