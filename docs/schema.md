@@ -356,7 +356,7 @@ allocations: [{
 status: DocStatus = ACTIVE   void?: {…}
 indexes: { partyType:1, party:1, date:-1 }, { date:-1, direction:1 }, { 'allocations.docType':1, 'allocations.docId':1 }
 ```
-Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ paymentNo:1 } unique`. Purchases create `PV-…` rows for the amount paid now; supplier payments (M1) create the rest.
+Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ paymentNo:1 } unique`. Purchases create `PV-…` rows for the amount paid now; supplier payments (M1) create the rest. Sales create `MR-…` rows for what is paid at the till; customer payments (M2) create the rest, and the unallocated remainder is customer credit.
 Rules:
 - Σ allocations ≤ amount, and the unallocated remainder becomes an advance or credit on the party.
 - Per document, Σ allocations ≤ total. For `OPENING`, Σ allocations ≤ the party's opening due/payable, and only after the opening balance is locked (owner's choice, 2026-12-12). A locked opening payable can't be changed to less than what is allocated to it.

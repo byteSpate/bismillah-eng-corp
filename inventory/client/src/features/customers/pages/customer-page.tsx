@@ -1,9 +1,9 @@
-import { RiEditLine, RiFilePdf2Line } from '@remixicon/react';
+import { RiEditLine, RiFilePdf2Line, RiHandCoinLine } from '@remixicon/react';
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { CUSTOMER_TYPE_LABELS } from '@shared/enums';
 import { toPaisa } from '@shared/units';
-import { Button, Facts, Money, PageHeader, Skeleton, StatusBadge } from '@ui';
+import { Button, Facts, Money, PageHeader, Skeleton, StatusBadge, buttonVariants } from '@ui';
 import { showError } from '../../../lib/errors';
 import { useAuth } from '../../auth/auth-provider';
 import { DateRangeFilter } from '../../ledger/components/date-range-filter';
@@ -14,7 +14,7 @@ import { useOpening } from '../../opening/queries';
 import { customersApi } from '../api';
 import { useCustomer, useCustomerLedger } from '../queries';
 
-/** A customer and their ledger (FR-A4-08). */
+/** A customer and their ledger (FR-A4-08); receive a payment from them (FR-A4-06). */
 export function CustomerPage() {
   const id = useParams().id ?? '';
   const { can } = useAuth();
@@ -55,6 +55,12 @@ export function CustomerPage() {
                 <RiFilePdf2Line size={18} />
                 Download statement
               </Button>
+            ) : null}
+            {can('payments.in') ? (
+              <Link to={`/customers/receipts/new?customerId=${c.id}`} className={buttonVariants()}>
+                <RiHandCoinLine size={18} />
+                Receive payment
+              </Link>
             ) : null}
           </>
         }
