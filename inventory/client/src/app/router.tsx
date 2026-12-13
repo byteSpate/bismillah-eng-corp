@@ -25,6 +25,18 @@ const ChangePasswordPage = page(
 );
 
 const BUILT: Partial<Record<AreaKey, ComponentType>> = {
+  pos: page(
+    () => import('../features/sales/pages/pos-page'),
+    (m) => m.PosPage,
+  ),
+  sales: page(
+    () => import('../features/sales/pages/sales-page'),
+    (m) => m.SalesPage,
+  ),
+  todaySales: page(
+    () => import('../features/sales/pages/sales-page'),
+    (m) => m.TodaySalesPage,
+  ),
   customers: page(
     () => import('../features/customers/pages/customers-page'),
     (m) => m.CustomersPage,
@@ -81,6 +93,15 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
 
 /** Detail pages under an area (design-system.md §6): the area's nav link stays highlighted. */
 const DETAILS: readonly { path: string; title: string; permission: Permission; Page: ComponentType }[] = [
+  {
+    path: '/sales/:id',
+    title: 'Sale',
+    permission: 'sales.read',
+    Page: page(
+      () => import('../features/sales/pages/sale-page'),
+      (m) => m.SalePage,
+    ),
+  },
   {
     path: '/products/:id',
     title: 'Product',
