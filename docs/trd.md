@@ -363,6 +363,8 @@ Rules: `total = Σ(qty × unitCost − line discount) − discount + vatAmount +
 
 Supplier payment rules (M1): `direction` is `OUT`; `allocations[].docType` is `PURCHASE` (a purchase of this supplier, active, not dated after the payment) or `OPENING` (`docId` = the supplier; after the opening balance is locked). Rows with amount `0` are dropped. Σ allocations above `amount` → `400`; an allocation above what is still due → `409 OVER_PAYMENT`. `method: CREDIT_BALANCE` uses the supplier's advance: Σ allocations must equal `amount` (`400`), above the advance → `409 OVER_PAYMENT`, and no ledger entry is posted. Any other method posts a `PAYMENT_OUT` ledger debit (ref `PAYMENT`, number `PV-…`); the unallocated rest is an advance. Changing a locked opening payable to less than what is paid against it → `422`.
 
+Damage rules (M2, FR-A6-01/03): `qty` above saleable stock → `409 INSUFFICIENT_STOCK` at `qty`; a part unit of a whole-number unit or a future `date` → `400`. Saving moves the qty from saleable to damaged stock at the average cost (`unitCost`) and returns the record `{ id, damageNo, date, product{id,code,name,unit}, type, qty, heldQty, unitCost, value, reason, source, state, createdBy, returnedQty, decision{by,at,note}?, createdAt }`. `GET /damages` and `/damages/report.pdf` take `?q&productId&type&state&from&to` (`q` matches the start of the damage number or the product code); the list pages newest first, the PDF lists every match oldest first with held, written-off and total values (more than 5,000 rows → `422`). Write-off (reason 3–300) and restore act on all still held, once: a record no longer held → `422`.
+
 Customer payment rules (M2, FR-A4-06): the same with `direction: IN`, `customerId`, `allocations[].docType` `SALE` (a sale to this customer, active, not dated after the payment) or `OPENING` (`docId` = the customer; after lock). The receipt is `MR-…`; any method but `CREDIT_BALANCE` posts a `PAYMENT_IN` ledger credit; the unallocated rest is customer credit, used by a `CREDIT_BALANCE` receipt (no ledger entry). Two receipts racing for the same due: one gets `409 OVER_PAYMENT`. Voiding a sale also voids its receipts, but not one that pays other documents or holds credit (`422`: void that receipt first).
 | GET | `/sales/:id/returnable` | A M S | lines with returnable qty |
 | POST | `/exchanges` | A M S | `{ saleId, date, returnLines:[{ saleItemId, qty, condition }], issueLines:[{ productId, qty, unitPrice }], settlement, payment?, reason? }` |
@@ -388,8 +390,8 @@ Sale rules (M2): `total = Σ(qty × unitPrice − line discount) − discount + 
 #### Damage, supplier returns, expenses, reports [Inventory; expenses, dashboard and reports also in Engineering]
 | Method | Path | Roles |
 |---|---|---|
-| POST | `/damages` `{ date, productId, qty, type, reason }` | A M S |
-| GET | `/damages`, `/damages/report.pdf` · POST `/damages/:id/write-off`, `/damages/:id/restore` | A M · A |
+| POST | `/damages` `{ date, productId, qty, type, reason }`, Idempotency-Key | A M S (`damage.report`) |
+| GET | `/damages`, `/damages/:id`, `/damages/report.pdf` · POST `/damages/:id/write-off` `{ reason }`, `/damages/:id/restore` `{ note? }` | A M (`damage.manage`) · A (`stock.adjust`) |
 | POST | `/supplier-returns` `{ supplierId, date, lines:[{ damageId, qty, resolution }] }` · `/supplier-returns/:id/replacements` | A M |
 | GET | `/supplier-returns/:id/pdf` | A M |
 | CRUD | `/expenses`, `/expense-categories` | A M |

@@ -9,6 +9,7 @@ import { paymentsRouter } from './modules/payments/payments.routes';
 import { productsRouter } from './modules/products/products.routes';
 import { purchasesRouter } from './modules/purchases/purchases.routes';
 import { salesRouter } from './modules/sales/sales.routes';
+import { damagesRouter } from './modules/damages/damages.routes';
 import { stockAdjustmentsRouter } from './modules/stock-adjustments/stock-adjustments.routes';
 import { settingsRouter } from './modules/settings/settings.routes';
 import { suppliersRouter } from './modules/suppliers/suppliers.routes';
@@ -31,6 +32,7 @@ export function apiRouter(): Router {
   router.use('/opening', openingRouter);
   router.use('/purchases', purchasesRouter);
   router.use('/sales', salesRouter);
+  router.use('/damages', damagesRouter);
   router.use('/payments', paymentsRouter);
   router.use('/stock-adjustments', stockAdjustmentsRouter);
   return router;

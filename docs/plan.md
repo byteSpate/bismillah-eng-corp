@@ -6,6 +6,18 @@
 
 ---
 
+## 2026-12-13: M2 damage built
+
+**Decided**
+1. **Owner answers** (asked because the docs were silent): a write-off is its own movement type `DAMAGE_WRITE_OFF`; write-off and restore act on **all still held** of a record, never part; the printed damage report is **one list for a date range** (with type and state filters); write-off and restore are gated by `stock.adjust` (Admin).
+2. **Built** on `feat/m2-damage` (FR-A6-01, FR-A6-03 damage report): `POST /damages` (Idempotency-Key; A M S), `GET /damages`, `/damages/:id`, `/damages/report.pdf` (A M), `POST /damages/:id/write-off` and `/restore` (Admin). UI: **Damage report** form (`/stock/damage/report`, Staff's menu and the Damage page's button), **Damage** list with date, type and state filters and Print report (`/stock/damage`), the record page with Write off / Restore to stock (`/stock/damage/:id`). Rules are in trd.md §6.4.
+3. **Decisions where the docs were silent:** damage can't be dated in the future; staff see only the report form (the list is `damage.manage`); a record keeps `decision { by, at, note }`; restore puts the goods back at the cost they left at; status colors: Held warning, Restored success, Written off danger, Returned to supplier info.
+4. **Verified:** server typecheck, lint, 194 tests (4 new: `damages.test.ts` incl. a write-off/restore race, `damages.e2e.test.ts`); client typecheck, lint, `lint:ds`, 17 unit tests, build (entry 235,464 B at gzip level 9); Playwright 27 tests on a fresh dev DB (new `damage.spec.ts`; `parties.spec` timed out once under load and passed 6/6 when repeated); `stock:integrity` no drift afterwards.
+
+**Next**
+- PR `feat/m2-damage` → `inventory`.
+- M2 next: exchange and refunds (faulty returns create `source: EXCHANGE` damage), supplier returns (they raise `returnedQty`), then the M2 gate (incl. NFR-3).
+
 ## 2026-12-13: M2 customer payments built
 
 **Decided**
