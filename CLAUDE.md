@@ -60,6 +60,6 @@ pnpm lint:ds          # clients only
 From the repo root: `node tools/check-shared-copies`.
 
 ## Workflow
-- Branch per feature: `feat/<milestone>-<feature>`. Keep `main` green.
+- Branches: `main` + long-lived `inventory` and `engineering`. Branch per feature from the app branch (`feat/<milestone>-<feature>`), PR back into it; the app branch merges into `main` at a green milestone gate. Keep all three green.
 - Build each feature in this order: shared zod schema → model → service + tests → routes → UI → e2e.
 - Don't commit or push unless asked. Never commit `.env` or secrets.

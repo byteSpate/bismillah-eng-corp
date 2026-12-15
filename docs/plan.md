@@ -6,6 +6,465 @@
 
 ---
 
+## 2026-12-15: M3 Engineering foundation built
+
+**Decided**
+1. **Owner answers** (2026-12-15):
+   - **Engineering is built by the same developer as Inventory, starting now.** This replaces the "another developer works on Engineering" part of decision 1 in the 2026-12-09 (rev 2) entry; the branch flow there is unchanged.
+   - **Engineering users get a `name` now; the employee link comes in M5.** `POST /users` takes `{ name, phone, email?, role }` like Inventory. `users.employee` exists (unique when set) but stays empty until M5 builds employees and adds `employeeId`; `/auth/me` returns `employeeId: null` until then. trd.md §6.4 updated.
+   - **Settings in M3 are Company (with logo) and VAT.** Attendance rules and payroll settings come in M5 with the features that use them. trd.md §6.4 updated.
+2. **Built** on `feat/m3-engineering-foundation`, cut from `engineering` after `main` (M2) was merged into it. `engineering/{shared,server,client}` is a copy of Inventory's foundation as it stands now (not as of the M0 commit), cut down to auth, users, settings, audit log, health and the shell:
+   - **shared:** the copied files of `tools/check-shared-copies` (units, calc, dates, errors, envelope, lint configs, `@ui`), plus Engineering's own `enums.ts` (roles Admin, Manager, Employee) and `permissions.ts` (trd.md §6.3 keys, app-flow.md §2 map: Manager `attendance.self/team`, `leave.self/team`; Employee `attendance.self`, `leave.self`; everything else Admin only);
+   - **server:** the M0 middlewares, libs (PDF kit, Excel helper), jobs `seed`, `logs:prune` and `keep-warm` (no `stock:integrity` until Engineering has stock in M4); routes `/health`, `/auth`, `/users`, `/settings`, `/audit-logs`;
+   - **client:** the shell with every app-flow.md §3 Engineering area as an empty page that names its milestone (M4 jobs, purchasing, stock, parties, payments, assets; M5 HR, payroll, Me, Team, attendance rules, leave types; M6 dashboard, expenses, reports). Admin lands on `/dashboard`, Manager and Employee on `/me` (app-flow.md §1.1).
+3. **Decisions where the docs were silent:**
+   - Engineering dev ports are API `:4200` and client `:5174`, so both apps can run at once (getting-started.md updated); the dev database is `bec_engineering`;
+   - Engineering area paths: `/jobs/{orders,challans,invoices}`, `/purchasing/{orders,bills}`, `/stock/{products,opening,receipts,adjust}`, `/customers`, `/suppliers`, `/payments`, `/assets`, `/hr/{employees,attendance,leave,holidays}`, `/payroll`, `/me/{attendance,leave}`, `/team/{attendance,leave}`, `/settings/{attendance,leave-types}`; Holidays uses `attendance.all`;
+   - not copied yet: notifications (no bell in either app so far), the Excel import helper and `doc-ref` (they come with the first feature that needs them in M4);
+   - CI gains `engineering-server` and `engineering-client` jobs, copies of the Inventory ones.
+4. **Verified** against the M3 gate (same as M0 for Engineering roles; `check-shared-copies` green):
+   - server: typecheck, lint (incl. `../shared`), 10 files / 119 tests (route-permission test; login, lockout, refresh-reuse, CSRF and must-change-password e2e; users and settings 403 for Manager and Employee; the role map), build;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 225,493 B at gzip level 9, under NFR-8's 250 KB);
+   - Playwright `shell.spec.ts` 5/5 on a fresh dev DB: Admin sees the full Engineering nav; Manager and Employee change the temporary password, land on `/me`, see only Me (and Team) and get "no access" on Users and Payroll; Company and VAT settings save and reload;
+   - `check-shared-copies`: 35 files match.
+
+**Next**
+- PR `feat/m3-engineering-foundation` → `engineering`, then PR `engineering` → `main` (M3).
+- M4 (Engineering products and stock, parties, jobs, purchasing, assets) from `engineering`.
+
+**Open**
+- Still open from the low stock entry: should Admin's nav have a Low stock link?
+
+---
+
+## 2026-12-15: M2 gate green
+
+**Decided**
+1. **The M2 test gate passes** on `inventory` (e9f03c9) plus a new gate test on `feat/m2-gate`. Against the M2 row of the milestone table:
+   - **race test** (two sales of the last unit at once, one succeeds): `sales.test.ts` "NFR-9 / FR-A4-03 …";
+   - **exchange math cases:** `shared/calc.test.ts` (saleLineNets, returnValue, exchangeTotals), `exchanges.test.ts`, client `exchange-draft.test.ts`;
+   - **walk-in due blocked:** `sales.test.ts`, `sales.e2e.test.ts`, and again in the gate test;
+   - **all slips print:** each feature's e2e test and Playwright spec, and the NFR-4 test below.
+2. **Movement sums = product counters after a mixed M2 run:** `server/test/m2-gate.test.ts` runs a part-paid sale, a later customer payment, an exchange where the customer pays, a faulty return refunded by Admin, shelf damage, a supplier return (credit, one replacement, one switched to credit) and a voided walk-in sale on the same products, then checks stock per product, `findDrift` and the `stock:integrity` job (no drift), and that the customer's and supplier's cached balances equal their ledgers (schema.md §12 rules 1 and 10).
+3. **NFR-3 now has a test:** 20 sales of 30 lines each (stock, ledger, receipt and number) through the API, p95 < 1 s.
+4. **NFR-4 now has a test:** the sale invoice, money receipt, refund voucher, exchange slip, damage report, supplier return slip, purchase and customer ledger PDFs, 5 runs each, every run < 1.5 s. Both are in-memory DB numbers; NFR-3 and NFR-4 are measured again on the host at deploy, like NFR-1 and NFR-2.
+5. **Verified:** server typecheck, lint and the full suite (35 files, 209 tests, 3 new); `check-shared-copies`. No client code changed since PR #18, so the client checks and the Playwright run recorded in the supplier returns entry stand.
+
+**Next**
+- PR `feat/m2-gate` → `inventory`, then PR `inventory` → `main` (M2).
+- M3 (Engineering foundation) from `engineering`, after `main` is merged into it.
+
+**Open**
+- Still open from the low stock entry: should Admin's nav have a Low stock link?
+
+---
+
+## 2026-12-15: M2 supplier returns built
+
+**Decided**
+1. **Owner answers** (2026-12-15, asked because the docs were silent):
+   - a CREDIT line is credited at **our cost** (qty × the damage record's unit cost), not an amount typed in;
+   - REPLACE qty the supplier never sends can be **switched to credit** at cost from the return page;
+   - Admin can **void** a return only **before any replacement has been received**;
+   - the slip given to the supplier **shows unit cost, line value and the credit**.
+2. **Built** on `feat/m2-supplier-returns` (FR-A6-02, FR-A6-03 slip):
+   - **API:** `POST /supplier-returns` (Idempotency-Key), `POST /supplier-returns/:id/replacements` and `/credit` (Idempotency-Key), `GET /supplier-returns`, `/supplier-returns/:id`, `/supplier-returns/:id/pdf`, `POST /supplier-returns/:id/void` (Admin).
+   - **UI:** Supplier returns list, New return (supplier + held damage with qty and Replace/Credit per line), and the return page (Print slip, Receive replacement, Switch to credit, Void).
+3. **Decisions where the docs were silent:**
+   - roles: Admin and Manager through `damage.manage` (trd says A M); the Supplier returns area moves from `purchases.write` to `damage.manage`; void is `records.void`;
+   - over-returns and settling more than is open → `409 OVER_RETURN`;
+   - replacements come in at the returned goods' cost, so the average cost doesn't move;
+   - supplier credit only lowers the supplier's balance; it is not a supplier advance for paying purchases (the advance formula is unchanged);
+   - any held damage can go to any active supplier; the damage record's `supplier` field is not set;
+   - a void is refused if a returned damage record has since been written off or restored;
+   - new schema fields: `lines.creditedQty`, `settlements`, `void`, `createdBy`; new statuses Sent / Partly settled / Settled.
+4. **Verified:** server typecheck, lint, full suite 206 tests (new: `supplier-returns.test.ts` 3, `supplier-returns.e2e.test.ts` 1; each checks `findDrift` is empty); client typecheck, lint, `lint:ds`, 19 unit tests, build (entry 239.61 kB gzip, under the 250 kB budget); `check-shared-copies` passes; Playwright 31 on a fresh dev DB, with new `supplier-return.spec.ts` 2. One run had a timeout in `parties.spec.ts` (staff quick-add dialog), which then passed twice on its own; it is an existing intermittent failure, not from this change.
+
+**Next**
+- Commit and PR `feat/m2-supplier-returns` → `inventory`.
+- Then the M2 gate (incl. NFR-3).
+
+---
+
+## 2026-12-15: M2 exchange and refunds built
+
+**Decided**
+1. **Owner answers** (2026-12-13, asked because the docs were silent):
+   - a returned line is worth its **net paid share**: its line total, less its share of the invoice discount, plus its share of VAT; extra charges are not refunded;
+   - replacements are charged VAT at the **original sale's rate**, with no discount or extra charges;
+   - Admin can **void** an exchange (`records.void`), refused once its credit was used or its refund paid;
+   - refunds come **from an exchange** or from a named customer's **existing credit** (up to that credit);
+   - the Refunds list and requests are open to all three roles (`refunds.request`); only Admin approves or rejects (`refunds.decide`);
+   - a walk-in owed money must be **added as a customer** (name + phone), for credit or a refund; a rejected refund stays as their credit;
+   - staff find an older sale **by sale number or customer phone** (no costs shown);
+   - menus: Admin and Manager get **Exchanges** and **Refunds** links on the Sales page header and a **Return / Exchange** button on each sale; staff get an **Exchange** menu item next to Today's sales, with Refunds reachable from it.
+2. **Built** on `feat/m2-exchanges` (FR-A5-01…05):
+   - **API:** `GET /exchanges/returnable?q`, `POST /exchanges` (Idempotency-Key), `GET /exchanges`, `/exchanges/:id`, `/exchanges/:id/pdf` (slip), `POST /exchanges/:id/void` (Admin); `GET/POST /refunds`, `GET /refunds/:id`, `POST /refunds/:id/approve` and `/reject` (Admin).
+   - **Shared:** `saleLineNets`, `returnValue`, `exchangeTotals` in `@shared/calc`.
+   - **UI:** Return / exchange page, Exchanges list and detail, Refunds list, Refund credit and refund detail.
+   - **Receipts:** money receipts can pay an exchange's due (`EXCHANGE` allocations, `customer-dues.exchanges`).
+3. **Decisions where the docs were silent:**
+   - `settlement` is checked against the difference (a mismatch → `422` at `settlement`); `payments` is an array as at the POS, replacing trd's `payment?`;
+   - the returnable lookup is `GET /exchanges/returnable?q`, replacing trd's `/sales/:id/returnable`;
+   - over-returns → `409 OVER_RETURN`; deciding a refund twice → `409 ALREADY_DECIDED`;
+   - a walk-in's phone that already belongs to a customer reuses that customer;
+   - a refund always has a customer; `POST /refunds` takes no `exchangeId` (an exchange makes its own refund);
+   - a waiting or approved refund holds that much credit;
+   - a refund voucher (`PV-…` to a customer, allocated to `REFUND`) can't be voided; its PDF reuses `/payments/:id/pdf` (`payments.out`), and there is no separate refund PDF;
+   - staff list and open today's exchanges only;
+   - exchanges and refund approvals can't be future-dated;
+   - faulty returns go to damaged stock at the sale line's unit cost, with a held `source: EXCHANGE` damage record;
+   - a customer's exchange due checks the credit limit as at the POS;
+   - notifications `REFUND_REQUESTED` (to Admins) and `REFUND_DECIDED` (to the requester) are saved now; the bell UI comes later;
+   - a sale can't be voided while an exchange against it is active.
+4. **Verified:** server typecheck, lint, 202 tests (new: `exchanges.test.ts` 4, `exchanges.e2e.test.ts` 1, 3 calc tests); client typecheck, lint, `lint:ds`, 19 unit tests (2 new in `exchange-draft.test.ts`), build (entry 239.39 kB gzip as Vite reports it, under the 250 kB budget); Playwright 29 tests on a fresh dev DB (new `exchange.spec.ts`; `shell.spec.ts` now expects the staff **Exchange** item); `stock:integrity` no drift; `check-shared-copies` passes.
+
+**Next**
+- PR `feat/m2-exchanges` → `inventory`.
+- M2 next: supplier returns (they raise `returnedQty` on damage records), then the M2 gate (incl. NFR-3).
+
+---
+
+## 2026-12-13: M2 damage built
+
+**Decided**
+1. **Owner answers** (asked because the docs were silent): a write-off is its own movement type `DAMAGE_WRITE_OFF`; write-off and restore act on **all still held** of a record, never part; the printed damage report is **one list for a date range** (with type and state filters); write-off and restore are gated by `stock.adjust` (Admin).
+2. **Built** on `feat/m2-damage` (FR-A6-01, FR-A6-03 damage report): `POST /damages` (Idempotency-Key; A M S), `GET /damages`, `/damages/:id`, `/damages/report.pdf` (A M), `POST /damages/:id/write-off` and `/restore` (Admin). UI: **Damage report** form (`/stock/damage/report`, Staff's menu and the Damage page's button), **Damage** list with date, type and state filters and Print report (`/stock/damage`), the record page with Write off / Restore to stock (`/stock/damage/:id`). Rules are in trd.md §6.4.
+3. **Decisions where the docs were silent:** damage can't be dated in the future; staff see only the report form (the list is `damage.manage`); a record keeps `decision { by, at, note }`; restore puts the goods back at the cost they left at; status colors: Held warning, Restored success, Written off danger, Returned to supplier info.
+4. **Verified:** server typecheck, lint, 194 tests (4 new: `damages.test.ts` incl. a write-off/restore race, `damages.e2e.test.ts`); client typecheck, lint, `lint:ds`, 17 unit tests, build (entry 235,464 B at gzip level 9); Playwright 27 tests on a fresh dev DB (new `damage.spec.ts`; `parties.spec` timed out once under load and passed 6/6 when repeated); `stock:integrity` no drift afterwards.
+
+**Next**
+- PR `feat/m2-damage` → `inventory`.
+- M2 next: exchange and refunds (faulty returns create `source: EXCHANGE` damage), supplier returns (they raise `returnedQty`), then the M2 gate (incl. NFR-3).
+
+## 2026-12-13: M2 customer payments built
+
+**Decided**
+1. **Built** on `feat/m2-customer-payments` (FR-A4-06): `POST /payments` takes `direction: IN` from customers (`payments.in`, A M S); `GET /payments?direction=IN`, `/payments/:id`, `/payments/:id/pdf` (money receipt) open to staff for receipts only; the new `GET /payments/customer-dues`. UI: **Receive payment** on the customer page and on a sale with a due (`/customers/receipts/new`), **Money receipts** list (`/customers/receipts`, linked from Customers) and the receipt page (`/customers/receipts/:id`). Rules are in trd.md §6.4.
+2. **Decisions where the docs were silent** (mirroring supplier payments, owner's choices 2026-12-10/12):
+   - a receipt can pay sales and the customer's opening due (after lock);
+   - money left over is customer credit, used later as `CREDIT_BALANCE` (no ledger entry);
+   - the form places the amount oldest due first as it is typed, until a row is edited by hand;
+   - a walk-in's receipt can't be voided alone (void the sale);
+   - voiding a sale is refused while one of its receipts also holds credit (void that receipt first), so credit can't vanish.
+   - The receipts list sits under Customers (nav stays as app-flow.md §3 lists it).
+3. **Verified:** server typecheck, lint, 190 tests (5 new: `customer-payments.test.ts` incl. the race test, `customer-payments.e2e.test.ts`); client typecheck, lint, `lint:ds`, 17 unit tests, build (entry 235,087 B at gzip level 9); Playwright 25 tests on a fresh dev DB (new `receipts.spec.ts`); `stock:integrity` no drift afterwards.
+
+**Next**
+- PR `feat/m2-customer-payments` → `inventory`.
+- M2 next: damage, exchange and refunds, supplier returns, then the M2 gate (incl. NFR-3).
+
+## 2026-12-13: M2 POS sale built
+
+**Decided**
+1. **Owner answers (prd.md §10):** thermal receipts: A4 PDF only for now (item 5); language: English UI and PDFs, Bangla names are fine (item 6); mobile-banking fees: ignored (item 7); a voided sale voids its money receipts too, walk-in or named customer (the money is handed back).
+2. **Built** on `feat/m2-sales`: `POST /sales` (Idempotency-Key), `GET /sales`, `/sales/:id`, `/sales/:id/pdf` (A4 invoice), `/sales/today-summary`, the new `GET /sales/pos-config` (VAT rates for the POS without `settings.manage`) and `POST /sales/:id/void` (Admin). UI: **POS** (`/pos`), **Sales** (`/sales`), **Today's sales** (`/sales/today`) and the sale page (`/sales/:id`). Rules are in trd.md §6.4.
+3. **Decisions where the docs were silent:**
+   - payments sent with a sale may not pass the total; the POS works out the change from the cash rows and sends only what is kept;
+   - each payment line is its own money receipt `MR-…` (`party: null` for a walk-in); only named customers get ledger entries (`SALE` debit, `PAYMENT_IN` credits);
+   - Showroom staff can't sell below average cost (field error at the price); Managers and Admins can;
+   - credit limit: Staff are refused, Manager/Admin confirm (`confirmOverLimit`);
+   - `vatRate` must be one of the allowed rates;
+   - Showroom staff see today's sales only (all counters) and no cost;
+   - `CREDIT_BALANCE` is not offered at the POS until exchanges/credits are built;
+   - the cart lives in sessionStorage (key `pos-cart`) with its Idempotency-Key, so a refresh or a retry can't sell twice;
+   - changing the customer moves lines still at the tier price to the new tier's price.
+4. **Product picker:** Enter takes the first match (barcode scans), and it takes a price tier. **Customer quick-add** at the POS picks the new customer.
+5. **Verified:** server typecheck, lint, 185 tests (6 new: `sales.test.ts` incl. the NFR-9 race test, `sales.e2e.test.ts`); client typecheck, lint, `lint:ds`, 17 unit tests (4 new cart tests), build (entry 234,400 B at gzip level 9); Playwright 24 tests on a fresh dev DB (new `sales.spec.ts`); `stock:integrity` no drift afterwards.
+
+**Next**
+- PR `feat/m2-sales` → `inventory`.
+- M2 next: customer payments in (FR-A4-06), then damage, exchange and refunds, supplier returns, then the M2 gate (incl. NFR-3).
+
+**Open**
+- Still open: should Admin's nav have a Low stock link?
+
+---
+
+## 2026-12-13: M1 gate green
+
+**Decided**
+1. **The M1 test gate passes** on `inventory` (042b11c) plus a new gate test on `feat/m1-gate`. Against the M1 row of the milestone table:
+   - **movement sums = product counters:** `server/test/m1-gate.test.ts` runs every M1 document on the same products and supplier (opening lock, purchase received now and part-paid, a pending purchase received in two parts, a voided purchase, a later payment split over a purchase, the opening payable and an advance, a shelf count), then `findDrift` and the `stock:integrity` job report no drift. The job also found none on the dev DB after the Playwright run;
+   - **purchase → stock and ledger correct:** the same test checks stock per product and that the supplier's and customer's cached balances equal their ledgers (schema.md §12 rules 1 and 10); `purchases.test.ts` and `payments.test.ts` cover the single cases;
+   - **opening lock rules:** `opening.test.ts` and `opening.e2e.test.ts`, plus the locked draft refusing edits in the gate test;
+   - **4,000-product import < 30 s and search < 300 ms:** `product-import.e2e.test.ts` "NFR-1 / FR-A1-03".
+2. **NFR-2 now has a test:** 13 list endpoints, 20 runs each over 4,000 products and 60 purchases, p95 < 400 ms (in-memory DB; NFR-1 and NFR-2 are measured again on the host at deploy).
+3. **The standing gate parts:** calculation unit tests (shared calc), API e2e with a 403 per role (each feature's `*.e2e.test.ts` and `route-permissions.test.ts`), and the click-through, done by the Playwright suite of 22 journeys over all three roles.
+4. **Verified:** server typecheck, lint, 179 tests (2 new), build; client typecheck, lint, `lint:ds`, unit tests, build (entry 233,897 B at gzip level 9); `check-shared-copies`; Playwright 22 tests on a fresh dev DB.
+
+**Next**
+- PR `feat/m1-gate` → `inventory`, then PR `inventory` → `main` (M1).
+- M2 (Selling) from `inventory`.
+
+**Open**
+- Still open from the low stock entry: should Admin's nav have a Low stock link?
+
+---
+
+## 2026-12-13: M1 low stock built
+
+**Decided**
+1. **Built** on `feat/m1-low-stock` (with the lazy auth pages of the entry below): the **Low stock** page at `/stock/low` (FR-A7-01). It lists active products at or below their minimum with their stock, minimum and **Short by** (minimum − stock), with search and a category filter. Stock at or below 0 shows **Out of stock** (`danger`), the rest **Low** (`warning`), as the status table in design-system.md §5 lists them.
+2. **No new endpoint:** the page reads `GET /products?lowStock=true&active=true` (trd.md §6.4). "Low" keeps the rule built with the catalog: `minStock > 0` and `stockQty ≤ minStock`. Inactive products are left out.
+3. **Who sees it:** the area needs `products.read`, so Admin, Manager and Showroom staff can open it. Only the Manager nav links it, as app-flow.md §3 lists it; Admin also has Products → "Low stock only". **Record purchase** shows for `purchases.write`; product names link to the product page for `products.write`.
+4. **Test fix:** `client/e2e/purchases.spec.ts` names its supplier `Buy supplier <run>`, because `parties.spec.ts` creates `Supplier <run>` in the same run and the picker found two.
+5. **Verified:** client typecheck, lint, `lint:ds`, unit tests, build (entry 233,897 B at gzip level 9); Playwright 22 tests on a fresh dev DB (new `low-stock.spec.ts`). No server code changed.
+
+**Next**
+- PR `feat/m1-low-stock` → `inventory`.
+- The M1 gate (plan table: movement sums = product counters; purchase → stock and ledger; opening lock rules; 4k import < 30 s, search < 300 ms), then `inventory` → `main`.
+
+**Open**
+- Should Admin's nav have a Low stock link too? app-flow.md §3 lists it only for Manager.
+
+---
+
+## 2026-12-13: Entry bundle room: auth pages load lazily
+
+Answers the **Open** item of the 2026-12-12 entry (how to make room for Low stock).
+
+**Decided**
+1. **The login and change-password pages are lazy routes** (`router.tsx`), like the feature pages. They were the only up-front pages with forms, so they kept react-hook-form, its zod resolver and the form components in the entry. The entry goes from 249,951 B to **233,856 B** at gzip level 9, about 16 KB under NFR-8. Each auth page is now a chunk of about 1 KB gzip.
+2. **Options measured and not taken:**
+   - turning off Vite's module preload saves about 1.2 KB once, but lazy pages would then fetch their shared chunks one after another;
+   - merging more pages into shared chunks saves about 50–100 B per page and doesn't scale.
+3. **Where the rest of the entry goes** (gzip, from the source map): React DOM about 64 KB, Base UI about 49 KB, React Router about 30 KB, zod about 24 KB. Our own code is about 10 KB. zod is the next thing to move out if M2 needs more room (see the M0 note on NFR-8).
+4. **Verified:** client typecheck, lint, `lint:ds`, unit tests, build; Playwright 20 tests on a fresh dev DB (every test signs in through the lazy login page).
+
+**Next**
+- The Low stock page, on the same branch (renamed `feat/m1-low-stock`, see the next entry), then the M1 gate.
+
+---
+
+## 2026-12-12: M1 stock adjustment built
+
+**Decided**
+1. **Built** on `feat/m1-stock-adjustment`: the `stockAdjustments` model, the adjustment service, `GET/POST /stock-adjustments` and `GET /stock-adjustments/:id` (trd.md §6.4), and three pages under Stock → Adjust: the list, **New count** and one count. Admin only (`stock.adjust`).
+2. **How a count posts:** the system qty is the stock on hand when the count is saved, and each difference is one `ADJUSTMENT` movement through StockService, with the reason as its note. Found and missing units both move at the current `avgCost`, so a count never changes the average. Lines that match post nothing but stay on the count. The products of a line that matches are touched in the transaction so that a sale saved at the same moment makes it retry.
+3. **Small rules chosen here** (docs were silent):
+   - a count is **not edited or voided**: a wrong count is fixed by another count;
+   - inactive products can be counted through the API; the page adds active ones;
+   - the opening balance doesn't need to be locked first (purchases don't need it either);
+   - up to 1000 products in one count, matching the opening import.
+4. **Stock history shows who:** movement rows now carry `by` (the user's name), and the product page's history gets a Note column with the note and "by …" (app-flow.md §4.8).
+5. **Bundle:** the three pages load as one lazy chunk (`stock-adjustments/pages/index.ts`), because each separate chunk adds a hashed file name to the entry's preload map. Entry is 249,951 B at gzip level 9, **49 B under** NFR-8.
+6. **Fixed two races in `payments.spec.ts`** that showed up in this run: the list check now waits for the debounced search to filter, and the "Paid" check targets the status badge.
+7. **Verified:**
+   - server: typecheck, lint, 177 tests (new: `stock-adjustments.test.ts`, `stock-adjustments.e2e.test.ts`);
+   - client: typecheck, lint, `lint:ds`, unit tests, build;
+   - Playwright: 20 tests in one run on a fresh dev DB (new `stock-adjustment.spec.ts`).
+
+**Next**
+- PR `feat/m1-stock-adjustment` → `inventory`.
+- Then the Low stock page and the M1 gate. Low stock is a new area route and will likely push the entry over NFR-8: decide how to make room first.
+
+**Open**
+- How to make room in the entry bundle for Low stock (and M2's pages).
+
+---
+
+## 2026-12-12: M1 supplier payments built
+
+**Decided**
+1. **Built** on `feat/m1-supplier-payments`: the payments service and `/payments` endpoints for payments **out** to suppliers (trd.md §6.4), a payment voucher PDF, and three pages under Purchases: Supplier payments, Record payment and a payment. Entry points are **Supplier payments** on Purchases, **Record payment** on a purchase with a due (fills in that due), and **Pay supplier** on a supplier. Inventory's nav has no Payments item (app-flow.md §3), so the pages sit under `/purchases/payments` like Pending products. Payments in come with sales (M2); `POST /payments` takes only `direction: 'OUT'` until then.
+2. **The opening payable is paid like a purchase** (owner's choice): a new allocation type `OPENING` (`docId` = the supplier), shown as an "Opening payable" row after the opening balance is locked. A locked opening payable can't be changed to less than what is already paid against it.
+3. **Advances are used with method "Supplier advance"** (`CREDIT_BALANCE`, owner's choice). The payment is fully allocated and posts no ledger entry, because the balance already counts the money. Advance = money paid − what is allocated to the opening payable and active purchases. So a voided purchase's payments are advance, as decided on 2026-12-10. Using more than there is → `409 OVER_PAYMENT`.
+4. **Small rules chosen here:**
+   - an allocation can't exceed what is still due (`409 OVER_PAYMENT`);
+   - the purchase must be this supplier's, active, and not dated after the payment;
+   - inactive suppliers can still be paid;
+   - rows at 0 are dropped, and **Fill oldest first** spreads the amount over the opening payable and then the oldest purchases.
+5. **Voiding a payment** (Admin, `records.void`) lowers the purchases' paid amounts and reverses its `PAYMENT_OUT`. It is blocked when the advance it left was already used: void the advance payment first. Every payment writes its supplier in the transaction, so two payments using the same advance can't both commit (race test).
+6. **Verified:**
+   - server: typecheck, lint and the full test suite (new: `payments.test.ts` with the advance race, `payments.e2e.test.ts`);
+   - client: typecheck, lint, `lint:ds`, unit tests and build. Entry 249.5 KB gzip at level 9, up 0.3 KB for the three routes, with about 0.5 KB left under NFR-8. `SUPPLIER_METHOD_LABELS` lives in `@shared/schemas/payments`, not enums, so it stays out of the entry;
+   - Playwright: 19 tests in one run on a fresh dev DB (new `payments.spec.ts`).
+
+**Next**
+- PR `feat/m1-supplier-payments` → `inventory`.
+- Rest of M1: stock adjustment, then the Low stock page, then the M1 gate and `inventory` → `main`.
+- The entry bundle has little room left. The next pages should avoid new `@ui` components and icons in the entry.
+
+**Open**
+- None new.
+
+---
+
+## 2026-12-10: M1 purchases built
+
+**Decided**
+1. **Built** on `feat/m1-purchases`: the `purchases`, `goodsReceipts` and `payments` models, the purchases service, the `/purchases` endpoints with a purchase PDF (trd.md §6.4), and four pages: Purchases, Record purchase, a purchase, and Pending products.
+   - Save, in one transaction: number `PUR-…`, `PURCHASE` supplier credit, `PURCHASE_IN` stock at the landed cost when received now, and a payment voucher `PV-…` with a `PAYMENT_OUT` debit for any amount paid now.
+   - Receive later: a goods receipt `GRN-…` per delivery, never more than ordered (`409 OVER_DELIVERY`).
+   - Totals and landed cost come from shared calc (`purchaseTotals`), so the form's live preview and the server agree.
+2. **Voiding keeps the money paid as a supplier advance** (owner's choice): the stock and the purchase's ledger credit are reversed, the payments stay, so the supplier's balance goes below zero by what was paid. Blocked when the stock has already gone out ("Stock from this purchase has been sold; adjust instead.").
+3. **Small rules chosen here:**
+   - a product appears once per purchase;
+   - supplier and products must be active;
+   - a receipt can't be dated before its purchase;
+   - paying now can't use `CREDIT_BALANCE` (using an advance belongs to the payments screens);
+   - paying more than the total is refused with "record the extra as a supplier advance from Payments" (app-flow.md §4.2).
+4. **`POST /purchases` needs an `Idempotency-Key`** as well as receipts, because a purchase can carry a payment (trd.md §5.2 updated).
+5. **Showroom staff view purchases by URL.** The Purchases area now needs `purchases.read` (it was `purchases.write`), matching app-flow.md §2 "view". The staff nav still has no Purchases link, as app-flow.md §3 lists it. Recording, receiving and Pending products need `purchases.write`; voiding needs `records.void` (Admin).
+6. **New `SupplierPicker`** in the suppliers feature (design-system.md). The payments model is in place; the supplier payments screens are next.
+7. **Verified:**
+   - server: typecheck, lint, 166 tests (new: `purchases.test.ts`, `purchases.e2e.test.ts`, calc `purchaseTotals`);
+   - client: typecheck, lint, `lint:ds`, unit tests and build. Entry 249.2 KB gzip at level 9, up 1.2 KB for `LineItems` and two icons. The form manages its rows without `useFieldArray`, which alone would have pushed the entry to 250.7 KB, over NFR-8;
+   - Playwright: 18 tests in one run on a fresh dev DB.
+
+**Next**
+- PR `feat/m1-purchases` → `inventory`.
+- Rest of M1: supplier payments (later payments against purchases, advances), stock adjustment and the Low stock page.
+
+**Open**
+- None new.
+
+---
+
+## 2026-12-10: M1 opening balance built
+
+**Decided**
+1. **Built** on `feat/m1-opening`: the `openingBalance` and `openingStockLines` models, the opening service, `/opening` endpoints with Excel import and export (trd.md §6.4), and Stock → Opening balance (Admin only).
+   - Draft: add, edit, remove or import lines; set the opening date; review totals; Lock with a confirm.
+   - Lock posts `OPENING` stock movements and ledger entries in one transaction, once.
+2. **A cost correction after lock re-values what is still on hand** (owner's choice): `avgCost` moves by (new − old cost) × the line's quantity, spread over the stock on hand. Past sales keep their recorded cost; nothing on hand means no change. Quantity differences post `OPENING_ADJ` in or out. New `StockService.revalue` and calc `revaluedAverageCost`.
+3. **Opening dues after lock** change only through `/opening/changes`, from a "Change opening due / payable" button on the customer or supplier page. Party forms hide the field once locked, and forms and imports refuse a new value (`409 OPENING_LOCKED`). Ledger kind `OPENING_ADJ` added (schema.md already described the entry).
+4. **A reason is 3–300 characters**, the same as the void reason in `ConfirmDialog`. Every change is audited as `CORRECT` on `OpeningBalance` with before and after.
+5. **New `ProductPicker`** in the catalog feature (design-system.md). POS and purchases will reuse it.
+6. **The browser test does not lock.** The opening is one record per database and Lock can't be undone, so the Playwright spec runs the draft only (add, edit, read the Lock warning, cancel, remove) and skips itself on a locked database. Lock and changes after lock are covered by the server API test.
+7. **Not built yet:** the dashboard banner "Opening balance not locked" (app-flow.md §4.1) comes with the dashboard.
+8. **Verified:**
+   - server: 159 tests;
+   - client: typecheck, lint, `lint:ds`, unit tests and build (entry 248.0 KB gzip at level 9, up 0.8 KB for two icons: the icon package is one module, so every icon used anywhere lands in the entry);
+   - Playwright: 16 tests in one run on a fresh dev DB (the opening spec caught a missing "Pick a product" error, fixed).
+
+**Next**
+- PR `feat/m1-opening` → `inventory`.
+- Rest of M1: purchases (receive now or later, landed cost, part payment), supplier payments, stock adjustment and the Low stock page.
+
+**Open**
+- None new.
+
+---
+
+## 2026-12-10: M1 StockService and LedgerService built
+
+**Decided**
+1. **Built** on `feat/m1-stock-ledger`:
+   - the `stockMovements` and `ledgerEntries` models;
+   - `StockService` (`stockIn`, `stockOut`, `reverse`, `history`, `findDrift`) and `LedgerService` (`post`, `reverse`, `statement`);
+   - the `stock:integrity` job;
+   - product stock history, customer ledger and statement PDF, and supplier ledger (trd.md §6.4).
+2. **Nothing posts yet.** Opening balance, purchases and payments are the next M1 pieces and will call these services. Until then the history and ledger pages show empty states.
+3. **Small rules chosen here:**
+   - movements and ledger entries carry `createdBy`;
+   - a document can be reversed once;
+   - reversing an IN whose stock has gone out fails with `INSUFFICIENT_STOCK`;
+   - the statement's `openingBalance` is everything before `from`;
+   - stock history is Admin and Manager (`products.write`) because it shows cost;
+   - the supplier ledger is `purchases.write`.
+4. **Drift notifications:** `stock:integrity` saves a `STOCK_DRIFT` notification for each active Admin and logs each mismatch. The notifications model exists now; the bell UI comes with its milestone.
+5. **Detail pages:** `/products/:id`, `/customers/:id` and `/suppliers/:id`, using the new `@ui` `Facts` and `linkClass` (design-system.md). The list name links to each page, and the area's nav link stays highlighted on it.
+6. **Bug fixed:** a list filter changed right after another (e.g. To straight after From) dropped the first, because React Router's updater had a stale query string. `useListParams` now builds each change from the live URL.
+7. **Playwright waits longer:** 15 s per check, 60 s per test. Logins and password changes hash with bcrypt (cost 12, about 1 s each here) and queue when four workers log in at once; that was the cause of the earlier "redirect took over 5 s" misses.
+8. **Verified:**
+   - server: 151 tests, incl. two parallel stock-outs of the last unit (exactly one succeeds), moving average, reversal and drift;
+   - client: typecheck, lint, `lint:ds`, unit tests and build (entry 247.4 KB gzip);
+   - Playwright: 14 tests in one run on a fresh dev DB.
+
+**Next**
+- PR `feat/m1-stock-ledger` → `inventory`.
+- Rest of M1: opening balance (stock + dues, lock, changes with reason), purchases (receive now or later, landed cost, part payment), supplier payments, stock adjustment and the Low stock page.
+
+**Open**
+- None new.
+
+---
+
+## 2026-12-09 (rev 5): M1 customers and suppliers built
+
+**Decided**
+1. **Built** on `feat/m1-parties`: customers and suppliers with search, filters, add/edit/deactivate and Excel import/export. Endpoints and rules are in trd.md §6.4 Parties, fields and indexes in schema.md §3.
+2. **New permission `customers.manage`** (owner's choice, 2026-12-09), for Admin and Manager: edit, deactivate, import and export customers. Showroom staff quick-add with `sales.create` (name, phone, type; phone required). app-flow §2 and trd §6.3 updated.
+3. **Excel import/export for customers and suppliers now** (owner's choice), as for products: dry run first, nothing saved while any row has an error. A row with a code updates that record, else one whose phone matches a single record updates it, else it adds one.
+4. **Opening dues and payables are Admin-only** (owner's choice, FR-A2-02): `opening.manage` in forms and imports. They post to the ledger when the opening balance is locked.
+5. **Small rules chosen here:** codes `CUS-000001` / `SUP-000001` from counters; a customer's phone is unique (suppliers may share one); no delete, deactivate instead; the Suppliers area needs `purchases.read`, so Showroom staff can open the list by URL, but the staff nav stays as app-flow §3 lists it.
+6. **Shared import pieces:** the import result schema moved to `shared/schemas/common.ts`; the server's `parseSheet` reads any import sheet; the client's `ImportDialog` is now an `@ui` component.
+7. **Not yet:** the customer and supplier ledgers (and `balance`) come with LedgerService.
+8. **Verified:** server 139 tests; client typecheck, lint, `lint:ds`, unit tests and build (entry 246 KB gzip); Playwright 12 tests: on a fresh dev DB 11 passed in one run, and the one miss (M0 shell: the Manager's redirect after changing the password took over 5 s) passed on a rerun. A second full run within 15 minutes trips the API's network login throttle (`RATE_LIMITED`, the shell spec makes failed logins on purpose), so give the suite a fresh DB or wait out the window.
+
+**Next**
+- PR `feat/m1-parties` → `inventory`.
+- Rest of M1: StockService + stock movements, LedgerService (customer and supplier ledgers), opening balance, purchases, supplier payments, stock adjustment and the Low stock page.
+
+**Open**
+- None new.
+
+---
+
+## 2026-12-09 (rev 4): M1 catalog built (categories, units, products)
+
+**Decided**
+1. **Built** on `feat/m1-catalog` (PR into `inventory`): categories, units and products, with search, filters, the POS lookup and Excel import/export (FR-A1-01 … FR-A1-05). Server routes, rules and errors are in trd.md §6.4; fields and indexes in schema.md §2.
+2. **Import updates existing codes** (owner's choice, 2026-12-09): a row whose code exists updates that product's name, category, unit, prices and min stock. A code twice in one file is a row error. Import never touches stock, cost or the active flag, and saves nothing while any row has an error.
+3. **Small rules the docs didn't fix, chosen here:**
+   - product codes are stored upper-case;
+   - category and unit names are unique ignoring case;
+   - the seed adds 11 common units;
+   - a product with stock can't change unit;
+   - a unit can't turn off decimals while a product of it holds a fractional quantity;
+   - cost fields (`buyPrice`, `avgCost`) go only to roles with `products.write`, so Showroom staff don't see them.
+4. **Categories and units are tabs on Products** (`/products/categories`, `/products/units`); the nav in app-flow §3 is unchanged.
+5. **Uploads use `multer`** (memory storage, pure JS), checked for type and the 10 MB limit (trd.md §5.5).
+6. **Feature routes are lazy** (NFR-8). The entry bundle is 247.9 KB gzip, still just under 250 KB, because it is mostly libraries (React, Base UI, zod, React Router). Lazy pages alone won't keep it under; look at splitting zod out of the shell or trimming Base UI imports before M2 adds the POS.
+7. **Verified:** server 128 tests, including a 4,000-product import (< 30 s) and search (< 300 ms) in a single run on the in-memory DB (NFR-1 still needs its p95 measured on the host). Playwright 9 tests (M0 shell + catalog), run twice.
+
+**Next**
+- PR `feat/m1-catalog` → `inventory`.
+- Rest of M1 from `inventory`: customers and suppliers, then StockService + stock movements, LedgerService, opening balance, purchases, supplier payments, stock adjustment and the Low stock page.
+
+**Open**
+- None new.
+
+---
+
+## 2026-12-09 (rev 3): M0 Inventory foundation built
+
+**Decided**
+1. **M0 is built** on `feat/m0-inventory-foundation`, ready for a PR into `inventory`. The gate is green locally:
+   - server: typecheck, lint (incl. `../shared`), 110 tests (incl. the route-permission test, login / lockout / refresh-reuse / CSRF / must-change-password e2e, users and settings 403 per role, idempotency, counters, PDF and Excel helpers) and build;
+   - client: typecheck, lint, `lint:ds`, unit tests and build;
+   - Playwright smoke: Admin, Manager and Showroom staff each log in, change the temporary password and see exactly their app-flow §3 nav, and get "no access" on Admin pages; settings save and reload.
+   - CI: `.github/workflows/ci.yml` runs all of this per project, plus `check-shared-copies` (34 files listed). Playwright runs locally for now; it joins CI by M7.
+2. **Small API changes, recorded in trd.md:** `POST /auth/change-password` returns the updated `me` instead of 204; `/auth/me` carries `mustChangePassword` and (Inventory) no `employeeId`; Inventory users have a `name`; new error code `ACCOUNT_DISABLED` (403); failed logins are rate-limited per IP (429).
+3. **Deferred on purpose:** the company logo upload (`POST /settings/company/logo`) comes with the first printed document in M1; `nodemailer` is installed by the first feature that sends mail, so `SMTP_*` is not in `.env.example` yet.
+4. **Logs:** one file per day (`app-YYYY-MM-DD.log`), jobs included; the new `logs:prune` job keeps 14 days (ADR-0005 has a dated note).
+5. **`@shared/units`** gains `toRate` / `fromRate` / `rateSchema` (percent × 100), so VAT rates convert in one place like money.
+6. **Client layout follows ai-rules §5:** `src/features/<feature>/{api.ts, queries.ts, pages/, components/}`, list filters in the URL, `@ui` imports. `DatePicker` is a native date input (design-system v4).
+7. **Toolchain seen at M0:** Node 22+ (works on 24), pnpm 12.11, Vite 8, Vitest 5, ESLint 10, mongodb-memory-server 11.5 (12 is beta).
+
+**Next**
+- PR `feat/m0-inventory-foundation` → `inventory`; after review, merge `inventory` → `main` (M0 gate), then the Engineering developer merges `main` into `engineering` and starts M3 by copying.
+- M1 (Inventory core) from `inventory`: `feat/m1-catalog` first.
+- The client bundle is 251 KB gzip at M0, right at NFR-8's 250 KB: M1 adds lazy feature routes.
+
+**Open**
+- None new.
+
+---
+
+## 2026-12-09 (rev 2): One long-lived branch per app
+
+**Decided**
+1. **Branches:** `main` plus one long-lived branch per app, `inventory` and `engineering`, both cut from `main` on 2026-12-09. The owner works on Inventory; another developer works on Engineering.
+2. **Flow:** feature branch (`feat/<milestone>-<feature>`, cut from its app branch) → PR into that app branch → the app branch is merged into `main` when a milestone's test gate is green. `main` stays green and holds what has passed a gate.
+3. **Copied files** (`tools/check-shared-copies`): Inventory's copy is the original. Engineering gets changes to them by merging `main` into `engineering` after an Inventory milestone lands; the check runs on `main` and on each app branch.
+4. **Docs** change on whichever branch needs them and reach the other app through `main`. A change to a doc the other developer relies on (ai-rules, an ADR, a shared rule) goes to `main` early, not only at the milestone merge.
+5. **Toolchain pins** for M0: TypeScript `~6.0` (typescript-eslint doesn't support TypeScript 7 yet) and React Router 7 (as in trd.md §1, though 8 is out).
+
+---
+
 ## 2026-12-09: The two apps are fully separate; Engineering keeps its own stock
 
 **Decided** (from the 2026-12-09 client call; replaces decisions 2 and 4 of the 2026-12-08 rev 2 entry and its milestone table; see [ADR-0007](adr/0007-fully-separate-apps-own-stock.md))

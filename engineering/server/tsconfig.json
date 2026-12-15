@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": {
+      "@shared/*": ["../shared/*"],
+      "zod": ["./node_modules/zod"],
+      "date-fns": ["./node_modules/date-fns"],
+      "@date-fns/tz": ["./node_modules/@date-fns/tz"],
+      "vitest": ["./node_modules/vitest"]
+    }
+  },
+  "include": ["src", "test", "../shared", "*.config.ts"]
+}

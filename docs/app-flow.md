@@ -54,6 +54,7 @@ Each app has its own `@shared/permissions.ts` table. Navigation, route guards an
 | Users and settings | ✅ | — | — |
 | Products, categories, units | ✅ | ✅ | 👁 view (no cost columns) |
 | Opening balance | ✅ | — | — |
+| Customers (`customers.manage`: edit, deactivate, import/export) | ✅ | ✅ | 👁 view + quick-add (name, phone, type) |
 | Purchases and suppliers | ✅ | ✅ | 👁 view |
 | Sales and payments in | ✅ | ✅ | ✅ make + view |
 | Payments out (suppliers) | ✅ | ✅ | — |
@@ -95,7 +96,7 @@ Rules:
 Admin       Dashboard · POS · Sales · Customers · Purchases · Suppliers · Products · Stock (Opening, Adjust, Damage, Supplier returns)
             · Expenses · Reports · Settings (Company, Users, VAT) · Audit log
 Manager     Dashboard · POS · Sales · Customers · Purchases · Suppliers · Products · Stock (Damage, Supplier returns, Low stock) · Expenses · Reports
-Showroom    POS · Today's sales · Customers · Products (view) · Damage report · Daily report
+Showroom    POS · Today's sales · Exchange · Customers · Products (view) · Damage report · Daily report
 ```
 
 **Engineering app**
@@ -115,9 +116,9 @@ A notification bell (with unread count, polled every 60 s) sits in the top bar f
 ### 4.1 First-day setup (Admin)
 1. **Settings → Company**: name, address, BIN, logo (shown on every PDF).
 2. Settings → VAT default rate.
-3. Categories and units (pre-seeded common units).
-4. **Products → Import Excel**: download the template → fill → upload → a dry-run shows row errors (duplicate code, unknown category, negative price) → fix → commit.
-5. Customers and suppliers (import or manual), including opening dues and payables.
+3. Categories and units (pre-seeded common units), as tabs on **Products**.
+4. **Products → Import Excel**: download the template → fill → upload → a dry-run shows row errors (duplicate code in the file, unknown category, negative price) → fix → commit. A code that already exists updates that product's details (owner's choice, 2026-12-09); stock is never changed by an import.
+5. Customers and suppliers (import or manual), including opening dues and payables. Only Admin enters opening dues and payables.
 6. **Stock → Opening balance**: enter or import qty + cost per product → review totals → **Lock**. A confirm dialog says "After locking, changes need a reason and are logged."
 7. Users (role + phone) for the Manager and showroom staff → each user gets a temporary password.
 
@@ -131,6 +132,15 @@ A notification bell (with unread count, polled every 60 s) sits in the top bar f
 5. Later: **Pending products** list → pick a purchase → enter the quantities received → stock goes up. Receive status moves PARTIAL → RECEIVED.
 
 *Edge cases:* receiving more than ordered → blocked. Paying more than the total → blocked (the extra can be recorded as a supplier advance through Payments). Voiding a purchase whose received stock was already sold → blocked with the message "Stock from this purchase has been sold; adjust instead."
+
+### 4.2a Supplier payment (Admin/Manager)
+1. Open **Purchases → Supplier payments → Record payment**, or **Record payment** on a purchase with a due (supplier and that due filled in), or **Pay supplier** on a supplier.
+2. Pick the supplier → the screen shows what we owe, the advance already paid, and the rows to pay against: the **opening payable** (after the opening balance is locked) and each purchase with a due, oldest first.
+3. Enter date, method, amount and reference. Put amounts against the rows by hand or with **Fill oldest first**. What is left over is shown as **Left as advance**.
+4. To use an advance, pick the method **Supplier advance**: no new money moves, and the whole amount must go against rows.
+5. Save → voucher `PV-…` → PDF. Purchases move Due → Part-paid → Paid.
+
+*Edge cases:* paying a row more than its due → blocked. Using more advance than there is → blocked. Voiding a payment (Admin) makes its purchases due again; if its leftover advance was already used, void that advance payment first. Voiding a purchase keeps its payments as an advance (§4.2). Lowering a locked opening payable below what is already paid against it → blocked.
 
 ### 4.3 Sale at the counter (POS) (Showroom staff, Manager, Admin)
 1. `/pos`: choose **Walk-in** (default) or search for a customer (name/phone). Quick-add customer is available. The customer type sets the **price tier** (Retail → shop price, Distributor → wholesale), and a tier badge is shown.
@@ -155,28 +165,30 @@ A notification bell (with unread count, polled every 60 s) sits in the top bar f
 Customers → customer → **Receive payment** → amount + method → auto-allocate oldest-due first (editable) → save → money receipt PDF. The ledger and dues update.
 
 ### 4.5 Return as exchange
-1. Sales → find the sale (by number, customer or phone) → **Return / Exchange**.
-2. Pick the returned lines and quantities (≤ returnable). Mark each as **Good** (back to stock) or **Faulty** (to Damage, with a damage type).
-3. Add the replacement items, at the current tier price.
+1. Sales → a sale → **Return / Exchange**, or Sales → **Exchanges** → **New exchange** (staff: **Exchange** in the menu) → find the sale by its number or the customer's phone. No costs are shown. (Owner's choice 2026-12-13: Admin and Manager reach Exchanges and Refunds from the Sales page header; staff from their menu item.)
+2. Pick the returned lines and quantities (≤ returnable). Mark each as **Good** (back to stock) or **Faulty** (to Damage, with a damage type). Each comes back at its net paid share: its price less its share of the invoice discount, plus its share of VAT; extra charges are not refunded.
+3. Add the replacement items, at the sale's price tier (current price), plus VAT at the original sale's rate. No discount or extra charges.
 4. The difference shows live:
    - **New items cost more** → the customer pays (payment panel as in POS; due only for a named customer).
    - **They cost less** → default **Customer credit**. Option **Request cash refund** (needs Admin; the slip shows "Refund pending approval").
    - **Equal** → settled.
-5. Save → exchange slip PDF.
+5. Save → the exchange page with the **Exchange slip** PDF. Admin can **Void** it (refused while its refund waits or was paid, or its damage was decided).
 
 *Edge cases:* returning more than was sold minus already returned → blocked. Returning against a voided sale → blocked. A walk-in sale with a credit outcome → the system asks for name and phone to create the customer (credit needs an owner), or offers a refund request. Return with no replacement → that's a pure return: settlement is credit or a refund request.
 
 ### 4.6 Cash refund approval (Admin)
-Notification "Refund requested: ৳ 450, EXC-2026-000012" → Refunds → approve (choose method → creates the payment out and refund voucher PDF) or reject (note required → the customer keeps the amount as credit). The requester is notified.
+Notification "Refund requested: ৳ 450, EXC-2026-000012" (saved now; the bell comes later) → Sales → **Refunds** (all three roles see the list; staff reach it from Exchanges) → approve (choose method → creates the payment out and refund voucher PDF) or reject (note required → the customer keeps the amount as credit). The requester is notified. Anyone can also ask to refund credit a customer already holds (**Refund credit**, up to that credit); a waiting request holds the amount so it can't be spent twice. A refund voucher can't be voided.
 
 ### 4.7 Damage and supplier return
 1. **Report damage** (Staff/Manager/Admin): product, qty (≤ saleable stock), type, reason → stock moves to the damaged bucket.
 2. **Supplier return** (Manager/Admin): pick a supplier → select held damage records → qty + **Replace** or **Credit** per line → save → slip PDF. A credit lowers the supplier payable at once.
-3. When the replacement arrives: open the return → **Receive replacement** qty → saleable stock goes up.
+3. When the replacement arrives: open the return → **Receive replacement** qty → saleable stock goes up. If the supplier won't replace some of it: **Switch to credit** → that qty is credited at our cost. Admin can **void** a return before any replacement arrives (the goods go back to held damage and the credit is reversed).
 4. Admin can **write off** (it becomes a loss in P&L) or **restore** (found OK) held damage.
 
 ### 4.8 Stock count adjustment (Admin)
 Stock → Adjust → pick products (or filter by category) → the system qty is shown → enter the counted qty → **reason (required)** → save. Each difference becomes an ADJUSTMENT movement, and the movement history shows who adjusted it and why.
+
+*Details (2026-12-12):* the products are added one by one or a whole active category at once (**Add all**). The count shows each product's stock when it was added, the counted qty and the difference; the server takes the stock at the moment of saving. Lines that match post nothing. Counted and found units go in and out at the average cost, so the average doesn't change. A saved count can't be edited or voided; if it was wrong, count again. Pages: Stock → Adjust (`/stock/adjust`), New count, and one count's page.
 
 ### 4.9 Reports
 Reports → pick a report → date range (presets: Today, Yesterday, This month, Last month, Custom) → view on screen → **Export Excel / PDF**. Showroom staff see only **Daily report** (today, or a picked day).

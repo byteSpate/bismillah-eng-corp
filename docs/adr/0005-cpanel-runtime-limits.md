@@ -6,6 +6,7 @@ last_reviewed: 2026-12-08
 # ADR-0005: Design for shared hosting: cron + CLI jobs, pure-JS dependencies, nothing important in memory
 
 Status: Accepted
+> *Note 2026-12-09 (M0):* job logs go to the app's daily log file (`app-YYYY-MM-DD.log`), not a separate `jobs.log`; `logs:prune` keeps 14 days. See [architecture.md §6](../architecture.md#6-background-jobs).
 Date: 2026-12-03 · Recorded from: [trd.md §2, §5.1](../trd.md#51-hosting-rules), [architecture.md §6](../architecture.md#6-background-jobs)
 
 ## Context
