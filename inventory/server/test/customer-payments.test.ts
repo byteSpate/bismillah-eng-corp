@@ -152,6 +152,6 @@ describe('Customer payments (FR-A4-06)', () => {
       { date: TODAY, customerId: null, walkIn: { name: null, phone: null }, items: [{ productId: lamp, qty: 1000, unitPrice: paisa(100), discount: 0 }], discount: 0, vatRate: 0, extraCharges: 0, payments: [{ method: 'CASH', amount: paisa(100), reference: null }], note: null, confirmOverLimit: false },
       admin,
     );
-    await expect(payments.voidPayment(walkIn.payments[0]?.id ?? '', { reason: 'x'.repeat(5) }, admin)).rejects.toMatchObject({ message: expect.stringContaining('Void the sale instead') });
+    await expect(payments.voidPayment(walkIn.payments[0]?.id ?? '', { reason: 'x'.repeat(5) }, admin)).rejects.toMatchObject({ message: expect.stringContaining('Void the sale or exchange instead') });
   });
 });

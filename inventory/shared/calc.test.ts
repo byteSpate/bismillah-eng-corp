@@ -5,6 +5,9 @@ import {
   divRoundHalfUp,
   documentTotals,
   exchangeDifference,
+  exchangeTotals,
+  returnValue,
+  saleLineNets,
   landedUnitCosts,
   lineValue,
   movingAverageCost,
@@ -205,5 +208,29 @@ describe('purchaseTotals (FR-A3-02)', () => {
     expect(() =>
       purchaseTotals({ lines: [{ qty: 1_000, unitCost: 100, discount: 0 }], discount: 101, vatAmount: 0, otherCharges: 0 }),
     ).toThrow(RangeError);
+  });
+});
+
+describe('saleLineNets, returnValue and exchangeTotals (FR-A5-03, owner 2026-12-13)', () => {
+  it('shares the invoice discount, then the VAT, over the lines; the nets add up to the total less extra charges', () => {
+    // Lines ৳100 and ৳300, ৳40 off, 15% VAT on ৳360 = ৳54: total ৳414.
+    const nets = saleLineNets([10_000, 30_000], 4_000, 5_400);
+    expect(nets).toEqual([10_350, 31_050]);
+    expect(nets.reduce((s, n) => s + n, 0)).toBe(41_400);
+  });
+
+  it('values part returns on the running total, so returning all of it in any steps gives exactly the net', () => {
+    // 3 units sold for ৳100.00: 33.33 + 33.34 + 33.33.
+    expect(returnValue(10_000, 3_000, 0, 1_000)).toBe(3_333);
+    expect(returnValue(10_000, 3_000, 1_000, 1_000)).toBe(3_334);
+    expect(returnValue(10_000, 3_000, 2_000, 1_000)).toBe(3_333);
+    expect(returnValue(10_000, 3_000, 0, 3_000)).toBe(10_000);
+    expect(() => returnValue(10_000, 3_000, 2_000, 2_000)).toThrow(RangeError);
+  });
+
+  it("charges replacements the sale's VAT rate, and gives the difference", () => {
+    const t = exchangeTotals({ returnValues: [10_350], issueLines: [{ qty: 1_000, unitPrice: 5_000 }], vatRate: 1500 });
+    expect(t).toEqual({ returnTotal: 10_350, issueAmounts: [5_000], issueSubtotal: 5_000, issueVat: 750, issueTotal: 5_750, difference: -4_600 });
+    expect(exchangeTotals({ returnValues: [5_000], issueLines: [], vatRate: 0 }).difference).toBe(-5_000);
   });
 });

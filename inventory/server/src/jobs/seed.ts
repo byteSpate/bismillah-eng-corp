@@ -13,6 +13,8 @@ import { Payment } from '../modules/payments/payment.model';
 import { GoodsReceipt, Purchase } from '../modules/purchases/purchase.model';
 import { Sale } from '../modules/sales/sale.model';
 import { Damage } from '../modules/damages/damage.model';
+import { Exchange } from '../modules/exchanges/exchange.model';
+import { Refund } from '../modules/refunds/refund.model';
 import { StockMovement } from '../modules/stock/stock-movement.model';
 import { Supplier } from '../modules/suppliers/supplier.model';
 import { Product } from '../modules/products/product.model';
@@ -30,7 +32,7 @@ const seedEnvSchema = z.object({
  * Admin yet. The Admin must change the password at first login.
  */
 export async function seed(): Promise<void> {
-  await Promise.all([User.syncIndexes(), Category.syncIndexes(), Unit.syncIndexes(), Product.syncIndexes(), Customer.syncIndexes(), Supplier.syncIndexes(), StockMovement.syncIndexes(), LedgerEntry.syncIndexes(), Notification.syncIndexes(), OpeningStockLine.syncIndexes(), Purchase.syncIndexes(), GoodsReceipt.syncIndexes(), Payment.syncIndexes(), Sale.syncIndexes(), Damage.syncIndexes()]);
+  await Promise.all([User.syncIndexes(), Category.syncIndexes(), Unit.syncIndexes(), Product.syncIndexes(), Customer.syncIndexes(), Supplier.syncIndexes(), StockMovement.syncIndexes(), LedgerEntry.syncIndexes(), Notification.syncIndexes(), OpeningStockLine.syncIndexes(), Purchase.syncIndexes(), GoodsReceipt.syncIndexes(), Payment.syncIndexes(), Sale.syncIndexes(), Damage.syncIndexes(), Exchange.syncIndexes(), Refund.syncIndexes()]);
   await ensureDefaults();
   await ensureDefaultUnits();
   if (await User.exists({ role: 'ADMIN' })) {

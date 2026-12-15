@@ -68,6 +68,47 @@ export async function report(input: CreateDamageInput, actor: Actor): Promise<Da
   return get(String(id));
 }
 
+// ---------- from exchanges ----------
+export interface ExchangeDamageLine {
+  product: Types.ObjectId;
+  qty: number;
+  unitCost: number;
+  type: CreateDamageInput['type'];
+}
+/**
+ * Faulty goods returned on an exchange (app-flow.md §4.5): one HELD record per line, at the cost
+ * they left with on the sale. The exchange itself moves them into the DAMAGED bucket.
+ */
+export async function recordFromExchange(
+  lines: readonly ExchangeDamageLine[],
+  ctx: { exchange: Types.ObjectId; exchangeNo: string; date: string; reason: string | null; actor: string },
+  session: ClientSession,
+): Promise<Types.ObjectId[]> {
+  const ids: Types.ObjectId[] = [];
+  for (const l of lines) {
+    const _id = new mongoose.Types.ObjectId();
+    const damageNo = await nextDocNumber('DMG', ctx.date.slice(0, 4), session);
+    const reason = ctx.reason ? `Returned faulty on ${ctx.exchangeNo}: ${ctx.reason}` : `Returned faulty on ${ctx.exchangeNo}`;
+    await Damage.create(
+      [{ _id, damageNo, date: ctx.date, product: l.product, qty: l.qty, type: l.type, reason, source: 'EXCHANGE', exchange: ctx.exchange, unitCost: l.unitCost, createdBy: ctx.actor }],
+      { session },
+    );
+    ids.push(_id);
+  }
+  return ids;
+}
+
+/** Voiding an exchange voids its damage records, only while all of them are still held untouched. */
+export async function voidForExchange(exchange: Types.ObjectId, session: ClientSession): Promise<void> {
+  const rows = await Damage.find({ exchange, status: 'ACTIVE' }, { damageNo: 1, state: 1, returnedQty: 1 }).session(session).lean();
+  const decided = rows.find((d) => d.state !== 'HELD' || d.returnedQty > 0);
+  if (decided) throw new AppError('BUSINESS_RULE', `${decided.damageNo} from this exchange has already been dealt with, so the exchange can’t be voided.`);
+  for (const d of rows) {
+    const res = await Damage.updateOne({ _id: d._id, status: 'ACTIVE', state: 'HELD', returnedQty: 0 }, { $set: { status: 'VOIDED' } }, { session });
+    if (res.modifiedCount !== 1) throw new AppError('BUSINESS_RULE', `${d.damageNo} was just changed by someone else. Reload and try again.`);
+  }
+}
+
 // ---------- Admin decisions ----------
 /**
  * Moves a HELD record to `state` once: the conditional update means two decisions on the same

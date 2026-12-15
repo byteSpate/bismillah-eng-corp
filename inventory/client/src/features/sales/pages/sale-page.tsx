@@ -1,4 +1,4 @@
-import { RiDownload2Line, RiForbidLine, RiHandCoinLine } from '@remixicon/react';
+import { RiArrowGoBackLine, RiDownload2Line, RiForbidLine, RiHandCoinLine } from '@remixicon/react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { formatBizDate } from '@shared/dates';
@@ -63,6 +63,12 @@ export function SalePage() {
               <RiDownload2Line size={18} />
               Invoice PDF
             </Button>
+            {active && can('exchanges.create') ? (
+              <Link to={`/sales/exchanges/new?q=${encodeURIComponent(s.saleNo)}`} className={buttonVariants({ variant: 'outline' })}>
+                <RiArrowGoBackLine size={18} />
+                Return / Exchange
+              </Link>
+            ) : null}
             {active && s.customer && s.due !== '0.00' && can('payments.in') ? (
               <Link to={`/customers/receipts/new?customerId=${s.customer.id}&saleId=${s.id}`} className={buttonVariants()}>
                 <RiHandCoinLine size={18} />

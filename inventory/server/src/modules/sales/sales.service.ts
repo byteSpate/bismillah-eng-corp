@@ -12,6 +12,7 @@ import { nextDocNumber } from '../../lib/sequence';
 import type { Actor } from '../../middlewares/authenticate';
 import * as audit from '../audit/audit.service';
 import { Customer } from '../customers/customer.model';
+import { Exchange } from '../exchanges/exchange.model';
 import * as ledger from '../ledger/ledger.service';
 import { Payment } from '../payments/payment.model';
 import { Product } from '../products/product.model';
@@ -29,9 +30,9 @@ const fieldError = (path: string, message: string): AppError =>
 const WALK_IN_DUE = 'Walk-in sales must be paid in full. Select or add a customer.';
 
 /** Showroom staff see no cost and only today's sales (app-flow.md §2–3). */
-const isStaff = (actor: Pick<Actor, 'role'>): boolean => actor.role === 'SHOWROOM_STAFF';
+export const isStaff = (actor: Pick<Actor, 'role'>): boolean => actor.role === 'SHOWROOM_STAFF';
 
-interface ProductInfo {
+export interface ProductInfo {
   _id: Types.ObjectId;
   code: string;
   name: string;
@@ -41,7 +42,7 @@ interface ProductInfo {
   avgCost: number;
   unit: { shortName: string; allowDecimals: boolean };
 }
-async function productsById(ids: readonly (string | Types.ObjectId)[], session?: ClientSession): Promise<Map<string, ProductInfo>> {
+export async function productsById(ids: readonly (string | Types.ObjectId)[], session?: ClientSession): Promise<Map<string, ProductInfo>> {
   const products = await Product.find({ _id: { $in: ids } }, { code: 1, name: 1, unit: 1, isActive: 1, shopPrice: 1, wholesalePrice: 1, avgCost: 1 })
     .session(session ?? null)
     .lean();
@@ -55,7 +56,7 @@ async function productsById(ids: readonly (string | Types.ObjectId)[], session?:
   );
 }
 
-const tierPrice = (p: ProductInfo, tier: PriceTier): number => (tier === 'WHOLESALE' ? p.wholesalePrice : p.shopPrice);
+export const tierPrice = (p: ProductInfo, tier: PriceTier): number => (tier === 'WHOLESALE' ? p.wholesalePrice : p.shopPrice);
 
 // ---------- create ----------
 /**
@@ -225,6 +226,8 @@ export async function voidSale(saleId: string, input: SaleVoidInput, actor: Acto
     const sale = await Sale.findById(saleId).session(session).lean();
     if (!sale) throw notFound('Sale');
     if (sale.status === 'VOIDED') throw new AppError('BUSINESS_RULE', 'This sale is already voided.');
+    const exchange = await Exchange.findOne({ sale: sale._id, status: 'ACTIVE' }, { exchangeNo: 1 }).session(session).lean();
+    if (exchange) throw new AppError('BUSINESS_RULE', `${exchange.exchangeNo} was made against this sale. Void that exchange first.`);
     const date = todayBizDate();
     const payments = await Payment.find({ 'allocations.docType': 'SALE', 'allocations.docId': sale._id, status: 'ACTIVE' }).session(session).lean();
     const shared = payments.find((p) => p.allocations.some((a) => !(a.docType === 'SALE' && String(a.docId) === String(sale._id))));
