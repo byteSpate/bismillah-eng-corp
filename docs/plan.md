@@ -6,6 +6,34 @@
 
 ---
 
+## 2026-12-15: M4 Engineering products and stock built
+
+**Decided**
+1. **Built** on `feat/m4-products-stock`, cut from `engineering` at `0fb4ffd`. Inventory's catalog, StockService, opening, stock adjustment and their tests are copied into `engineering/` and cut down to what Engineering has (FR-B8-01…04):
+   - **products** have no buy, shop or wholesale price and no damaged stock; `avgCost` is always shown (Admin only). The lookup has no price tier and returns `avgCost`. Import and export columns are Code, Name, Category, Unit, Min stock;
+   - **StockService** has one counter (`stockQty`): Engineering movements have no `bucket`; `stock:integrity` is back in the CLI and the seed syncs the stock indexes and default units;
+   - **every stock route is `stock.manage`** (Admin); voiding a receipt is `records.void`;
+   - **stock receipts** are new: `RCV-` numbers, lines with qty and unit cost, `RECEIPT_IN` movements, A4 slip, void.
+   - Client: Stock → Products (with Categories and Units tabs), Opening, Receipts, Adjust, plus product, receipt and count pages.
+2. **Decisions where the docs were silent** (trd.md and schema.md updated):
+   - **Opening covers stock only for now.** Engineering has no parties yet, so opening dues and their ledger entries join the opening when Engineering customers and suppliers are built later in M4.
+   - **Receipts are standalone for now.** `supplierId` and `vendorOrderId` are accepted once suppliers and PO issued exist (M4).
+   - **A receipt void follows Inventory's purchase rule.** The reversal may not take stock below zero; otherwise `409 INSUFFICIENT_STOCK` "Stock from this receipt has already gone out; adjust instead."
+   - **Stock adjustments are numbered `EADJ-`**, as schema.md lists.
+   - **No separate Low stock page in Engineering.** The nav (app-flow.md §3) has none; the products list has the low-stock filter and badge.
+   - **Product paths:** `/stock/products`, `/stock/products/{categories,units}` and `/stock/products/:id`.
+3. **Verified:**
+   - server: typecheck, lint, 18 files / 154 tests, build;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 235,576 B gzip, under NFR-8's 250 KB);
+   - Playwright: 13/13, including catalog, opening draft, stock count, and receipt → history → void;
+   - `check-shared-copies`: 35 files match.
+
+**Next**
+- PR `feat/m4-products-stock` → `engineering`.
+- M4 continues: Engineering parties (with opening dues), then jobs (PO received, challans, invoices), purchasing (PO issued, bills, receipts against a PO), payments and assets.
+
+---
+
 ## 2026-12-15: M3 Engineering foundation built
 
 **Decided**

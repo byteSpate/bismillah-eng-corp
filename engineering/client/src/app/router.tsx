@@ -4,6 +4,7 @@ import { Skeleton } from '@ui';
 import { AreaPage } from '../features/shell/pages/area-page';
 import { NotFoundPage } from '../features/shell/pages/status-pages';
 import { AREAS, BUILT_AREAS, type AreaKey } from './areas';
+import type { Permission } from '@shared/permissions';
 import { HomeRedirect, PublicOnly, RequireAuth, RequirePermission, RequireSession } from './guards';
 import { ShellLayout } from './shell-layout';
 
@@ -24,6 +25,30 @@ const ChangePasswordPage = page(
 );
 
 const BUILT: Partial<Record<AreaKey, ComponentType>> = {
+  products: page(
+    () => import('../features/catalog/pages/products-page'),
+    (m) => m.ProductsPage,
+  ),
+  categories: page(
+    () => import('../features/catalog/pages/categories-page'),
+    (m) => m.CategoriesPage,
+  ),
+  units: page(
+    () => import('../features/catalog/pages/units-page'),
+    (m) => m.UnitsPage,
+  ),
+  opening: page(
+    () => import('../features/opening/pages/opening-page'),
+    (m) => m.OpeningPage,
+  ),
+  receipts: page(
+    () => import('../features/stock-receipts/pages'),
+    (m) => m.StockReceiptsPage,
+  ),
+  adjust: page(
+    () => import('../features/stock-adjustments/pages'),
+    (m) => m.StockAdjustmentsPage,
+  ),
   company: page(
     () => import('../features/settings/pages/company-settings-page'),
     (m) => m.CompanySettingsPage,
@@ -41,6 +66,55 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     (m) => m.AuditLogPage,
   ),
 };
+
+/** Pages under an area: a record, or a form for a new one. `new` routes come before `:id`. */
+const DETAILS: readonly { path: string; title: string; permission: Permission; Page: ComponentType }[] = [
+  {
+    path: '/stock/products/:id',
+    title: 'Product',
+    permission: 'stock.manage',
+    Page: page(
+      () => import('../features/catalog/pages/product-page'),
+      (m) => m.ProductPage,
+    ),
+  },
+  {
+    path: '/stock/receipts/new',
+    title: 'New stock receipt',
+    permission: 'stock.manage',
+    Page: page(
+      () => import('../features/stock-receipts/pages'),
+      (m) => m.NewStockReceiptPage,
+    ),
+  },
+  {
+    path: '/stock/receipts/:id',
+    title: 'Stock receipt',
+    permission: 'stock.manage',
+    Page: page(
+      () => import('../features/stock-receipts/pages'),
+      (m) => m.StockReceiptPage,
+    ),
+  },
+  {
+    path: '/stock/adjust/new',
+    title: 'New stock count',
+    permission: 'stock.manage',
+    Page: page(
+      () => import('../features/stock-adjustments/pages'),
+      (m) => m.NewStockAdjustmentPage,
+    ),
+  },
+  {
+    path: '/stock/adjust/:id',
+    title: 'Stock adjustment',
+    permission: 'stock.manage',
+    Page: page(
+      () => import('../features/stock-adjustments/pages'),
+      (m) => m.StockAdjustmentPage,
+    ),
+  },
+];
 
 function PageLoading() {
   return (
@@ -100,6 +174,17 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomeRedirect /> },
           ...areaRoutes,
+          ...DETAILS.map(({ path, title, permission, Page }) => ({
+            path,
+            handle: { title },
+            element: (
+              <RequirePermission permission={permission}>
+                <Suspense fallback={<PageLoading />}>
+                  <Page />
+                </Suspense>
+              </RequirePermission>
+            ),
+          })),
           { path: '*', element: <NotFoundPage /> },
         ],
       },
