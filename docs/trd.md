@@ -241,7 +241,7 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | POST | `/auth/refresh` | cookie | → 204 (rotates) |
 | POST | `/auth/logout` | any | → 204 |
 | POST | `/auth/change-password` | any | `{ currentPassword, newPassword }` → the updated `me` (sessions on other devices end) |
-| GET | `/auth/me` | any | `{ id, name, role, permissions[], mustChangePassword }` (+ `employeeId` in Engineering) |
+| GET | `/auth/me` | any | `{ id, name, role, permissions[], mustChangePassword }` (+ `employeeId` in Engineering: `null` until M5 links the user to an employee; Admin may have none) |
 | GET | `/notifications`, `/notifications/unread-count` | any | own only |
 | POST | `/notifications/:id/read`, `/notifications/read-all` | any | 204 |
 
@@ -249,11 +249,11 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/users` | `?page&limit&q&role&active` |
-| POST | `/users` | Inventory `{ name, phone, email?, role }` · Engineering `{ employeeId?, phone, email?, role }` → `{ user, temporaryPassword }`, the password returned once |
+| POST | `/users` | Inventory `{ name, phone, email?, role }` · Engineering `{ name, phone, email?, role }` from M3, plus `employeeId?` from M5 when employees exist (owner, 2026-12-15) → `{ user, temporaryPassword }`, the password returned once |
 | PATCH | `/users/:id` | `name`, `role`, `isActive` (not your own role or active status: `422 BUSINESS_RULE`) |
 | POST | `/users/:id/reset-password` | temporary password returned once |
-| GET/PUT | `/settings/:key` (PUT body `{ value }`) | Inventory: `company`, `vat` · Engineering: `company`, `vat`, `attendance`, `payroll` |
-| POST | `/settings/company/logo` | multipart (Inventory: built with the first printed document, M1) |
+| GET/PUT | `/settings/:key` (PUT body `{ value }`) | Inventory: `company`, `vat` · Engineering: `company`, `vat` (M3), `attendance`, `payroll` (M5, with HR and payroll) |
+| POST | `/settings/company/logo` | multipart (Inventory: built with the first printed document, M1; Engineering: copied with settings in M3) |
 | GET | `/audit-logs` | `?entity&entityId&actorId&from&to` |
 
 #### Catalog, opening, stock [Inventory]

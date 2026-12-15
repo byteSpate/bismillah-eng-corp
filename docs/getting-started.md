@@ -56,7 +56,7 @@ pnpm dev                # http://localhost:5173, proxies /api to :4100 (VITE_API
 
 Log in with `SEED_ADMIN_PHONE` and `SEED_ADMIN_PASSWORD`; the app then asks for a new password.
 
-Engineering works the same way from `engineering/server` and `engineering/client` (its seed adds the Bangladesh leave types). It doesn't need the Inventory server running; the apps never call each other.
+Engineering works the same way from `engineering/server` and `engineering/client`, on its own ports so both apps can run at once: API on `:4200`, client on `:5174` (from M5 its seed also adds the Bangladesh leave types). It doesn't need the Inventory server running; the apps never call each other.
 
 Checks, inside each project: `pnpm typecheck`, `pnpm lint`, `pnpm test`; in each client also `pnpm lint:ds`. From the repo root: `node tools/check-shared-copies`. The server's `pnpm lint` and `pnpm test` also cover `../shared`.
 
