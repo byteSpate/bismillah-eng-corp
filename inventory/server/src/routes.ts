@@ -12,6 +12,7 @@ import { salesRouter } from './modules/sales/sales.routes';
 import { exchangesRouter } from './modules/exchanges/exchanges.routes';
 import { refundsRouter } from './modules/refunds/refunds.routes';
 import { damagesRouter } from './modules/damages/damages.routes';
+import { supplierReturnsRouter } from './modules/supplier-returns/supplier-returns.routes';
 import { stockAdjustmentsRouter } from './modules/stock-adjustments/stock-adjustments.routes';
 import { settingsRouter } from './modules/settings/settings.routes';
 import { suppliersRouter } from './modules/suppliers/suppliers.routes';
@@ -35,6 +36,7 @@ export function apiRouter(): Router {
   router.use('/purchases', purchasesRouter);
   router.use('/sales', salesRouter);
   router.use('/damages', damagesRouter);
+  router.use('/supplier-returns', supplierReturnsRouter);
   router.use('/exchanges', exchangesRouter);
   router.use('/refunds', refundsRouter);
   router.use('/payments', paymentsRouter);

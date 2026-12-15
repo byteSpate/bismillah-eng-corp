@@ -131,7 +131,7 @@ export const AREAS = {
   supplierReturns: {
     path: '/stock/supplier-returns',
     title: 'Supplier returns',
-    permission: 'purchases.write',
+    permission: 'damage.manage',
     icon: RiArrowGoBackLine,
     milestone: 'M2',
   },
@@ -189,6 +189,7 @@ export const BUILT_AREAS: readonly AreaKey[] = [
   'adjust',
   'damage',
   'damageReport',
+  'supplierReturns',
   'customers',
   'suppliers',
   'products',
@@ -201,7 +202,7 @@ export const BUILT_AREAS: readonly AreaKey[] = [
 ];
 
 /** Areas whose nav link stays highlighted on their sub-pages and detail pages (Products → Categories, a product). */
-const PARENT_AREAS: readonly AreaKey[] = ['products', 'customers', 'suppliers', 'purchases', 'sales', 'exchanges', 'refunds', 'damage'];
+const PARENT_AREAS: readonly AreaKey[] = ['products', 'customers', 'suppliers', 'purchases', 'sales', 'exchanges', 'refunds', 'damage', 'supplierReturns'];
 
 function item(key: AreaKey, label?: string): NavItem {
   const area: Area = AREAS[key];
