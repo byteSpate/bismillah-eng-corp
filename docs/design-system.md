@@ -88,10 +88,10 @@ Status tints for badges are the same color at 15% opacity (`bg-success/15`).
 **Status colors** (one map in `@ui/status.ts`):
 | Color | Statuses |
 |---|---|
-| success | Paid, Approved, Present, Received, Delivered, In store, Active, Restored |
-| warning | Partial, Pending, Late, Partly delivered, Requested, In repair, Low stock, Locked, Held |
+| success | Paid, Approved, Present, Received, Delivered, In store, Active, Restored, Settled |
+| warning | Partial, Pending, Late, Partly delivered, Requested, In repair, Low stock, Locked, Held, Partly settled |
 | danger | Due, Rejected, Absent, Lost, Out of stock, Written off |
-| info | On leave, Invoiced, Issued, In use, Returned to supplier |
+| info | On leave, Invoiced, Issued, In use, Returned to supplier, Sent |
 | neutral (muted) | Draft, Holiday, Weekend, Sold, Voided, Disabled, Inactive |
 
 An unknown status still renders, as neutral text (`SOME_CODE` → "Some code").

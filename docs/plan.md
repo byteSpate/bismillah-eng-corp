@@ -6,6 +6,33 @@
 
 ---
 
+## 2026-12-15: M2 supplier returns built
+
+**Decided**
+1. **Owner answers** (2026-12-15, asked because the docs were silent):
+   - a CREDIT line is credited at **our cost** (qty × the damage record's unit cost), not an amount typed in;
+   - REPLACE qty the supplier never sends can be **switched to credit** at cost from the return page;
+   - Admin can **void** a return only **before any replacement has been received**;
+   - the slip given to the supplier **shows unit cost, line value and the credit**.
+2. **Built** on `feat/m2-supplier-returns` (FR-A6-02, FR-A6-03 slip):
+   - **API:** `POST /supplier-returns` (Idempotency-Key), `POST /supplier-returns/:id/replacements` and `/credit` (Idempotency-Key), `GET /supplier-returns`, `/supplier-returns/:id`, `/supplier-returns/:id/pdf`, `POST /supplier-returns/:id/void` (Admin).
+   - **UI:** Supplier returns list, New return (supplier + held damage with qty and Replace/Credit per line), and the return page (Print slip, Receive replacement, Switch to credit, Void).
+3. **Decisions where the docs were silent:**
+   - roles: Admin and Manager through `damage.manage` (trd says A M); the Supplier returns area moves from `purchases.write` to `damage.manage`; void is `records.void`;
+   - over-returns and settling more than is open → `409 OVER_RETURN`;
+   - replacements come in at the returned goods' cost, so the average cost doesn't move;
+   - supplier credit only lowers the supplier's balance; it is not a supplier advance for paying purchases (the advance formula is unchanged);
+   - any held damage can go to any active supplier; the damage record's `supplier` field is not set;
+   - a void is refused if a returned damage record has since been written off or restored;
+   - new schema fields: `lines.creditedQty`, `settlements`, `void`, `createdBy`; new statuses Sent / Partly settled / Settled.
+4. **Verified:** server typecheck, lint, full suite 206 tests (new: `supplier-returns.test.ts` 3, `supplier-returns.e2e.test.ts` 1; each checks `findDrift` is empty); client typecheck, lint, `lint:ds`, 19 unit tests, build (entry 239.61 kB gzip, under the 250 kB budget); `check-shared-copies` passes; Playwright 31 on a fresh dev DB, with new `supplier-return.spec.ts` 2. One run had a timeout in `parties.spec.ts` (staff quick-add dialog), which then passed twice on its own; it is an existing intermittent failure, not from this change.
+
+**Next**
+- Commit and PR `feat/m2-supplier-returns` → `inventory`.
+- Then the M2 gate (incl. NFR-3).
+
+---
+
 ## 2026-12-15: M2 exchange and refunds built
 
 **Decided**

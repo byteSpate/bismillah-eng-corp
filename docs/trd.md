@@ -416,8 +416,18 @@ Sale rules (M2): `total = Σ(qty × unitPrice − line discount) − discount + 
 |---|---|---|
 | POST | `/damages` `{ date, productId, qty, type, reason }`, Idempotency-Key | A M S (`damage.report`) |
 | GET | `/damages`, `/damages/:id`, `/damages/report.pdf` · POST `/damages/:id/write-off` `{ reason }`, `/damages/:id/restore` `{ note? }` | A M (`damage.manage`) · A (`stock.adjust`) |
-| POST | `/supplier-returns` `{ supplierId, date, lines:[{ damageId, qty, resolution }] }` · `/supplier-returns/:id/replacements` | A M |
-| GET | `/supplier-returns/:id/pdf` | A M |
+| POST | `/supplier-returns` `{ supplierId, date, lines:[{ damageId, qty, resolution }], note? }`, Idempotency-Key | A M (`damage.manage`) |
+| POST | `/supplier-returns/:id/replacements` and `/supplier-returns/:id/credit` `{ date, lines:[{ damageId, qty }], note? }`, Idempotency-Key | A M (`damage.manage`) |
+| GET | `/supplier-returns` `?q&supplierId&state&status&from&to`, `/supplier-returns/:id`, `/supplier-returns/:id/pdf` (slip) | A M (`damage.manage`) |
+| POST | `/supplier-returns/:id/void` `{ reason }` | A (`records.void`) |
+
+Supplier return rules (M2, FR-A6-02/03):
+- `resolution` is `REPLACE` or `CREDIT`. Lines come from `HELD` damage records, each once (`400`). More than is still held (`qty − returnedQty`) → `409 OVER_RETURN` at `lines.i.qty`. A record that is no longer held, an inactive supplier, a part unit of a whole-number unit, a future date or a date before the damage → `400`.
+- Saving takes each line out of damaged stock (`SUPPLIER_RETURN`) at the damage record's `unitCost` and raises its `returnedQty`; a record returned in full becomes `RETURNED_TO_SUPPLIER`. `CREDIT` lines are credited at once at our cost (qty × unit cost): one `SUPPLIER_CREDIT` ledger debit, which lowers what we owe the supplier.
+- `replacements` takes replacement qty into saleable stock (`REPLACEMENT_IN`) at the same cost. `credit` turns open replace qty the supplier won't replace into credit at cost (another `SUPPLIER_CREDIT`; parts add up to the line's cost exactly). Lines of `0` are skipped, at least one must be above 0 (`400`); more than is still open (`qty − replacedQty − creditedQty`) → `409 OVER_RETURN` at `lines.i.qty`; a voided return → `422`.
+- `state`: `SETTLED` when nothing is open, `PARTLY_SETTLED` once some replace qty came or was credited, else `SENT`.
+- Void (Admin, reason 3–300): refused once any replacement was received, or if a returned damage record has since been written off or restored (`422`). It puts the goods back into damaged stock, lowers the records' `returnedQty` (back to `HELD`) and reverses the credit.
+- The view is `{ id, returnNo, date, supplier{id,code,name}, value, creditAmount, openLines, state, status, createdBy, lines[{ damage{id,damageNo,type}, product{id,code,name,unit}, qty, unitCost, value, resolution, replacedQty, creditedQty, openQty, creditAmount }], settlements[{ kind: REPLACEMENT|CREDIT, date, lines[{ damageNo, productCode, qty, amount }], note, by, at }], note, void{reason,by,at}?, createdAt }`. The slip shows unit cost, line value, what we ask for, and the credit.
 | CRUD | `/expenses`, `/expense-categories` | A M |
 | GET | `/dashboard` | A M full · S daily |
 | GET | `/reports/daily?date=` | A M S |

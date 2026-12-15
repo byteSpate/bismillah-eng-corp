@@ -399,12 +399,16 @@ Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ damageNo:1 }
 ```
 returnNo: String! unique   supplier: → Supplier!   date: BizDate!
 lines: [{ damage: → Damage!, product: → Product!, qty: Qty!, unitCost: Cost!,
-          resolution: String! /* REPLACE | CREDIT */, creditAmount: Money = 0, replacedQty: Qty = 0 }]
+          resolution: String! /* REPLACE | CREDIT */, creditAmount: Money = 0, replacedQty: Qty = 0,
+          creditedQty: Qty = 0 /* REPLACE qty switched to credit */ }]
 creditAmount: Money = 0          // posted as SUPPLIER_CREDIT
 state: String = 'SENT'           // SENT | PARTLY_SETTLED | SETTLED
-note: String?   status: DocStatus = ACTIVE
-indexes: { supplier:1, date:-1 }
+settlements: [{ kind: String! /* REPLACEMENT | CREDIT */, date: BizDate!, lines: [{ damage: → Damage!, qty: Qty!, amount: Money = 0 }],
+                note: String?, by: → User?, at: Date! }]
+note: String?   status: DocStatus = ACTIVE   void?: {…}
+indexes: { supplier:1, date:-1 }, { date:-1 }
 ```
+Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ returnNo:1 } unique`. Saving writes a `SUPPLIER_RETURN` movement (DAMAGED −qty at the damage record's `unitCost`) per line and raises the record's `returnedQty` (returned in full → `RETURNED_TO_SUPPLIER`). CREDIT lines are credited at once at qty × `unitCost`; a REPLACE line's open qty (`qty − replacedQty − creditedQty`) is settled by `REPLACEMENT_IN` (SALEABLE +qty at `unitCost`) or switched to credit (owner's choice 2026-12-15). Credit posts `SUPPLIER_CREDIT` ledger debits. Movement and ledger refs are `{ type:'SUPPLIER_RETURN', no: returnNo }`. Admin voids only before any replacement arrives: the movements and ledger entries are reversed and `returnedQty` lowered (records back to `HELD`).
 
 ---
 

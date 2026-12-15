@@ -182,7 +182,7 @@ Notification "Refund requested: ৳ 450, EXC-2026-000012" (saved now; the bell c
 ### 4.7 Damage and supplier return
 1. **Report damage** (Staff/Manager/Admin): product, qty (≤ saleable stock), type, reason → stock moves to the damaged bucket.
 2. **Supplier return** (Manager/Admin): pick a supplier → select held damage records → qty + **Replace** or **Credit** per line → save → slip PDF. A credit lowers the supplier payable at once.
-3. When the replacement arrives: open the return → **Receive replacement** qty → saleable stock goes up.
+3. When the replacement arrives: open the return → **Receive replacement** qty → saleable stock goes up. If the supplier won't replace some of it: **Switch to credit** → that qty is credited at our cost. Admin can **void** a return before any replacement arrives (the goods go back to held damage and the credit is reversed).
 4. Admin can **write off** (it becomes a loss in P&L) or **restore** (found OK) held damage.
 
 ### 4.8 Stock count adjustment (Admin)
