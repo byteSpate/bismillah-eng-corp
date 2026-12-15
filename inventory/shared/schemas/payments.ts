@@ -1,7 +1,8 @@
 /**
- * Payments (schema.md §6, trd.md §6.4 `/payments`, app-flow.md §4.2a). M1 builds payments out to
- * suppliers: later payments against purchases and the opening payable, advances (money left
- * unallocated), and using an advance (method CREDIT_BALANCE). Payments in come with sales (M2).
+ * Payments (schema.md §6, trd.md §6.4 `/payments`, app-flow.md §4.2a and §4.4). Out to suppliers
+ * (M1): against purchases and the opening payable, advances (money left unallocated), and using an
+ * advance (method CREDIT_BALANCE). In from customers (M2): against sales and the opening due, the
+ * rest is customer credit, used the same way.
  */
 import { z } from 'zod';
 import { bizDateSchema } from '../dates';
@@ -26,6 +27,12 @@ export const SUPPLIER_METHOD_LABELS: Record<PaymentMethod, string> = {
   ...PAYMENT_METHOD_LABELS,
   CREDIT_BALANCE: 'Supplier advance',
 };
+/** On customer payments CREDIT_BALANCE means using the customer's credit. */
+export const CUSTOMER_METHOD_LABELS: Record<PaymentMethod, string> = {
+  ...PAYMENT_METHOD_LABELS,
+  CREDIT_BALANCE: 'Customer credit',
+};
+export const CUSTOMER_PAYMENT_DOC_TYPES = ['SALE', 'EXCHANGE', 'OPENING'] as const satisfies readonly (typeof PAYMENT_DOC_TYPES)[number][];
 
 const optionalText = (max: number) =>
   z
@@ -83,10 +90,48 @@ export const createPaymentSchema = z
 export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
 export type CreatePaymentFormInput = z.input<typeof createPaymentSchema>;
 
+/** A payment in from a customer (FR-A4-06): allocated to sales and/or the opening due; the rest is credit. */
+export const createReceiptSchema = z
+  .object({
+    direction: z.literal('IN'),
+    customerId: objectIdSchema,
+    date: bizDateSchema,
+    method: z.enum(PAYMENT_METHODS),
+    amount: moneySchema.refine((v) => v > 0, 'Enter an amount above 0'),
+    reference: optionalText(100),
+    note: optionalText(300),
+    allocations: z
+      .array(z.object({ docType: z.enum(CUSTOMER_PAYMENT_DOC_TYPES), docId: objectIdSchema, amount: moneySchema }))
+      .max(500)
+      .transform((list) => list.filter((a) => a.amount > 0)),
+  })
+  .superRefine((p, ctx) => {
+    const keys = p.allocations.map((a) => `${a.docType}:${a.docId}`);
+    if (new Set(keys).size !== keys.length) {
+      ctx.addIssue({ code: 'custom', path: ['allocations'], message: 'A sale is in the list twice' });
+      return;
+    }
+    const allocated = p.allocations.reduce((s, a) => s + a.amount, 0);
+    if (allocated > p.amount) {
+      ctx.addIssue({ code: 'custom', path: ['amount'], message: 'The amounts against sales add up to more than the payment' });
+    } else if (p.method === 'CREDIT_BALANCE' && allocated !== p.amount) {
+      ctx.addIssue({ code: 'custom', path: ['amount'], message: 'Put all of the credit used against sales or the opening due' });
+    }
+  });
+export type CreateReceiptInput = z.infer<typeof createReceiptSchema>;
+export type CreateReceiptFormInput = z.input<typeof createReceiptSchema>;
+
+/** POST /payments takes either, by `direction`. */
+export const paymentInputSchema = z.discriminatedUnion('direction', [createPaymentSchema, createReceiptSchema]);
+export type PaymentInput = z.infer<typeof paymentInputSchema>;
+
 // ---------- reading ----------
 export const paymentListQuerySchema = listQuerySchema
   .extend({
+    /** OUT (supplier vouchers) unless asked; Showroom staff may list IN only. */
+    direction: z.enum(PAYMENT_DIRECTIONS).default('OUT'),
     supplierId: objectIdSchema.optional(),
+    customerId: objectIdSchema.optional(),
     method: z.enum(PAYMENT_METHODS).optional(),
     status: z.enum(DOC_STATUSES).optional(),
     from: bizDateSchema.optional(),
@@ -124,7 +169,7 @@ export const paymentViewSchema = paymentListItemSchema.extend({
     z.object({
       docType: z.enum(PAYMENT_DOC_TYPES),
       docId: z.string(),
-      /** The document number, or "Opening payable". */
+      /** The document number, or "Opening payable" / "Opening due". */
       no: z.string(),
       /** The document's date; null for the opening payable. */
       date: z.string().nullable(),
@@ -163,3 +208,22 @@ export const supplierDuesSchema = z.object({
   ),
 });
 export type SupplierDues = z.infer<typeof supplierDuesSchema>;
+
+// ---------- what a customer can pay against ----------
+export const customerDuesQuerySchema = z.object({ customerId: objectIdSchema });
+export type CustomerDuesQuery = z.infer<typeof customerDuesQuerySchema>;
+
+export const customerDuesSchema = z.object({
+  customer: partyRef.extend({ phone: z.string().nullable(), isActive: z.boolean() }),
+  /** What they owe now (ledger); below 0 when they have credit. */
+  balance: z.string(),
+  /** Money paid and not allocated to an active sale or the opening due: usable as CREDIT_BALANCE. */
+  credit: z.string(),
+  /** Only after the opening balance is locked and while some of it is unpaid. */
+  opening: z.object({ due: z.string(), paid: z.string(), left: z.string() }).nullable(),
+  /** Active sales with something still due, oldest first. */
+  sales: z.array(z.object({ id: z.string(), saleNo: z.string(), date: z.string(), total: z.string(), paidAmount: z.string(), due: z.string() })),
+  /** Active exchanges where the customer still owes part of the difference, oldest first. */
+  exchanges: z.array(z.object({ id: z.string(), exchangeNo: z.string(), date: z.string(), total: z.string(), paidAmount: z.string(), due: z.string() })),
+});
+export type CustomerDues = z.infer<typeof customerDuesSchema>;

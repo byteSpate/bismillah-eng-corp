@@ -77,7 +77,8 @@ Status tints for badges are the same color at 15% opacity (`bg-success/15`).
 | `LineItems` | Editable item rows for sale, purchase, PO, challan, invoice |
 | `Facts` | The facts grid of a detail page: label over value, 2 columns, 4 on wide screens |
 | `linkClass` | Class for a text link, e.g. a name in a list that opens its detail page |
-| `ProductPicker` (catalog feature, not `@ui`) | Type a code or name, pick an active product from the list below the field. Used by opening stock; POS and purchases reuse it |
+| `ProductPicker` (catalog feature, not `@ui`) | Type a code or name, pick an active product from the list below the field; **Enter** takes the first match (an exact code comes first), so a barcode scan adds the product. Takes the price `tier` (the POS). Used by opening stock, purchases and the POS |
+| `CustomerPicker` (customers feature, not `@ui`) | Type a name, phone or code, pick an active customer. Used by the POS |
 | `SupplierPicker` (suppliers feature, not `@ui`) | Type a name, phone or code, pick an active supplier from the list below the field. Used by Record purchase; payments out will reuse it |
 | `Money` | Formats `৳ 1,23,456.00`; negative values in `danger` with parentheses |
 | `StatusBadge` | Shows any status with its color (table below) |
@@ -87,10 +88,10 @@ Status tints for badges are the same color at 15% opacity (`bg-success/15`).
 **Status colors** (one map in `@ui/status.ts`):
 | Color | Statuses |
 |---|---|
-| success | Paid, Approved, Present, Received, Delivered, In store, Active |
-| warning | Partial, Pending, Late, Partly delivered, Requested, In repair, Low stock, Locked |
-| danger | Due, Rejected, Absent, Lost, Out of stock |
-| info | On leave, Invoiced, Issued, In use |
+| success | Paid, Approved, Present, Received, Delivered, In store, Active, Restored, Settled |
+| warning | Partial, Pending, Late, Partly delivered, Requested, In repair, Low stock, Locked, Held, Partly settled |
+| danger | Due, Rejected, Absent, Lost, Out of stock, Written off |
+| info | On leave, Invoiced, Issued, In use, Returned to supplier, Sent |
 | neutral (muted) | Draft, Holiday, Weekend, Sold, Voided, Disabled, Inactive |
 
 An unknown status still renders, as neutral text (`SOME_CODE` → "Some code").

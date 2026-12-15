@@ -15,7 +15,16 @@ const FIELDS = ['name', 'type', 'phone', 'email', 'address', 'binNo', 'creditLim
  * Add or edit a customer. Showroom staff get the POS quick-add (name, phone, type); the opening due
  * shows only for Admin (FR-A2-02).
  */
-export function CustomerFormDialog({ customer, onClose }: { customer: CustomerView | null; onClose: () => void }) {
+export function CustomerFormDialog({
+  customer,
+  onClose,
+  onSaved,
+}: {
+  customer: CustomerView | null;
+  onClose: () => void;
+  /** The POS quick-add picks the new customer at once. */
+  onSaved?: (saved: CustomerView) => void;
+}) {
   const { can } = useAuth();
   const full = can('customers.manage');
   const opening = can('opening.manage');
@@ -41,8 +50,9 @@ export function CustomerFormDialog({ customer, onClose }: { customer: CustomerVi
     const values = form.getValues();
     const input: CustomerFormInput = full ? values : { name: values.name, phone: values.phone, type: values.type };
     try {
-      await save.mutateAsync(customer ? { id: customer.id, input } : { id: null, input });
+      const saved = await save.mutateAsync(customer ? { id: customer.id, input } : { id: null, input });
       toast.success(customer ? 'Customer saved' : 'Customer added');
+      onSaved?.(saved);
       onClose();
     } catch (err) {
       showError(err, { setError: form.setError, fields: FIELDS });

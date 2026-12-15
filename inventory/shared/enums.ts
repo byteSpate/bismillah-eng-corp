@@ -51,7 +51,10 @@ export type PriceTier = (typeof PRICE_TIERS)[number];
 /** Customer type sets the price tier at the POS (prd.md FR-A4-01). */
 export const CUSTOMER_TYPES = ['RETAIL', 'DISTRIBUTOR'] as const;
 export type CustomerType = (typeof CUSTOMER_TYPES)[number];
-export const CUSTOMER_TYPE_LABELS: Record<CustomerType, string> = { RETAIL: 'Retail', DISTRIBUTOR: 'Distributor' };
+export const CUSTOMER_TYPE_LABELS: Record<CustomerType, string> = {
+  RETAIL: 'Retail',
+  DISTRIBUTOR: 'Distributor',
+};
 
 /** Stock movement types (schema.md §2 stockMovements, Inventory). */
 export const STOCK_MOVEMENT_TYPES = [
@@ -63,6 +66,7 @@ export const STOCK_MOVEMENT_TYPES = [
   'EXCHANGE_OUT',
   'DAMAGE_OUT',
   'DAMAGE_RESTORE',
+  'DAMAGE_WRITE_OFF',
   'SUPPLIER_RETURN',
   'REPLACEMENT_IN',
   'ADJUSTMENT',
@@ -78,11 +82,36 @@ export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   EXCHANGE_OUT: 'Exchange out',
   DAMAGE_OUT: 'Damaged',
   DAMAGE_RESTORE: 'Damage restored',
+  DAMAGE_WRITE_OFF: 'Damage written off',
   SUPPLIER_RETURN: 'Supplier return',
   REPLACEMENT_IN: 'Replacement',
   ADJUSTMENT: 'Adjustment',
   VOID_REVERSAL: 'Void',
 };
+/** Damage records (schema.md §7 damages, FR-A6-01). */
+export const DAMAGE_TYPES = ['BROKEN', 'DEFECTIVE', 'EXPIRED', 'LOST', 'OTHER'] as const;
+export type DamageType = (typeof DAMAGE_TYPES)[number];
+export const DAMAGE_TYPE_LABELS: Record<DamageType, string> = {
+  BROKEN: 'Broken',
+  DEFECTIVE: 'Defective',
+  EXPIRED: 'Expired',
+  LOST: 'Lost',
+  OTHER: 'Other',
+};
+export const DAMAGE_STATES = ['HELD', 'RETURNED_TO_SUPPLIER', 'WRITTEN_OFF', 'RESTORED'] as const;
+export type DamageState = (typeof DAMAGE_STATES)[number];
+export const DAMAGE_SOURCES = ['STOCK', 'EXCHANGE'] as const;
+export type DamageSource = (typeof DAMAGE_SOURCES)[number];
+/** Supplier returns (schema.md §7 supplierReturns, FR-A6-02): what the supplier does per line. */
+export const SUPPLIER_RETURN_RESOLUTIONS = ['REPLACE', 'CREDIT'] as const;
+export type SupplierReturnResolution = (typeof SUPPLIER_RETURN_RESOLUTIONS)[number];
+export const SUPPLIER_RETURN_RESOLUTION_LABELS: Record<SupplierReturnResolution, string> = {
+  REPLACE: 'Replace',
+  CREDIT: 'Credit',
+};
+/** SENT: replacements still to come, none yet · PARTLY_SETTLED: some came or were credited · SETTLED: nothing open. */
+export const SUPPLIER_RETURN_STATES = ['SENT', 'PARTLY_SETTLED', 'SETTLED'] as const;
+export type SupplierReturnState = (typeof SUPPLIER_RETURN_STATES)[number];
 /** SALEABLE feeds `stockQty`, DAMAGED feeds `damagedQty`. */
 export const STOCK_BUCKETS = ['SALEABLE', 'DAMAGED'] as const;
 export type StockBucket = (typeof STOCK_BUCKETS)[number];
@@ -136,11 +165,32 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   CREDIT_BALANCE: 'Credit balance',
 };
 /** Money actually handed over; CREDIT_BALANCE (using an advance) is for the payments screens. */
-export const CASH_PAYMENT_METHODS = PAYMENT_METHODS.filter((m): m is Exclude<PaymentMethod, 'CREDIT_BALANCE'> => m !== 'CREDIT_BALANCE');
+export const CASH_PAYMENT_METHODS = PAYMENT_METHODS.filter(
+  (m): m is Exclude<PaymentMethod, 'CREDIT_BALANCE'> => m !== 'CREDIT_BALANCE',
+);
 
 /** Purchases (schema.md §4): how much of the ordered goods has come in. */
 export const RECEIVE_STATUSES = ['PENDING', 'PARTIAL', 'RECEIVED'] as const;
 export type ReceiveStatus = (typeof RECEIVE_STATUSES)[number];
+
+/** Exchanges (schema.md §5): how a returned line comes back. GOOD → saleable stock, FAULTY → a damage record. */
+export const RETURN_CONDITIONS = ['GOOD', 'FAULTY'] as const;
+export type ReturnCondition = (typeof RETURN_CONDITIONS)[number];
+export const RETURN_CONDITION_LABELS: Record<ReturnCondition, string> = { GOOD: 'Good', FAULTY: 'Faulty' };
+
+/** How an exchange's difference is settled. */
+export const EXCHANGE_SETTLEMENTS = ['EVEN', 'CUSTOMER_PAYS', 'CUSTOMER_CREDIT', 'REFUND_REQUESTED'] as const;
+export type ExchangeSettlement = (typeof EXCHANGE_SETTLEMENTS)[number];
+export const EXCHANGE_SETTLEMENT_LABELS: Record<ExchangeSettlement, string> = {
+  EVEN: 'Settled even',
+  CUSTOMER_PAYS: 'Customer pays',
+  CUSTOMER_CREDIT: 'Customer credit',
+  REFUND_REQUESTED: 'Refund requested',
+};
+
+/** Cash refunds (schema.md §5 refunds): Admin approves or rejects. */
+export const REFUND_STATUSES = ['REQUESTED', 'APPROVED', 'REJECTED'] as const;
+export type RefundStatus = (typeof REFUND_STATUSES)[number];
 
 export const PAYMENT_DIRECTIONS = ['IN', 'OUT'] as const;
 export type PaymentDirection = (typeof PAYMENT_DIRECTIONS)[number];
@@ -151,5 +201,8 @@ export type PaymentDirection = (typeof PAYMENT_DIRECTIONS)[number];
 export const PAYMENT_DOC_TYPES = ['SALE', 'EXCHANGE', 'PURCHASE', 'REFUND', 'OPENING'] as const;
 export type PaymentDocType = (typeof PAYMENT_DOC_TYPES)[number];
 /** What a supplier payment can be allocated to. */
-export const SUPPLIER_PAYMENT_DOC_TYPES = ['PURCHASE', 'OPENING'] as const satisfies readonly PaymentDocType[];
+export const SUPPLIER_PAYMENT_DOC_TYPES = [
+  'PURCHASE',
+  'OPENING',
+] as const satisfies readonly PaymentDocType[];
 export type SupplierPaymentDocType = (typeof SUPPLIER_PAYMENT_DOC_TYPES)[number];

@@ -6,6 +6,150 @@
 
 ---
 
+## 2026-12-15: M2 gate green
+
+**Decided**
+1. **The M2 test gate passes** on `inventory` (e9f03c9) plus a new gate test on `feat/m2-gate`. Against the M2 row of the milestone table:
+   - **race test** (two sales of the last unit at once, one succeeds): `sales.test.ts` "NFR-9 / FR-A4-03 …";
+   - **exchange math cases:** `shared/calc.test.ts` (saleLineNets, returnValue, exchangeTotals), `exchanges.test.ts`, client `exchange-draft.test.ts`;
+   - **walk-in due blocked:** `sales.test.ts`, `sales.e2e.test.ts`, and again in the gate test;
+   - **all slips print:** each feature's e2e test and Playwright spec, and the NFR-4 test below.
+2. **Movement sums = product counters after a mixed M2 run:** `server/test/m2-gate.test.ts` runs a part-paid sale, a later customer payment, an exchange where the customer pays, a faulty return refunded by Admin, shelf damage, a supplier return (credit, one replacement, one switched to credit) and a voided walk-in sale on the same products, then checks stock per product, `findDrift` and the `stock:integrity` job (no drift), and that the customer's and supplier's cached balances equal their ledgers (schema.md §12 rules 1 and 10).
+3. **NFR-3 now has a test:** 20 sales of 30 lines each (stock, ledger, receipt and number) through the API, p95 < 1 s.
+4. **NFR-4 now has a test:** the sale invoice, money receipt, refund voucher, exchange slip, damage report, supplier return slip, purchase and customer ledger PDFs, 5 runs each, every run < 1.5 s. Both are in-memory DB numbers; NFR-3 and NFR-4 are measured again on the host at deploy, like NFR-1 and NFR-2.
+5. **Verified:** server typecheck, lint and the full suite (35 files, 209 tests, 3 new); `check-shared-copies`. No client code changed since PR #18, so the client checks and the Playwright run recorded in the supplier returns entry stand.
+
+**Next**
+- PR `feat/m2-gate` → `inventory`, then PR `inventory` → `main` (M2).
+- M3 (Engineering foundation) from `engineering`, after `main` is merged into it.
+
+**Open**
+- Still open from the low stock entry: should Admin's nav have a Low stock link?
+
+---
+
+## 2026-12-15: M2 supplier returns built
+
+**Decided**
+1. **Owner answers** (2026-12-15, asked because the docs were silent):
+   - a CREDIT line is credited at **our cost** (qty × the damage record's unit cost), not an amount typed in;
+   - REPLACE qty the supplier never sends can be **switched to credit** at cost from the return page;
+   - Admin can **void** a return only **before any replacement has been received**;
+   - the slip given to the supplier **shows unit cost, line value and the credit**.
+2. **Built** on `feat/m2-supplier-returns` (FR-A6-02, FR-A6-03 slip):
+   - **API:** `POST /supplier-returns` (Idempotency-Key), `POST /supplier-returns/:id/replacements` and `/credit` (Idempotency-Key), `GET /supplier-returns`, `/supplier-returns/:id`, `/supplier-returns/:id/pdf`, `POST /supplier-returns/:id/void` (Admin).
+   - **UI:** Supplier returns list, New return (supplier + held damage with qty and Replace/Credit per line), and the return page (Print slip, Receive replacement, Switch to credit, Void).
+3. **Decisions where the docs were silent:**
+   - roles: Admin and Manager through `damage.manage` (trd says A M); the Supplier returns area moves from `purchases.write` to `damage.manage`; void is `records.void`;
+   - over-returns and settling more than is open → `409 OVER_RETURN`;
+   - replacements come in at the returned goods' cost, so the average cost doesn't move;
+   - supplier credit only lowers the supplier's balance; it is not a supplier advance for paying purchases (the advance formula is unchanged);
+   - any held damage can go to any active supplier; the damage record's `supplier` field is not set;
+   - a void is refused if a returned damage record has since been written off or restored;
+   - new schema fields: `lines.creditedQty`, `settlements`, `void`, `createdBy`; new statuses Sent / Partly settled / Settled.
+4. **Verified:** server typecheck, lint, full suite 206 tests (new: `supplier-returns.test.ts` 3, `supplier-returns.e2e.test.ts` 1; each checks `findDrift` is empty); client typecheck, lint, `lint:ds`, 19 unit tests, build (entry 239.61 kB gzip, under the 250 kB budget); `check-shared-copies` passes; Playwright 31 on a fresh dev DB, with new `supplier-return.spec.ts` 2. One run had a timeout in `parties.spec.ts` (staff quick-add dialog), which then passed twice on its own; it is an existing intermittent failure, not from this change.
+
+**Next**
+- Commit and PR `feat/m2-supplier-returns` → `inventory`.
+- Then the M2 gate (incl. NFR-3).
+
+---
+
+## 2026-12-15: M2 exchange and refunds built
+
+**Decided**
+1. **Owner answers** (2026-12-13, asked because the docs were silent):
+   - a returned line is worth its **net paid share**: its line total, less its share of the invoice discount, plus its share of VAT; extra charges are not refunded;
+   - replacements are charged VAT at the **original sale's rate**, with no discount or extra charges;
+   - Admin can **void** an exchange (`records.void`), refused once its credit was used or its refund paid;
+   - refunds come **from an exchange** or from a named customer's **existing credit** (up to that credit);
+   - the Refunds list and requests are open to all three roles (`refunds.request`); only Admin approves or rejects (`refunds.decide`);
+   - a walk-in owed money must be **added as a customer** (name + phone), for credit or a refund; a rejected refund stays as their credit;
+   - staff find an older sale **by sale number or customer phone** (no costs shown);
+   - menus: Admin and Manager get **Exchanges** and **Refunds** links on the Sales page header and a **Return / Exchange** button on each sale; staff get an **Exchange** menu item next to Today's sales, with Refunds reachable from it.
+2. **Built** on `feat/m2-exchanges` (FR-A5-01…05):
+   - **API:** `GET /exchanges/returnable?q`, `POST /exchanges` (Idempotency-Key), `GET /exchanges`, `/exchanges/:id`, `/exchanges/:id/pdf` (slip), `POST /exchanges/:id/void` (Admin); `GET/POST /refunds`, `GET /refunds/:id`, `POST /refunds/:id/approve` and `/reject` (Admin).
+   - **Shared:** `saleLineNets`, `returnValue`, `exchangeTotals` in `@shared/calc`.
+   - **UI:** Return / exchange page, Exchanges list and detail, Refunds list, Refund credit and refund detail.
+   - **Receipts:** money receipts can pay an exchange's due (`EXCHANGE` allocations, `customer-dues.exchanges`).
+3. **Decisions where the docs were silent:**
+   - `settlement` is checked against the difference (a mismatch → `422` at `settlement`); `payments` is an array as at the POS, replacing trd's `payment?`;
+   - the returnable lookup is `GET /exchanges/returnable?q`, replacing trd's `/sales/:id/returnable`;
+   - over-returns → `409 OVER_RETURN`; deciding a refund twice → `409 ALREADY_DECIDED`;
+   - a walk-in's phone that already belongs to a customer reuses that customer;
+   - a refund always has a customer; `POST /refunds` takes no `exchangeId` (an exchange makes its own refund);
+   - a waiting or approved refund holds that much credit;
+   - a refund voucher (`PV-…` to a customer, allocated to `REFUND`) can't be voided; its PDF reuses `/payments/:id/pdf` (`payments.out`), and there is no separate refund PDF;
+   - staff list and open today's exchanges only;
+   - exchanges and refund approvals can't be future-dated;
+   - faulty returns go to damaged stock at the sale line's unit cost, with a held `source: EXCHANGE` damage record;
+   - a customer's exchange due checks the credit limit as at the POS;
+   - notifications `REFUND_REQUESTED` (to Admins) and `REFUND_DECIDED` (to the requester) are saved now; the bell UI comes later;
+   - a sale can't be voided while an exchange against it is active.
+4. **Verified:** server typecheck, lint, 202 tests (new: `exchanges.test.ts` 4, `exchanges.e2e.test.ts` 1, 3 calc tests); client typecheck, lint, `lint:ds`, 19 unit tests (2 new in `exchange-draft.test.ts`), build (entry 239.39 kB gzip as Vite reports it, under the 250 kB budget); Playwright 29 tests on a fresh dev DB (new `exchange.spec.ts`; `shell.spec.ts` now expects the staff **Exchange** item); `stock:integrity` no drift; `check-shared-copies` passes.
+
+**Next**
+- PR `feat/m2-exchanges` → `inventory`.
+- M2 next: supplier returns (they raise `returnedQty` on damage records), then the M2 gate (incl. NFR-3).
+
+---
+
+## 2026-12-13: M2 damage built
+
+**Decided**
+1. **Owner answers** (asked because the docs were silent): a write-off is its own movement type `DAMAGE_WRITE_OFF`; write-off and restore act on **all still held** of a record, never part; the printed damage report is **one list for a date range** (with type and state filters); write-off and restore are gated by `stock.adjust` (Admin).
+2. **Built** on `feat/m2-damage` (FR-A6-01, FR-A6-03 damage report): `POST /damages` (Idempotency-Key; A M S), `GET /damages`, `/damages/:id`, `/damages/report.pdf` (A M), `POST /damages/:id/write-off` and `/restore` (Admin). UI: **Damage report** form (`/stock/damage/report`, Staff's menu and the Damage page's button), **Damage** list with date, type and state filters and Print report (`/stock/damage`), the record page with Write off / Restore to stock (`/stock/damage/:id`). Rules are in trd.md §6.4.
+3. **Decisions where the docs were silent:** damage can't be dated in the future; staff see only the report form (the list is `damage.manage`); a record keeps `decision { by, at, note }`; restore puts the goods back at the cost they left at; status colors: Held warning, Restored success, Written off danger, Returned to supplier info.
+4. **Verified:** server typecheck, lint, 194 tests (4 new: `damages.test.ts` incl. a write-off/restore race, `damages.e2e.test.ts`); client typecheck, lint, `lint:ds`, 17 unit tests, build (entry 235,464 B at gzip level 9); Playwright 27 tests on a fresh dev DB (new `damage.spec.ts`; `parties.spec` timed out once under load and passed 6/6 when repeated); `stock:integrity` no drift afterwards.
+
+**Next**
+- PR `feat/m2-damage` → `inventory`.
+- M2 next: exchange and refunds (faulty returns create `source: EXCHANGE` damage), supplier returns (they raise `returnedQty`), then the M2 gate (incl. NFR-3).
+
+## 2026-12-13: M2 customer payments built
+
+**Decided**
+1. **Built** on `feat/m2-customer-payments` (FR-A4-06): `POST /payments` takes `direction: IN` from customers (`payments.in`, A M S); `GET /payments?direction=IN`, `/payments/:id`, `/payments/:id/pdf` (money receipt) open to staff for receipts only; the new `GET /payments/customer-dues`. UI: **Receive payment** on the customer page and on a sale with a due (`/customers/receipts/new`), **Money receipts** list (`/customers/receipts`, linked from Customers) and the receipt page (`/customers/receipts/:id`). Rules are in trd.md §6.4.
+2. **Decisions where the docs were silent** (mirroring supplier payments, owner's choices 2026-12-10/12):
+   - a receipt can pay sales and the customer's opening due (after lock);
+   - money left over is customer credit, used later as `CREDIT_BALANCE` (no ledger entry);
+   - the form places the amount oldest due first as it is typed, until a row is edited by hand;
+   - a walk-in's receipt can't be voided alone (void the sale);
+   - voiding a sale is refused while one of its receipts also holds credit (void that receipt first), so credit can't vanish.
+   - The receipts list sits under Customers (nav stays as app-flow.md §3 lists it).
+3. **Verified:** server typecheck, lint, 190 tests (5 new: `customer-payments.test.ts` incl. the race test, `customer-payments.e2e.test.ts`); client typecheck, lint, `lint:ds`, 17 unit tests, build (entry 235,087 B at gzip level 9); Playwright 25 tests on a fresh dev DB (new `receipts.spec.ts`); `stock:integrity` no drift afterwards.
+
+**Next**
+- PR `feat/m2-customer-payments` → `inventory`.
+- M2 next: damage, exchange and refunds, supplier returns, then the M2 gate (incl. NFR-3).
+
+## 2026-12-13: M2 POS sale built
+
+**Decided**
+1. **Owner answers (prd.md §10):** thermal receipts: A4 PDF only for now (item 5); language: English UI and PDFs, Bangla names are fine (item 6); mobile-banking fees: ignored (item 7); a voided sale voids its money receipts too, walk-in or named customer (the money is handed back).
+2. **Built** on `feat/m2-sales`: `POST /sales` (Idempotency-Key), `GET /sales`, `/sales/:id`, `/sales/:id/pdf` (A4 invoice), `/sales/today-summary`, the new `GET /sales/pos-config` (VAT rates for the POS without `settings.manage`) and `POST /sales/:id/void` (Admin). UI: **POS** (`/pos`), **Sales** (`/sales`), **Today's sales** (`/sales/today`) and the sale page (`/sales/:id`). Rules are in trd.md §6.4.
+3. **Decisions where the docs were silent:**
+   - payments sent with a sale may not pass the total; the POS works out the change from the cash rows and sends only what is kept;
+   - each payment line is its own money receipt `MR-…` (`party: null` for a walk-in); only named customers get ledger entries (`SALE` debit, `PAYMENT_IN` credits);
+   - Showroom staff can't sell below average cost (field error at the price); Managers and Admins can;
+   - credit limit: Staff are refused, Manager/Admin confirm (`confirmOverLimit`);
+   - `vatRate` must be one of the allowed rates;
+   - Showroom staff see today's sales only (all counters) and no cost;
+   - `CREDIT_BALANCE` is not offered at the POS until exchanges/credits are built;
+   - the cart lives in sessionStorage (key `pos-cart`) with its Idempotency-Key, so a refresh or a retry can't sell twice;
+   - changing the customer moves lines still at the tier price to the new tier's price.
+4. **Product picker:** Enter takes the first match (barcode scans), and it takes a price tier. **Customer quick-add** at the POS picks the new customer.
+5. **Verified:** server typecheck, lint, 185 tests (6 new: `sales.test.ts` incl. the NFR-9 race test, `sales.e2e.test.ts`); client typecheck, lint, `lint:ds`, 17 unit tests (4 new cart tests), build (entry 234,400 B at gzip level 9); Playwright 24 tests on a fresh dev DB (new `sales.spec.ts`); `stock:integrity` no drift afterwards.
+
+**Next**
+- PR `feat/m2-sales` → `inventory`.
+- M2 next: customer payments in (FR-A4-06), then damage, exchange and refunds, supplier returns, then the M2 gate (incl. NFR-3).
+
+**Open**
+- Still open: should Admin's nav have a Low stock link?
+
+---
+
 ## 2026-12-13: M1 gate green
 
 **Decided**

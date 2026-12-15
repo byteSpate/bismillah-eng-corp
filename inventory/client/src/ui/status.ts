@@ -13,6 +13,8 @@ export const STATUS: Record<string, { tone: BadgeTone; label: string }> = {
   DELIVERED: { tone: 'success', label: 'Delivered' },
   IN_STORE: { tone: 'success', label: 'In store' },
   ACTIVE: { tone: 'success', label: 'Active' },
+  RESTORED: { tone: 'success', label: 'Restored' },
+  SETTLED: { tone: 'success', label: 'Settled' },
   // warning
   PARTIAL: { tone: 'warning', label: 'Partial' },
   PENDING: { tone: 'warning', label: 'Pending' },
@@ -22,17 +24,22 @@ export const STATUS: Record<string, { tone: BadgeTone; label: string }> = {
   IN_REPAIR: { tone: 'warning', label: 'In repair' },
   LOW_STOCK: { tone: 'warning', label: 'Low stock' },
   LOCKED: { tone: 'warning', label: 'Locked' },
+  HELD: { tone: 'warning', label: 'Held' },
+  PARTLY_SETTLED: { tone: 'warning', label: 'Partly settled' },
   // danger
   DUE: { tone: 'danger', label: 'Due' },
   REJECTED: { tone: 'danger', label: 'Rejected' },
   ABSENT: { tone: 'danger', label: 'Absent' },
   LOST: { tone: 'danger', label: 'Lost' },
   OUT_OF_STOCK: { tone: 'danger', label: 'Out of stock' },
+  WRITTEN_OFF: { tone: 'danger', label: 'Written off' },
   // info
   ON_LEAVE: { tone: 'info', label: 'On leave' },
   INVOICED: { tone: 'info', label: 'Invoiced' },
   ISSUED: { tone: 'info', label: 'Issued' },
   IN_USE: { tone: 'info', label: 'In use' },
+  RETURNED_TO_SUPPLIER: { tone: 'info', label: 'Returned to supplier' },
+  SENT: { tone: 'info', label: 'Sent' },
   // neutral
   DRAFT: { tone: 'neutral', label: 'Draft' },
   HOLIDAY: { tone: 'neutral', label: 'Holiday' },

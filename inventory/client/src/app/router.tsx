@@ -25,6 +25,26 @@ const ChangePasswordPage = page(
 );
 
 const BUILT: Partial<Record<AreaKey, ComponentType>> = {
+  pos: page(
+    () => import('../features/sales/pages/pos-page'),
+    (m) => m.PosPage,
+  ),
+  sales: page(
+    () => import('../features/sales/pages/sales-page'),
+    (m) => m.SalesPage,
+  ),
+  todaySales: page(
+    () => import('../features/sales/pages/sales-page'),
+    (m) => m.TodaySalesPage,
+  ),
+  exchanges: page(
+    () => import('../features/exchanges/pages/exchange-pages'),
+    (m) => m.ExchangesPage,
+  ),
+  refunds: page(
+    () => import('../features/exchanges/pages/refund-pages'),
+    (m) => m.RefundsPage,
+  ),
   customers: page(
     () => import('../features/customers/pages/customers-page'),
     (m) => m.CustomersPage,
@@ -73,6 +93,18 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/stock-adjustments/pages'),
     (m) => m.StockAdjustmentsPage,
   ),
+  damage: page(
+    () => import('../features/damage/pages/damage-pages'),
+    (m) => m.DamagesPage,
+  ),
+  damageReport: page(
+    () => import('../features/damage/pages/damage-pages'),
+    (m) => m.ReportDamagePage,
+  ),
+  supplierReturns: page(
+    () => import('../features/supplier-returns/pages/supplier-return-pages'),
+    (m) => m.SupplierReturnsPage,
+  ),
   lowStock: page(
     () => import('../features/catalog/pages/low-stock-page'),
     (m) => m.LowStockPage,
@@ -82,12 +114,84 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
 /** Detail pages under an area (design-system.md §6): the area's nav link stays highlighted. */
 const DETAILS: readonly { path: string; title: string; permission: Permission; Page: ComponentType }[] = [
   {
+    path: '/sales/exchanges/new',
+    title: 'Return / exchange',
+    permission: 'exchanges.create',
+    Page: page(
+      () => import('../features/exchanges/pages/new-exchange-page'),
+      (m) => m.NewExchangePage,
+    ),
+  },
+  {
+    path: '/sales/exchanges/:id',
+    title: 'Exchange',
+    permission: 'exchanges.create',
+    Page: page(
+      () => import('../features/exchanges/pages/exchange-pages'),
+      (m) => m.ExchangePage,
+    ),
+  },
+  {
+    path: '/sales/refunds/new',
+    title: 'Refund credit',
+    permission: 'refunds.request',
+    Page: page(
+      () => import('../features/exchanges/pages/refund-pages'),
+      (m) => m.NewRefundPage,
+    ),
+  },
+  {
+    path: '/sales/refunds/:id',
+    title: 'Refund',
+    permission: 'refunds.request',
+    Page: page(
+      () => import('../features/exchanges/pages/refund-pages'),
+      (m) => m.RefundPage,
+    ),
+  },
+  {
+    path: '/sales/:id',
+    title: 'Sale',
+    permission: 'sales.read',
+    Page: page(
+      () => import('../features/sales/pages/sale-page'),
+      (m) => m.SalePage,
+    ),
+  },
+  {
     path: '/products/:id',
     title: 'Product',
     permission: 'products.write',
     Page: page(
       () => import('../features/catalog/pages/product-page'),
       (m) => m.ProductPage,
+    ),
+  },
+  {
+    path: '/customers/receipts',
+    title: 'Money receipts',
+    permission: 'payments.in',
+    Page: page(
+      () => import('../features/payments/pages/receipt-pages'),
+      (m) => m.ReceiptsPage,
+    ),
+  },
+  {
+    path: '/customers/receipts/new',
+    title: 'Receive payment',
+    permission: 'payments.in',
+    Page: page(
+      () => import('../features/payments/pages/receipt-pages'),
+      (m) => m.NewReceiptPage,
+    ),
+  },
+  {
+    path: '/customers/receipts/:id',
+    title: 'Money receipt',
+    permission: 'payments.in',
+    Page: page(
+      () => import('../features/payments/pages/receipt-pages'),
+      (m) => m.ReceiptPage,
     ),
   },
   {
@@ -160,6 +264,33 @@ const DETAILS: readonly { path: string; title: string; permission: Permission; P
     Page: page(
       () => import('../features/stock-adjustments/pages'),
       (m) => m.NewStockAdjustmentPage,
+    ),
+  },
+  {
+    path: '/stock/supplier-returns/new',
+    title: 'New supplier return',
+    permission: 'damage.manage',
+    Page: page(
+      () => import('../features/supplier-returns/pages/supplier-return-pages'),
+      (m) => m.NewSupplierReturnPage,
+    ),
+  },
+  {
+    path: '/stock/supplier-returns/:id',
+    title: 'Supplier return',
+    permission: 'damage.manage',
+    Page: page(
+      () => import('../features/supplier-returns/pages/supplier-return-pages'),
+      (m) => m.SupplierReturnPage,
+    ),
+  },
+  {
+    path: '/stock/damage/:id',
+    title: 'Damage record',
+    permission: 'damage.manage',
+    Page: page(
+      () => import('../features/damage/pages/damage-pages'),
+      (m) => m.DamagePage,
     ),
   },
   {

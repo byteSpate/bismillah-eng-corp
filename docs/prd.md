@@ -187,7 +187,7 @@ The binding stack, its reasoning and the directory layout are in [trd.md §1–3
 - `SC-2` No sale (Inventory) or challan (Engineering) can push that app's stock below zero, even with two users taking the same item at the same second. *(changed 2026-12-09: per app)*
 - `SC-3` Every customer and supplier balance can be reproduced from their ledger lines.
 - `SC-4` A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly.
-- `SC-5` All listed documents print as A4 PDFs with logo. Sale receipts also print on an 80 mm thermal printer (to confirm, see §10).
+- `SC-5` All listed documents print as A4 PDFs with logo. Sale receipts also print on an 80 mm thermal printer (to confirm, see §10). *(2026-12-13: A4 only for now, §10 item 5.)*
 - `SC-6` Each app runs within the NFR limits in [trd.md](trd.md) on the host the client chooses, and each can be deployed and restarted without the other.
 
 ## 9. Clarifications that override the client PDF
@@ -210,9 +210,9 @@ The binding stack, its reasoning and the directory layout are in [trd.md §1–3
 2. **Check-in restriction.** Should check-in be limited to office Wi-Fi/IP or a GPS radius, or is it open? (Current assumption: open, with the IP address recorded.)
 3. **Payroll deductions.** Is absent or unpaid-leave pay deducted automatically (per-day = gross ÷ days in month), or does Admin enter deductions by hand?
 4. **PO issued → stock.** When materials bought on a PO issued arrive, should they always be received into Engineering's stock, or are some consumed on site without a stock receipt? (The design allows both: a stock receipt is optional per PO issued.)
-5. **Thermal receipts.** Do they need 80 mm receipt printing at the counter, or A4/A5 only?
-6. **Language.** Is an English UI enough, or are Bangla labels or PDFs needed? (Bangla fonts can be embedded in PDFs if needed.)
-7. **Mobile-banking fees.** Should bKash/Nagad charges be tracked, or ignored?
+5. **Thermal receipts.** Do they need 80 mm receipt printing at the counter, or A4/A5 only? **Answered 2026-12-13:** A4 PDF only for now; 80 mm can come later.
+6. **Language.** Is an English UI enough, or are Bangla labels or PDFs needed? (Bangla fonts can be embedded in PDFs if needed.) **Answered 2026-12-13:** English UI and PDFs; names typed in Bangla are fine.
+7. **Mobile-banking fees.** Should bKash/Nagad charges be tracked, or ignored? **Answered 2026-12-13:** ignored.
 8. **Manager ↔ team.** Is there one Manager for all staff, or one per team? (The model supports one manager per employee.)
 
 ## 11. Glossary

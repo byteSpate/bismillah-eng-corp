@@ -15,6 +15,8 @@ import {
   RiUserSettingsLine,
   RiWallet3Line,
   RiArrowGoBackLine,
+  RiExchangeLine,
+  RiRefund2Line,
   RiAlertLine,
   RiEqualizerLine,
   RiCalendarCheckLine,
@@ -53,6 +55,20 @@ export const AREAS = {
     title: "Today's sales",
     permission: 'sales.read',
     icon: RiReceiptLine,
+    milestone: 'M2',
+  },
+  exchanges: {
+    path: '/sales/exchanges',
+    title: 'Exchanges',
+    permission: 'exchanges.create',
+    icon: RiExchangeLine,
+    milestone: 'M2',
+  },
+  refunds: {
+    path: '/sales/refunds',
+    title: 'Refunds',
+    permission: 'refunds.request',
+    icon: RiRefund2Line,
     milestone: 'M2',
   },
   customers: {
@@ -115,7 +131,7 @@ export const AREAS = {
   supplierReturns: {
     path: '/stock/supplier-returns',
     title: 'Supplier returns',
-    permission: 'purchases.write',
+    permission: 'damage.manage',
     icon: RiArrowGoBackLine,
     milestone: 'M2',
   },
@@ -162,10 +178,18 @@ export type AreaKey = keyof typeof AREAS;
 
 /** Areas that have a real page; the rest show an empty page until their milestone. */
 export const BUILT_AREAS: readonly AreaKey[] = [
+  'pos',
+  'sales',
+  'todaySales',
+  'exchanges',
+  'refunds',
   'lowStock',
   'purchases',
   'opening',
   'adjust',
+  'damage',
+  'damageReport',
+  'supplierReturns',
   'customers',
   'suppliers',
   'products',
@@ -178,7 +202,7 @@ export const BUILT_AREAS: readonly AreaKey[] = [
 ];
 
 /** Areas whose nav link stays highlighted on their sub-pages and detail pages (Products → Categories, a product). */
-const PARENT_AREAS: readonly AreaKey[] = ['products', 'customers', 'suppliers', 'purchases'];
+const PARENT_AREAS: readonly AreaKey[] = ['products', 'customers', 'suppliers', 'purchases', 'sales', 'exchanges', 'refunds', 'damage', 'supplierReturns'];
 
 function item(key: AreaKey, label?: string): NavItem {
   const area: Area = AREAS[key];
@@ -208,6 +232,7 @@ export const NAV: Record<Role, readonly NavSection[]> = {
       items: [
         item('pos'),
         item('todaySales'),
+        item('exchanges', 'Exchange'),
         item('customers'),
         item('products'),
         item('damageReport'),

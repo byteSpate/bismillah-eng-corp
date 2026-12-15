@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { PriceTier } from '@shared/enums';
 import type { CategoryInput, UnitInput, UpdateCategoryInput, UpdateUnitInput } from '@shared/schemas/catalog';
 import { catalogApi, type MovementParams, type ProductBody, type ProductListParams, type ProductPatch } from './api';
 
@@ -9,7 +10,7 @@ export const catalogKeys = {
   productList: (p: ProductListParams) => ['products', 'list', p] as const,
   product: (id: string) => ['products', 'one', id] as const,
   movements: (id: string, p: MovementParams) => ['products', 'movements', id, p] as const,
-  lookup: (q: string) => ['products', 'lookup', q] as const,
+  lookup: (q: string, tier: PriceTier) => ['products', 'lookup', q, tier] as const,
 };
 
 /** Category and unit lists are short and change rarely: cache them for the session. */
@@ -107,10 +108,10 @@ export function useMovements(id: string, params: MovementParams) {
 }
 
 /** Product search by code or name (FR-A5-02 lookup). Empty text → no request. */
-export function useProductLookup(q: string) {
+export function useProductLookup(q: string, tier: PriceTier = 'SHOP') {
   return useQuery({
-    queryKey: catalogKeys.lookup(q),
-    queryFn: () => catalogApi.lookup(q, 'SHOP'),
+    queryKey: catalogKeys.lookup(q, tier),
+    queryFn: () => catalogApi.lookup(q, tier),
     enabled: q !== '',
     placeholderData: keepPreviousData,
   });

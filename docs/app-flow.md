@@ -96,7 +96,7 @@ Rules:
 Admin       Dashboard · POS · Sales · Customers · Purchases · Suppliers · Products · Stock (Opening, Adjust, Damage, Supplier returns)
             · Expenses · Reports · Settings (Company, Users, VAT) · Audit log
 Manager     Dashboard · POS · Sales · Customers · Purchases · Suppliers · Products · Stock (Damage, Supplier returns, Low stock) · Expenses · Reports
-Showroom    POS · Today's sales · Customers · Products (view) · Damage report · Daily report
+Showroom    POS · Today's sales · Exchange · Customers · Products (view) · Damage report · Daily report
 ```
 
 **Engineering app**
@@ -165,24 +165,24 @@ A notification bell (with unread count, polled every 60 s) sits in the top bar f
 Customers → customer → **Receive payment** → amount + method → auto-allocate oldest-due first (editable) → save → money receipt PDF. The ledger and dues update.
 
 ### 4.5 Return as exchange
-1. Sales → find the sale (by number, customer or phone) → **Return / Exchange**.
-2. Pick the returned lines and quantities (≤ returnable). Mark each as **Good** (back to stock) or **Faulty** (to Damage, with a damage type).
-3. Add the replacement items, at the current tier price.
+1. Sales → a sale → **Return / Exchange**, or Sales → **Exchanges** → **New exchange** (staff: **Exchange** in the menu) → find the sale by its number or the customer's phone. No costs are shown. (Owner's choice 2026-12-13: Admin and Manager reach Exchanges and Refunds from the Sales page header; staff from their menu item.)
+2. Pick the returned lines and quantities (≤ returnable). Mark each as **Good** (back to stock) or **Faulty** (to Damage, with a damage type). Each comes back at its net paid share: its price less its share of the invoice discount, plus its share of VAT; extra charges are not refunded.
+3. Add the replacement items, at the sale's price tier (current price), plus VAT at the original sale's rate. No discount or extra charges.
 4. The difference shows live:
    - **New items cost more** → the customer pays (payment panel as in POS; due only for a named customer).
    - **They cost less** → default **Customer credit**. Option **Request cash refund** (needs Admin; the slip shows "Refund pending approval").
    - **Equal** → settled.
-5. Save → exchange slip PDF.
+5. Save → the exchange page with the **Exchange slip** PDF. Admin can **Void** it (refused while its refund waits or was paid, or its damage was decided).
 
 *Edge cases:* returning more than was sold minus already returned → blocked. Returning against a voided sale → blocked. A walk-in sale with a credit outcome → the system asks for name and phone to create the customer (credit needs an owner), or offers a refund request. Return with no replacement → that's a pure return: settlement is credit or a refund request.
 
 ### 4.6 Cash refund approval (Admin)
-Notification "Refund requested: ৳ 450, EXC-2026-000012" → Refunds → approve (choose method → creates the payment out and refund voucher PDF) or reject (note required → the customer keeps the amount as credit). The requester is notified.
+Notification "Refund requested: ৳ 450, EXC-2026-000012" (saved now; the bell comes later) → Sales → **Refunds** (all three roles see the list; staff reach it from Exchanges) → approve (choose method → creates the payment out and refund voucher PDF) or reject (note required → the customer keeps the amount as credit). The requester is notified. Anyone can also ask to refund credit a customer already holds (**Refund credit**, up to that credit); a waiting request holds the amount so it can't be spent twice. A refund voucher can't be voided.
 
 ### 4.7 Damage and supplier return
 1. **Report damage** (Staff/Manager/Admin): product, qty (≤ saleable stock), type, reason → stock moves to the damaged bucket.
 2. **Supplier return** (Manager/Admin): pick a supplier → select held damage records → qty + **Replace** or **Credit** per line → save → slip PDF. A credit lowers the supplier payable at once.
-3. When the replacement arrives: open the return → **Receive replacement** qty → saleable stock goes up.
+3. When the replacement arrives: open the return → **Receive replacement** qty → saleable stock goes up. If the supplier won't replace some of it: **Switch to credit** → that qty is credited at our cost. Admin can **void** a return before any replacement arrives (the goods go back to held damage and the credit is reversed).
 4. Admin can **write off** (it becomes a loss in P&L) or **restore** (found OK) held damage.
 
 ### 4.8 Stock count adjustment (Admin)
