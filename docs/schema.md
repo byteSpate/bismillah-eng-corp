@@ -153,7 +153,7 @@ product: → Product!
 type: String!     // Inventory:   OPENING | OPENING_ADJ | PURCHASE_IN | SALE_OUT | EXCHANGE_IN | EXCHANGE_OUT |
                   //              DAMAGE_OUT | DAMAGE_RESTORE | DAMAGE_WRITE_OFF | SUPPLIER_RETURN | REPLACEMENT_IN | ADJUSTMENT | VOID_REVERSAL
                   // Engineering: OPENING | OPENING_ADJ | RECEIPT_IN | CHALLAN_OUT | ADJUSTMENT | VOID_REVERSAL
-bucket: String = 'SALEABLE'    // SALEABLE | DAMAGED (DAMAGED: Inventory only)
+bucket: String = 'SALEABLE'    // SALEABLE | DAMAGED (Inventory only: Engineering's movements have no bucket field)
 qty: Qty!                      // signed: + in, − out
 unitCost: Cost!
 balanceAfter: Qty!
@@ -171,10 +171,11 @@ date: BizDate!
 supplier: → Supplier?            // e.g. a supplier, or the showroom entered as a supplier
 vendorOrder: → VendorOrder?      // when received against a PO issued
 lines: [{ product: → Product!, qty: Qty!, unitCost: Cost!, vendorOrderLineId: ObjectId? }]
-note: String?   status: DocStatus = ACTIVE   void?: {…}
-indexes: { date:-1 }, { supplier:1, date:-1 }, { vendorOrder:1 }
+note: String?   status: DocStatus = ACTIVE   void?: { reason, by: → User, at }
+createdBy: → User?   createdAt, updatedAt
+indexes: { receiptNo:1 } unique, { date:-1 }, { supplier:1, date:-1 }, { vendorOrder:1 }
 ```
-Saving writes `RECEIPT_IN` movements. Money owed goes through `bills`, not the receipt. A void is blocked if the received stock has already gone out.
+`supplier`, `vendorOrder` and `vendorOrderLineId` stay null until suppliers and PO issued are built (M4); a receipt is standalone until then. Saving writes `RECEIPT_IN` movements. Money owed goes through `bills`, not the receipt. A void is blocked if the received stock has already gone out.
 
 ### openingBalance  (single doc, `_id: 'singleton'`)
 ```

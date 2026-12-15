@@ -282,18 +282,20 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | POST | `/stock-adjustments` | A | with `Idempotency-Key`: `{ date, reason (3–300), lines:[{ productId, countedQty }] }` (1–1000, a product once, `countedQty ≥ 0`; a part count of a whole-unit product → `400`). In one transaction each line's difference from the stock now on hand posts an `ADJUSTMENT` movement at `avgCost`, through StockService; a sale committed meanwhile makes the transaction retry against the new stock. Returns the view, `201` |
 
 #### Engineering stock (Admin) [Engineering]
-Same shapes as the Inventory catalog above, without sale prices, and Admin only (`stock.manage`).
+Same shapes as the Inventory catalog above, without sale prices or damaged stock, and Admin only (`stock.manage`). Product views carry `avgCost` (always, the only role that sees them is Admin). Built in M4 (2026-12-15).
 
 | Method | Path | Notes |
 |---|---|---|
 | GET/POST/PATCH | `/products`, `/products/:id` | `?q&categoryId&lowStock&active` · `{ code, name, categoryId, unitId, minStock }` |
+| GET | `/products/lookup` | `?q` (1–100) → ≤ 20 active `{ id, code, name, unit:{shortName,allowDecimals}, stockQty, avgCost }`, exact code first (pickers; no price tier) |
 | GET | `/products/:id/movements` | stock history |
-| POST | `/products/import` · GET `/products/export` | xlsx, dry run first |
+| POST | `/products/import` · GET `/products/export` | xlsx, dry run first; columns Code, Name, Category, Unit, Min stock (export adds Stock, Active) |
 | CRUD | `/categories`, `/units` | |
-| GET/PUT | `/opening`, `/opening/stock-lines` · POST `/opening/lock`, `/opening/changes` | as in Inventory |
-| GET/POST | `/stock-receipts` | Idempotency-Key · `{ date, supplierId?, vendorOrderId?, note?, lines:[{ productId, qty, unitCost }] }` → stock in |
-| GET | `/stock-receipts/:id/pdf` · POST `/stock-receipts/:id/void` | `{ reason }`; blocked if the stock has already gone out |
-| GET/POST | `/stock-adjustments` | `{ date, reason, lines:[{ productId, countedQty }] }` |
+| GET/PUT | `/opening`, `/opening/stock-lines` · POST `/opening/lock`, `/opening/changes` | as in Inventory, stock only for now: the view is `{ status, asOfDate, lockedAt, lockedBy, stockLines, stockValue }` and a change is `{ target:'STOCK', productId, qty, unitCost, reason }`. Parties' opening dues (`CUSTOMER`, `SUPPLIER` targets and their totals) join when Engineering parties are built (M4) |
+| GET/POST | `/stock-receipts` | Idempotency-Key · `{ date, supplierId?, vendorOrderId?, note?, lines:[{ productId, qty, unitCost }] }` → stock in. `supplierId` and `vendorOrderId` are accepted once suppliers and PO issued exist (M4); until then a receipt is standalone. Lines 1–200, a product once, `qty > 0`, an active product, a part qty of a whole-unit product → `400`. Number `RCV-YYYY-NNNNNN`; each line posts `RECEIPT_IN` at its `unitCost` (moves `avgCost`). Returns `201` `{ id, receiptNo, date, lineCount, value, status, createdBy, note, lines:[{ product, qty, unitCost, value }], void, createdAt }`. GET `?page&limit&q&from&to&status` (`q`: start of the number), newest first |
+| GET | `/stock-receipts/:id` · `/stock-receipts/:id/pdf` | the view; A4 slip |
+| POST | `/stock-receipts/:id/void` | `records.void` · `{ reason }` (3–300). Takes the goods back out (`VOID_REVERSAL`); already gone out → `409 INSUFFICIENT_STOCK` "Stock from this receipt has already gone out; adjust instead."; again → `422` |
+| GET/POST | `/stock-adjustments`, `/stock-adjustments/:id` | `{ date, reason, lines:[{ productId, countedQty }] }`, as in Inventory; numbers `EADJ-YYYY-NNNNNN` |
 
 #### Parties [Both, separate data]
 | Method | Path | Roles |

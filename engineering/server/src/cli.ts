@@ -7,6 +7,7 @@ import { logger } from './lib/logger';
 import { keepWarm } from './jobs/keep-warm';
 import { pruneLogs } from './jobs/logs-prune';
 import { seed } from './jobs/seed';
+import { stockIntegrity } from './jobs/stock-integrity';
 
 interface Job {
   needsDb: boolean;
@@ -17,6 +18,7 @@ const JOBS: Record<string, Job> = {
   seed: { needsDb: true, run: seed },
   'logs:prune': { needsDb: false, run: () => pruneLogs() },
   'keep-warm': { needsDb: false, run: keepWarm },
+  'stock:integrity': { needsDb: true, run: stockIntegrity },
 };
 
 async function main(): Promise<void> {

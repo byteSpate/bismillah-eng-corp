@@ -1,8 +1,14 @@
 import { Router } from 'express';
 import { auditRouter } from './modules/audit/audit.routes';
 import { authRouter } from './modules/auth/auth.routes';
+import { categoriesRouter } from './modules/categories/categories.routes';
 import { healthRouter } from './modules/health/health.routes';
+import { openingRouter } from './modules/opening/opening.routes';
+import { productsRouter } from './modules/products/products.routes';
 import { settingsRouter } from './modules/settings/settings.routes';
+import { stockAdjustmentsRouter } from './modules/stock-adjustments/stock-adjustments.routes';
+import { stockReceiptsRouter } from './modules/stock-receipts/stock-receipts.routes';
+import { unitsRouter } from './modules/units/units.routes';
 import { usersRouter } from './modules/users/users.routes';
 
 /** Mounts every module router, one line each. */
@@ -13,5 +19,11 @@ export function apiRouter(): Router {
   router.use('/users', usersRouter);
   router.use('/settings', settingsRouter);
   router.use('/audit-logs', auditRouter);
+  router.use('/categories', categoriesRouter);
+  router.use('/units', unitsRouter);
+  router.use('/products', productsRouter);
+  router.use('/opening', openingRouter);
+  router.use('/stock-receipts', stockReceiptsRouter);
+  router.use('/stock-adjustments', stockAdjustmentsRouter);
   return router;
 }

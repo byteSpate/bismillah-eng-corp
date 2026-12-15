@@ -4,6 +4,14 @@ import { passwordSchema } from '@shared/schemas/auth';
 import { logger } from '../lib/logger';
 import { hashPassword } from '../modules/auth/password';
 import { ensureDefaults } from '../modules/settings/settings.service';
+import { Category } from '../modules/categories/category.model';
+import { Notification } from '../modules/notifications/notification.model';
+import { OpeningStockLine } from '../modules/opening/opening.model';
+import { Product } from '../modules/products/product.model';
+import { StockAdjustment } from '../modules/stock-adjustments/stock-adjustment.model';
+import { StockMovement } from '../modules/stock/stock-movement.model';
+import { StockReceipt } from '../modules/stock-receipts/stock-receipt.model';
+import { Unit, ensureDefaultUnits } from '../modules/units/unit.model';
 import { User } from '../modules/users/user.model';
 
 const seedEnvSchema = z.object({
@@ -13,12 +21,23 @@ const seedEnvSchema = z.object({
 });
 
 /**
- * Idempotent: syncs indexes, writes default settings, and creates the first Admin if there is no
+ * Idempotent: syncs indexes, writes default settings and units, and creates the first Admin if there is no
  * Admin yet. The Admin must change the password at first login.
  */
 export async function seed(): Promise<void> {
-  await User.syncIndexes();
+  await Promise.all([
+    User.syncIndexes(),
+    Category.syncIndexes(),
+    Unit.syncIndexes(),
+    Product.syncIndexes(),
+    StockMovement.syncIndexes(),
+    OpeningStockLine.syncIndexes(),
+    StockReceipt.syncIndexes(),
+    StockAdjustment.syncIndexes(),
+    Notification.syncIndexes(),
+  ]);
   await ensureDefaults();
+  await ensureDefaultUnits();
   if (await User.exists({ role: 'ADMIN' })) {
     logger().info('seed: an Admin already exists; no user created');
     return;
