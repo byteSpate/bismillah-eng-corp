@@ -45,8 +45,8 @@ A classic SRS (IEEE 830 / ISO 29148) has the chapters on the left. In this proje
 |---|---|---|---|
 | [NFR-1](trd.md#4-non-functional-requirements) | Product search over 4,000 products, p95 < 300 ms | M1 | `server/test/product-import.e2e.test.ts` "NFR-1 / FR-A1-03 …" (single-run check, in-memory DB; measure p95 on the host at deploy) |
 | [NFR-2](trd.md#4-non-functional-requirements) | List endpoints (≤ 50 rows), p95 < 400 ms | M1 | `server/test/m1-gate.test.ts` "NFR-2 …" (13 list endpoints × 20 runs over 4,000 products, in-memory DB; measure p95 on the host at deploy) |
-| [NFR-3](trd.md#4-non-functional-requirements) | Create sale (≤ 30 lines) incl. stock, ledger and number, p95 < 1 s | M2 | — |
-| [NFR-4](trd.md#4-non-functional-requirements) | PDF documents < 1.5 s | M2 | — |
+| [NFR-3](trd.md#4-non-functional-requirements) | Create sale (≤ 30 lines) incl. stock, ledger and number, p95 < 1 s | M2 | `server/test/m2-gate.test.ts` "NFR-3 sale speed" (20 sales of 30 lines, in-memory DB; measured again on the host at deploy) |
+| [NFR-4](trd.md#4-non-functional-requirements) | PDF documents < 1.5 s | M2 | `server/test/m2-gate.test.ts` "NFR-4 PDF speed" (8 documents, 5 runs each; measured again on the host at deploy) |
 | [NFR-5](trd.md#4-non-functional-requirements) | Reports and Excel (≤ 20k rows) < 10 s, streamed | M6 | — |
 | [NFR-6](trd.md#4-non-functional-requirements) | Cold start after idle < 4 s | Deploy | — |
 | [NFR-7](trd.md#4-non-functional-requirements) | API memory < 300 MB RSS | Deploy | — |

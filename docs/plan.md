@@ -6,6 +6,28 @@
 
 ---
 
+## 2026-12-15: M2 gate green
+
+**Decided**
+1. **The M2 test gate passes** on `inventory` (e9f03c9) plus a new gate test on `feat/m2-gate`. Against the M2 row of the milestone table:
+   - **race test** (two sales of the last unit at once, one succeeds): `sales.test.ts` "NFR-9 / FR-A4-03 …";
+   - **exchange math cases:** `shared/calc.test.ts` (saleLineNets, returnValue, exchangeTotals), `exchanges.test.ts`, client `exchange-draft.test.ts`;
+   - **walk-in due blocked:** `sales.test.ts`, `sales.e2e.test.ts`, and again in the gate test;
+   - **all slips print:** each feature's e2e test and Playwright spec, and the NFR-4 test below.
+2. **Movement sums = product counters after a mixed M2 run:** `server/test/m2-gate.test.ts` runs a part-paid sale, a later customer payment, an exchange where the customer pays, a faulty return refunded by Admin, shelf damage, a supplier return (credit, one replacement, one switched to credit) and a voided walk-in sale on the same products, then checks stock per product, `findDrift` and the `stock:integrity` job (no drift), and that the customer's and supplier's cached balances equal their ledgers (schema.md §12 rules 1 and 10).
+3. **NFR-3 now has a test:** 20 sales of 30 lines each (stock, ledger, receipt and number) through the API, p95 < 1 s.
+4. **NFR-4 now has a test:** the sale invoice, money receipt, refund voucher, exchange slip, damage report, supplier return slip, purchase and customer ledger PDFs, 5 runs each, every run < 1.5 s. Both are in-memory DB numbers; NFR-3 and NFR-4 are measured again on the host at deploy, like NFR-1 and NFR-2.
+5. **Verified:** server typecheck, lint and the full suite (35 files, 209 tests, 3 new); `check-shared-copies`. No client code changed since PR #18, so the client checks and the Playwright run recorded in the supplier returns entry stand.
+
+**Next**
+- PR `feat/m2-gate` → `inventory`, then PR `inventory` → `main` (M2).
+- M3 (Engineering foundation) from `engineering`, after `main` is merged into it.
+
+**Open**
+- Still open from the low stock entry: should Admin's nav have a Low stock link?
+
+---
+
 ## 2026-12-15: M2 supplier returns built
 
 **Decided**
