@@ -6,6 +6,37 @@
 
 ---
 
+## 2026-12-15: M3 Engineering foundation built
+
+**Decided**
+1. **Owner answers** (2026-12-15):
+   - **Engineering is built by the same developer as Inventory, starting now.** This replaces the "another developer works on Engineering" part of decision 1 in the 2026-12-09 (rev 2) entry; the branch flow there is unchanged.
+   - **Engineering users get a `name` now; the employee link comes in M5.** `POST /users` takes `{ name, phone, email?, role }` like Inventory. `users.employee` exists (unique when set) but stays empty until M5 builds employees and adds `employeeId`; `/auth/me` returns `employeeId: null` until then. trd.md §6.4 updated.
+   - **Settings in M3 are Company (with logo) and VAT.** Attendance rules and payroll settings come in M5 with the features that use them. trd.md §6.4 updated.
+2. **Built** on `feat/m3-engineering-foundation`, cut from `engineering` after `main` (M2) was merged into it. `engineering/{shared,server,client}` is a copy of Inventory's foundation as it stands now (not as of the M0 commit), cut down to auth, users, settings, audit log, health and the shell:
+   - **shared:** the copied files of `tools/check-shared-copies` (units, calc, dates, errors, envelope, lint configs, `@ui`), plus Engineering's own `enums.ts` (roles Admin, Manager, Employee) and `permissions.ts` (trd.md §6.3 keys, app-flow.md §2 map: Manager `attendance.self/team`, `leave.self/team`; Employee `attendance.self`, `leave.self`; everything else Admin only);
+   - **server:** the M0 middlewares, libs (PDF kit, Excel helper), jobs `seed`, `logs:prune` and `keep-warm` (no `stock:integrity` until Engineering has stock in M4); routes `/health`, `/auth`, `/users`, `/settings`, `/audit-logs`;
+   - **client:** the shell with every app-flow.md §3 Engineering area as an empty page that names its milestone (M4 jobs, purchasing, stock, parties, payments, assets; M5 HR, payroll, Me, Team, attendance rules, leave types; M6 dashboard, expenses, reports). Admin lands on `/dashboard`, Manager and Employee on `/me` (app-flow.md §1.1).
+3. **Decisions where the docs were silent:**
+   - Engineering dev ports are API `:4200` and client `:5174`, so both apps can run at once (getting-started.md updated); the dev database is `bec_engineering`;
+   - Engineering area paths: `/jobs/{orders,challans,invoices}`, `/purchasing/{orders,bills}`, `/stock/{products,opening,receipts,adjust}`, `/customers`, `/suppliers`, `/payments`, `/assets`, `/hr/{employees,attendance,leave,holidays}`, `/payroll`, `/me/{attendance,leave}`, `/team/{attendance,leave}`, `/settings/{attendance,leave-types}`; Holidays uses `attendance.all`;
+   - not copied yet: notifications (no bell in either app so far), the Excel import helper and `doc-ref` (they come with the first feature that needs them in M4);
+   - CI gains `engineering-server` and `engineering-client` jobs, copies of the Inventory ones.
+4. **Verified** against the M3 gate (same as M0 for Engineering roles; `check-shared-copies` green):
+   - server: typecheck, lint (incl. `../shared`), 10 files / 119 tests (route-permission test; login, lockout, refresh-reuse, CSRF and must-change-password e2e; users and settings 403 for Manager and Employee; the role map), build;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 225,493 B at gzip level 9, under NFR-8's 250 KB);
+   - Playwright `shell.spec.ts` 5/5 on a fresh dev DB: Admin sees the full Engineering nav; Manager and Employee change the temporary password, land on `/me`, see only Me (and Team) and get "no access" on Users and Payroll; Company and VAT settings save and reload;
+   - `check-shared-copies`: 35 files match.
+
+**Next**
+- PR `feat/m3-engineering-foundation` → `engineering`, then PR `engineering` → `main` (M3).
+- M4 (Engineering products and stock, parties, jobs, purchasing, assets) from `engineering`.
+
+**Open**
+- Still open from the low stock entry: should Admin's nav have a Low stock link?
+
+---
+
 ## 2026-12-15: M2 gate green
 
 **Decided**
