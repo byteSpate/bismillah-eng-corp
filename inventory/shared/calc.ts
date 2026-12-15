@@ -181,6 +181,52 @@ export function exchangeDifference(newItemsTotal: number, returnedItemsTotal: nu
   return newItemsTotal - returnedItemsTotal;
 }
 
+/**
+ * What each sale line was paid at (owner's choice 2026-12-13): its line total, less its share of
+ * the invoice discount, plus its share of the VAT. Extra charges (delivery) are not given back.
+ */
+export function saleLineNets(lineTotals: readonly number[], discount: number, vatAmount: number): number[] {
+  const discounts = allocateProportionally(discount, lineTotals);
+  const taxable = lineTotals.map((t, i) => t - (discounts[i] ?? 0));
+  const vats = allocateProportionally(vatAmount, taxable);
+  return taxable.map((t, i) => t + (vats[i] ?? 0));
+}
+
+/**
+ * The value of returning `qty` of a line sold as `soldQty` for `net`, when `returned` has already
+ * come back. Rounded on the running total, so returning all of it, in any steps, gives exactly `net`.
+ */
+export function returnValue(net: number, soldQty: number, returned: number, qty: number): number {
+  if (soldQty <= 0 || returned < 0 || qty < 0 || returned + qty > soldQty) throw new RangeError('more is returned than was sold');
+  const upTo = (q: number): number => divRoundHalfUp(BigInt(net) * BigInt(q), BigInt(soldQty));
+  return upTo(returned + qty) - upTo(returned);
+}
+
+export interface ExchangeTotalsInput {
+  /** returnValue() of each returned line. */
+  returnValues: readonly number[];
+  issueLines: readonly { qty: number; unitPrice: number }[];
+  /** The original sale's VAT rate, charged on the replacements (owner's choice 2026-12-13). */
+  vatRate: number;
+}
+export interface ExchangeTotals {
+  returnTotal: number;
+  issueAmounts: number[];
+  issueSubtotal: number;
+  issueVat: number;
+  issueTotal: number;
+  /** issueTotal − returnTotal. */
+  difference: number;
+}
+export function exchangeTotals(input: ExchangeTotalsInput): ExchangeTotals {
+  const returnTotal = input.returnValues.reduce((s, v) => s + v, 0);
+  const issueAmounts = input.issueLines.map((l) => lineValue(l.qty, l.unitPrice));
+  const issueSubtotal = issueAmounts.reduce((s, v) => s + v, 0);
+  const issueVat = percentOf(issueSubtotal, input.vatRate);
+  const issueTotal = issueSubtotal + issueVat;
+  return { returnTotal, issueAmounts, issueSubtotal, issueVat, issueTotal, difference: exchangeDifference(issueTotal, returnTotal) };
+}
+
 export type DerivedPaymentStatus = 'DUE' | 'PARTIAL' | 'PAID';
 export function paymentStatus(total: number, paid: number): DerivedPaymentStatus {
   if (paid >= total) return 'PAID';

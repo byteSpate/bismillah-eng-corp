@@ -14,9 +14,9 @@ import { useReceive } from '../queries';
 
 type FormInput = CreateReceiptFormInput;
 
-/** One thing the customer can pay against: the opening due or a sale with something due. */
+/** One thing the customer can pay against: the opening due, or a sale or exchange with something due. */
 interface DueRow {
-  docType: 'OPENING' | 'SALE';
+  docType: 'OPENING' | 'SALE' | 'EXCHANGE';
   docId: string;
   label: string;
   date: string | null;
@@ -25,13 +25,16 @@ interface DueRow {
   due: number;
 }
 
-/** Opening due first, then sales oldest first (the order the server sends them). */
+/** Opening due first, then sales and exchanges oldest first. */
 function dueRows(dues: CustomerDues): DueRow[] {
   return [
     ...(dues.opening
       ? [{ docType: 'OPENING' as const, docId: dues.customer.id, label: 'Opening due', date: null, total: toPaisa(dues.opening.due), paid: toPaisa(dues.opening.paid), due: toPaisa(dues.opening.left) }]
       : []),
-    ...dues.sales.map((s) => ({ docType: 'SALE' as const, docId: s.id, label: s.saleNo, date: s.date, total: toPaisa(s.total), paid: toPaisa(s.paidAmount), due: toPaisa(s.due) })),
+    ...[
+      ...dues.sales.map((s) => ({ docType: 'SALE' as const, docId: s.id, label: s.saleNo, date: s.date, total: toPaisa(s.total), paid: toPaisa(s.paidAmount), due: toPaisa(s.due) })),
+      ...dues.exchanges.map((x) => ({ docType: 'EXCHANGE' as const, docId: x.id, label: x.exchangeNo, date: x.date, total: toPaisa(x.total), paid: toPaisa(x.paidAmount), due: toPaisa(x.due) })),
+    ].sort((a, b) => a.date.localeCompare(b.date)),
   ];
 }
 
@@ -137,7 +140,7 @@ export function ReceiptForm({ dues, presetSaleId, onChangeCustomer }: Props) {
         r.docType === 'OPENING' ? (
           <span className="font-semibold">{r.label}</span>
         ) : (
-          <Link to={`/sales/${r.docId}`} className={linkClass}>
+          <Link to={r.docType === 'EXCHANGE' ? `/sales/exchanges/${r.docId}` : `/sales/${r.docId}`} className={linkClass}>
             {r.label}
           </Link>
         ),
@@ -250,7 +253,7 @@ export function ReceiptForm({ dues, presetSaleId, onChangeCustomer }: Props) {
             </dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-muted-foreground">Against sales</dt>
+            <dt className="text-muted-foreground">Against dues</dt>
             <dd>
               <Money paisa={allocated} />
             </dd>

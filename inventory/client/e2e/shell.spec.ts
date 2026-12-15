@@ -12,7 +12,7 @@ const CSRF = { 'X-Requested-With': 'bec' };
 const NAV = {
   ADMIN: ['Dashboard', 'POS', 'Sales', 'Customers', 'Purchases', 'Suppliers', 'Products', 'Opening', 'Adjust', 'Damage', 'Supplier returns', 'Expenses', 'Reports', 'Company', 'Users', 'VAT', 'Audit log'],
   MANAGER: ['Dashboard', 'POS', 'Sales', 'Customers', 'Purchases', 'Suppliers', 'Products', 'Damage', 'Supplier returns', 'Low stock', 'Expenses', 'Reports'],
-  SHOWROOM_STAFF: ['POS', "Today's sales", 'Customers', 'Products', 'Damage report', 'Daily report'],
+  SHOWROOM_STAFF: ['POS', "Today's sales", 'Exchange', 'Customers', 'Products', 'Damage report', 'Daily report'],
 } as const;
 
 /** Retries until the sidebar shows exactly these links, in this order. */

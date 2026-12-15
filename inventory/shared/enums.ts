@@ -152,6 +152,25 @@ export const CASH_PAYMENT_METHODS = PAYMENT_METHODS.filter((m): m is Exclude<Pay
 export const RECEIVE_STATUSES = ['PENDING', 'PARTIAL', 'RECEIVED'] as const;
 export type ReceiveStatus = (typeof RECEIVE_STATUSES)[number];
 
+/** Exchanges (schema.md §5): how a returned line comes back. GOOD → saleable stock, FAULTY → a damage record. */
+export const RETURN_CONDITIONS = ['GOOD', 'FAULTY'] as const;
+export type ReturnCondition = (typeof RETURN_CONDITIONS)[number];
+export const RETURN_CONDITION_LABELS: Record<ReturnCondition, string> = { GOOD: 'Good', FAULTY: 'Faulty' };
+
+/** How an exchange's difference is settled. */
+export const EXCHANGE_SETTLEMENTS = ['EVEN', 'CUSTOMER_PAYS', 'CUSTOMER_CREDIT', 'REFUND_REQUESTED'] as const;
+export type ExchangeSettlement = (typeof EXCHANGE_SETTLEMENTS)[number];
+export const EXCHANGE_SETTLEMENT_LABELS: Record<ExchangeSettlement, string> = {
+  EVEN: 'Settled even',
+  CUSTOMER_PAYS: 'Customer pays',
+  CUSTOMER_CREDIT: 'Customer credit',
+  REFUND_REQUESTED: 'Refund requested',
+};
+
+/** Cash refunds (schema.md §5 refunds): Admin approves or rejects. */
+export const REFUND_STATUSES = ['REQUESTED', 'APPROVED', 'REJECTED'] as const;
+export type RefundStatus = (typeof REFUND_STATUSES)[number];
+
 export const PAYMENT_DIRECTIONS = ['IN', 'OUT'] as const;
 export type PaymentDirection = (typeof PAYMENT_DIRECTIONS)[number];
 /**

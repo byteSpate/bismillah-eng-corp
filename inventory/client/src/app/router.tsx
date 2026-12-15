@@ -37,6 +37,14 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/sales/pages/sales-page'),
     (m) => m.TodaySalesPage,
   ),
+  exchanges: page(
+    () => import('../features/exchanges/pages/exchange-pages'),
+    (m) => m.ExchangesPage,
+  ),
+  refunds: page(
+    () => import('../features/exchanges/pages/refund-pages'),
+    (m) => m.RefundsPage,
+  ),
   customers: page(
     () => import('../features/customers/pages/customers-page'),
     (m) => m.CustomersPage,
@@ -101,6 +109,42 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
 
 /** Detail pages under an area (design-system.md §6): the area's nav link stays highlighted. */
 const DETAILS: readonly { path: string; title: string; permission: Permission; Page: ComponentType }[] = [
+  {
+    path: '/sales/exchanges/new',
+    title: 'Return / exchange',
+    permission: 'exchanges.create',
+    Page: page(
+      () => import('../features/exchanges/pages/new-exchange-page'),
+      (m) => m.NewExchangePage,
+    ),
+  },
+  {
+    path: '/sales/exchanges/:id',
+    title: 'Exchange',
+    permission: 'exchanges.create',
+    Page: page(
+      () => import('../features/exchanges/pages/exchange-pages'),
+      (m) => m.ExchangePage,
+    ),
+  },
+  {
+    path: '/sales/refunds/new',
+    title: 'Refund credit',
+    permission: 'refunds.request',
+    Page: page(
+      () => import('../features/exchanges/pages/refund-pages'),
+      (m) => m.NewRefundPage,
+    ),
+  },
+  {
+    path: '/sales/refunds/:id',
+    title: 'Refund',
+    permission: 'refunds.request',
+    Page: page(
+      () => import('../features/exchanges/pages/refund-pages'),
+      (m) => m.RefundPage,
+    ),
+  },
   {
     path: '/sales/:id',
     title: 'Sale',

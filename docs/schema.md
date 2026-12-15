@@ -104,6 +104,7 @@ indexes: { entity:1, entityId:1 }, { actor:1, createdAt:-1 }, { createdAt:-1 }, 
 ### notifications  (in-app only; **no payroll kinds ever**)
 ```
 user: → User!   kind: String!   title: String!   body: String?   link: String?   readAt: Date?
+// Inventory kinds so far: REFUND_REQUESTED (to each active Admin) · REFUND_DECIDED (to the requester)
 indexes: { user:1, readAt:1, createdAt:-1 }
 ```
 
@@ -246,7 +247,7 @@ createdBy: → User?   createdAt: Date (no updatedAt: rows never change)
 indexes: { partyType:1, party:1, date:1 }, { 'ref.type':1, 'ref.id':1 }
 ```
 Sign convention:
-- **Customer** balance = Σdebit − Σcredit. Sale, engineering invoice, refund and a positive exchange difference are **debit**; payment in and credit note are **credit**.
+- **Customer** balance = Σdebit − Σcredit. Sale, engineering invoice, refund and a positive exchange difference are **debit**; payment in, credit note and a negative exchange difference are **credit**.
 - **Supplier** balance = Σcredit − Σdebit. Purchase and bill are **credit**; payment out and supplier credit are **debit**.
 
 ---
@@ -317,25 +318,35 @@ A sale writes `SALE_OUT` movements (`ref: { type:'SALE' }`) at the product's `av
 ### exchanges  (always against an earlier sale)
 ```
 exchangeNo: String! unique   sale: → Sale!   customer: → Customer?   date: BizDate!
-returnLines: [{ saleItemId: ObjectId!, product: → Product!, qty: Qty!, unitPrice: Money!,
-                condition: String! /* GOOD → back to stock | FAULTY → damage record */ }]
-issueLines:  [{ product: → Product!, qty: Qty!, unitPrice: Money!, unitCost: Cost! }]
-returnTotal: Money!   issueTotal: Money!   difference: Money!   // issue − return
-settlement: String!   // EVEN | CUSTOMER_PAYS | CUSTOMER_CREDIT | REFUND_REQUESTED
-paidAmount: Money = 0
-reason: String?   status: DocStatus = ACTIVE   void?: {…}
-indexes: { sale:1 }, { customer:1, date:-1 }, { date:-1 }
+walkIn: { name?: String, phone?: String }      // copied from the sale when it had no customer
+returnLines: [{ saleItemId: ObjectId!, product: → Product!, qty: Qty!,
+                amount: Money!                 // the returned qty's net paid share (trd.md §5.3)
+                unitCost: Cost!                // the sale line's unitCost: what it comes back in at
+                condition: String!             // GOOD → saleable stock | FAULTY → damaged stock + damage record
+                damageType: String?            // FAULTY only (damages.type)
+                damage: → Damage? }]           // the held damage record made for a FAULTY line
+issueLines:  [{ product: → Product!, qty: Qty!, unitPrice: Money!, amount: Money!, unitCost: Cost! }]
+returnTotal: Money!   issueSubtotal: Money!   vatRate: Rate!   // the original sale's rate
+issueVat: Money!   issueTotal: Money!
+difference: Money!    // signed: issueTotal − returnTotal (above 0 the customer pays, below 0 it is owed to them)
+settlement: String!   // EVEN | CUSTOMER_PAYS | CUSTOMER_CREDIT | REFUND_REQUESTED (must match the sign of difference)
+paidAmount: Money = 0            (cache; of a positive difference)
+paymentStatus: PaymentStatus     (cache; PAID unless a positive difference is still owed)
+reason: String?   status: DocStatus = ACTIVE   void?: {…}   createdBy: → User?
+indexes: { exchangeNo:1 } unique, { sale:1 }, { customer:1, date:-1 }, { date:-1 }
 ```
+Saving increments the sale lines' `returnedQty` (conditionally, so two exchanges can't over-return), writes `EXCHANGE_IN` movements for returns and `EXCHANGE_OUT` movements for issues (`ref: { type:'EXCHANGE' }`), an `EXCHANGE_DIFF` ledger entry when there is a customer, `MR-…` payments allocated to `EXCHANGE` for money paid now, and a refund for `REFUND_REQUESTED`. A walk-in owed money becomes a customer first (a known phone reuses that customer). Voiding reverses all of it.
 
 ### refunds  (cash back needs Admin approval)
 ```
-refundNo: String! unique   customer: → Customer?   exchange: → Exchange?
-amount: Money!   reason: String!
+refundNo: String! unique   customer: → Customer!   exchange: → Exchange?   // null: refunding credit already held
+amount: Money! (> 0)   reason: String!
 status: String = 'REQUESTED'      // REQUESTED | APPROVED | REJECTED
 requestedBy: → User!   decidedBy: → User?   decidedAt: Date?   decisionNote: String?
-payment: → Payment?               // PAYMENT_OUT created on approval
-indexes: { status:1, createdAt:-1 }
+payment: → Payment?               // the refund voucher (PV-…, direction OUT, partyType CUSTOMER, allocated to REFUND) made on approval
+indexes: { refundNo:1 } unique, { status:1, createdAt:-1 }, { customer:1, status:1 }, { exchange:1 }
 ```
+Also `createdAt, updatedAt`. A `REQUESTED` or `APPROVED` refund holds that much of the customer's credit; a rejected one frees it. Approval posts a `REFUND` ledger debit (ref `REFUND`). The refund voucher is never voided.
 
 ---
 
@@ -356,7 +367,7 @@ allocations: [{
 status: DocStatus = ACTIVE   void?: {…}
 indexes: { partyType:1, party:1, date:-1 }, { date:-1, direction:1 }, { 'allocations.docType':1, 'allocations.docId':1 }
 ```
-Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ paymentNo:1 } unique`. Purchases create `PV-…` rows for the amount paid now; supplier payments (M1) create the rest. Sales create `MR-…` rows for what is paid at the till; customer payments (M2) create the rest, and the unallocated remainder is customer credit.
+Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ paymentNo:1 } unique`. Purchases create `PV-…` rows for the amount paid now; supplier payments (M1) create the rest. Sales create `MR-…` rows for what is paid at the till; customer payments (M2) create the rest, and the unallocated remainder is customer credit. Exchanges create `MR-…` rows allocated to `EXCHANGE` for money paid now; an approved refund creates a `PV-…` row with `partyType: CUSTOMER` allocated to `REFUND`.
 Rules:
 - Σ allocations ≤ amount, and the unallocated remainder becomes an advance or credit on the party.
 - Per document, Σ allocations ≤ total. For `OPENING`, Σ allocations ≤ the party's opening due/payable, and only after the opening balance is locked (owner's choice, 2026-12-12). A locked opening payable can't be changed to less than what is allocated to it.

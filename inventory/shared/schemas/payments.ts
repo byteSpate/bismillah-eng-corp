@@ -32,7 +32,7 @@ export const CUSTOMER_METHOD_LABELS: Record<PaymentMethod, string> = {
   ...PAYMENT_METHOD_LABELS,
   CREDIT_BALANCE: 'Customer credit',
 };
-export const CUSTOMER_PAYMENT_DOC_TYPES = ['SALE', 'OPENING'] as const satisfies readonly (typeof PAYMENT_DOC_TYPES)[number][];
+export const CUSTOMER_PAYMENT_DOC_TYPES = ['SALE', 'EXCHANGE', 'OPENING'] as const satisfies readonly (typeof PAYMENT_DOC_TYPES)[number][];
 
 const optionalText = (max: number) =>
   z
@@ -223,5 +223,7 @@ export const customerDuesSchema = z.object({
   opening: z.object({ due: z.string(), paid: z.string(), left: z.string() }).nullable(),
   /** Active sales with something still due, oldest first. */
   sales: z.array(z.object({ id: z.string(), saleNo: z.string(), date: z.string(), total: z.string(), paidAmount: z.string(), due: z.string() })),
+  /** Active exchanges where the customer still owes part of the difference, oldest first. */
+  exchanges: z.array(z.object({ id: z.string(), exchangeNo: z.string(), date: z.string(), total: z.string(), paidAmount: z.string(), due: z.string() })),
 });
 export type CustomerDues = z.infer<typeof customerDuesSchema>;

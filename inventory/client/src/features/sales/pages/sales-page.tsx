@@ -1,4 +1,4 @@
-import { RiReceiptLine, RiShoppingCartLine } from '@remixicon/react';
+import { RiExchangeLine, RiReceiptLine, RiRefund2Line, RiShoppingCartLine } from '@remixicon/react';
 import { Link } from 'react-router';
 import { formatBizDate, todayBizDate } from '@shared/dates';
 import { PAYMENT_STATUSES, type PaymentStatus } from '@shared/enums';
@@ -125,7 +125,23 @@ export function SalesPage() {
       <PageHeader
         title="Sales"
         description={staff ? "Today's sales from every counter." : 'Every sale, with what was paid and what is still due.'}
-        actions={can('sales.create') ? posLink : null}
+        actions={
+          <>
+            {can('exchanges.create') ? (
+              <Link to="/sales/exchanges" className={buttonVariants({ variant: 'outline' })}>
+                <RiExchangeLine size={18} />
+                Exchanges
+              </Link>
+            ) : null}
+            {can('refunds.request') ? (
+              <Link to="/sales/refunds" className={buttonVariants({ variant: 'outline' })}>
+                <RiRefund2Line size={18} />
+                Refunds
+              </Link>
+            ) : null}
+            {can('sales.create') ? posLink : null}
+          </>
+        }
       />
       <SalesTable today={staff ? todayBizDate() : null} />
     </>

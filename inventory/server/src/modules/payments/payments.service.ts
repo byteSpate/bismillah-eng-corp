@@ -11,6 +11,9 @@
  *
  * advance = Σ money paid (active, not CREDIT_BALANCE) − Σ allocated to the opening payable
  *           − Σ paidAmount of active purchases.
+ * credit  = Σ money received (active, not CREDIT_BALANCE) − Σ allocated to the opening due
+ *           − Σ paidAmount of active sales and exchanges + Σ what active exchanges owe the customer
+ *           − Σ refunds requested or approved (M2 exchanges: a pending refund holds its credit).
  * Payments allocated to a voided purchase stay, so they become advance (owner's choice 2026-12-10).
  */
 import mongoose, { type ClientSession, type Types } from 'mongoose';
@@ -28,7 +31,9 @@ import * as audit from '../audit/audit.service';
 import { Customer } from '../customers/customer.model';
 import * as ledger from '../ledger/ledger.service';
 import { isLocked } from '../opening/opening.service';
+import { Exchange } from '../exchanges/exchange.model';
 import { Purchase } from '../purchases/purchase.model';
+import { Refund } from '../refunds/refund.model';
 import { Sale } from '../sales/sale.model';
 import { Supplier } from '../suppliers/supplier.model';
 import { User } from '../users/user.model';
@@ -42,9 +47,23 @@ const fieldError = (path: string, message: string): AppError =>
   new AppError('VALIDATION_FAILED', 'Some fields need attention.', [{ path, message }]);
 
 // ---------- what is owed and what is paid ahead ----------
-async function sum(pipeline: mongoose.PipelineStage[], model: 'payments' | 'purchases' | 'sales', session?: ClientSession): Promise<number> {
-  const run =
-    model === 'payments' ? Payment.aggregate<{ n: number }>(pipeline) : model === 'purchases' ? Purchase.aggregate<{ n: number }>(pipeline) : Sale.aggregate<{ n: number }>(pipeline);
+type Summed = 'payments' | 'purchases' | 'sales' | 'exchanges' | 'refunds';
+function aggregateOn(model: Summed, pipeline: mongoose.PipelineStage[]): mongoose.Aggregate<{ n: number }[]> {
+  switch (model) {
+    case 'payments':
+      return Payment.aggregate<{ n: number }>(pipeline);
+    case 'purchases':
+      return Purchase.aggregate<{ n: number }>(pipeline);
+    case 'sales':
+      return Sale.aggregate<{ n: number }>(pipeline);
+    case 'exchanges':
+      return Exchange.aggregate<{ n: number }>(pipeline);
+    case 'refunds':
+      return Refund.aggregate<{ n: number }>(pipeline);
+  }
+}
+async function sum(pipeline: mongoose.PipelineStage[], model: Summed, session?: ClientSession): Promise<number> {
+  const run = aggregateOn(model, pipeline);
   const [row] = await run.session(session ?? null);
   return row?.n ?? 0;
 }
@@ -137,18 +156,34 @@ export async function creditOf(customerId: string | Types.ObjectId, session?: Cl
   );
   const opening = await customerOpeningPaidOf(customer, session);
   const sales = await sum([{ $match: { customer, status: 'ACTIVE' } }, { $group: { _id: null, n: { $sum: '$paidAmount' } } }], 'sales', session);
-  return money - opening - sales;
+  const exchanges = await sum(
+    [
+      { $match: { customer, status: 'ACTIVE' } },
+      { $group: { _id: null, n: { $sum: { $subtract: [{ $max: [{ $multiply: ['$difference', -1] }, 0] }, '$paidAmount'] } } } },
+    ],
+    'exchanges',
+    session,
+  );
+  const refunds = await sum(
+    [{ $match: { customer, status: { $in: ['REQUESTED', 'APPROVED'] } } }, { $group: { _id: null, n: { $sum: '$amount' } } }],
+    'refunds',
+    session,
+  );
+  return money - opening - sales + exchanges - refunds;
 }
 
 /** FR-A4-06: what a customer can pay against (GET /payments/customer-dues). */
 export async function customerDues(customerId: string): Promise<CustomerDues> {
   const customer = await Customer.findById(customerId, { code: 1, name: 1, phone: 1, isActive: 1, balance: 1, openingDue: 1 }).lean();
   if (!customer) throw notFound('Customer');
-  const [credit, openingPaid, locked, open] = await Promise.all([
+  const [credit, openingPaid, locked, open, owing] = await Promise.all([
     creditOf(customer._id),
     customerOpeningPaidOf(customer._id),
     isLocked(),
     Sale.find({ customer: customer._id, status: 'ACTIVE', $expr: { $lt: ['$paidAmount', '$total'] } }, { saleNo: 1, date: 1, total: 1, paidAmount: 1 })
+      .sort({ date: 1, createdAt: 1, _id: 1 })
+      .lean(),
+    Exchange.find({ customer: customer._id, status: 'ACTIVE', $expr: { $lt: ['$paidAmount', '$difference'] } }, { exchangeNo: 1, date: 1, difference: 1, paidAmount: 1 })
       .sort({ date: 1, createdAt: 1, _id: 1 })
       .lean(),
   ]);
@@ -159,6 +194,14 @@ export async function customerDues(customerId: string): Promise<CustomerDues> {
     credit: fromPaisa(Math.max(0, credit)),
     opening: locked && openingLeft > 0 ? { due: fromPaisa(customer.openingDue), paid: fromPaisa(openingPaid), left: fromPaisa(openingLeft) } : null,
     sales: open.map((x) => ({ id: String(x._id), saleNo: x.saleNo, date: x.date, total: fromPaisa(x.total), paidAmount: fromPaisa(x.paidAmount), due: fromPaisa(x.total - x.paidAmount) })),
+    exchanges: owing.map((x) => ({
+      id: String(x._id),
+      exchangeNo: x.exchangeNo,
+      date: x.date,
+      total: fromPaisa(x.difference),
+      paidAmount: fromPaisa(x.paidAmount),
+      due: fromPaisa(x.difference - x.paidAmount),
+    })),
   };
 }
 
@@ -252,6 +295,23 @@ export async function create(input: CreatePaymentInput, actor: Actor): Promise<P
   return get(String(id));
 }
 
+/** Puts `amount` of a receipt against what the customer still owes on an exchange (conditional update). */
+async function payExchange(docId: string, amount: number, customer: Types.ObjectId, date: string, at: string, session: ClientSession): Promise<void> {
+  const x = await Exchange.findById(docId, { exchangeNo: 1, customer: 1, date: 1, difference: 1, paidAmount: 1, status: 1 }).session(session).lean();
+  if (!x || String(x.customer) !== String(customer)) throw fieldError(`${at}.docId`, 'This exchange is not this customer’s');
+  if (x.status === 'VOIDED') throw fieldError(`${at}.amount`, `${x.exchangeNo} is voided`);
+  if (date < x.date) throw fieldError('date', `The payment can’t be dated before ${x.exchangeNo}`);
+  const due = Math.max(0, x.difference) - x.paidAmount;
+  if (amount > due) throw new AppError('OVER_PAYMENT', 'That is more than is still owed.', [{ path: `${at}.amount`, message: `Only ${fromPaisa(Math.max(0, due))} still owed on ${x.exchangeNo}` }]);
+  const paid = x.paidAmount + amount;
+  const res = await Exchange.updateOne(
+    { _id: x._id, status: 'ACTIVE', paidAmount: x.paidAmount },
+    { $set: { paidAmount: paid, paymentStatus: paymentStatus(x.difference, paid) } },
+    { session },
+  );
+  if (res.modifiedCount !== 1) throw new AppError('OVER_PAYMENT', `${x.exchangeNo} was just paid by someone else. Reload and try again.`);
+}
+
 /**
  * FR-A4-06: money from a customer, allocated to sales and/or the opening due; the rest is credit.
  * CREDIT_BALANCE uses that credit instead of new money.
@@ -273,6 +333,10 @@ export async function receive(input: CreateReceiptInput, actor: Actor): Promise<
         if (!(await isLocked(session))) throw fieldError(path, 'Lock the opening balance before taking payment of the opening due');
         const due = customer.openingDue - (await customerOpeningPaidOf(customer._id, session));
         if (a.amount > due) throw new AppError('OVER_PAYMENT', 'That is more than is still owed.', [{ path, message: `Only ${fromPaisa(Math.max(0, due))} still owed` }]);
+        continue;
+      }
+      if (a.docType === 'EXCHANGE') {
+        await payExchange(a.docId, a.amount, customer._id, input.date, `allocations.${String(i)}`, session);
         continue;
       }
       const sale = await Sale.findById(a.docId, { saleNo: 1, customer: 1, date: 1, total: 1, paidAmount: 1, status: 1 }).session(session).lean();
@@ -344,7 +408,8 @@ export async function voidPayment(paymentId: string, input: VoidInput, actor: Ac
     const pay = await Payment.findById(paymentId).session(session).lean();
     if (!pay) throw notFound('Payment');
     if (pay.status === 'VOIDED') throw new AppError('BUSINESS_RULE', 'This payment is already voided.');
-    if (!pay.party) throw new AppError('BUSINESS_RULE', 'This is a walk-in sale’s receipt. Void the sale instead.');
+    if (pay.allocations.some((a) => a.docType === 'REFUND')) throw new AppError('BUSINESS_RULE', 'A refund voucher can’t be voided: the money has been handed back.');
+    if (!pay.party) throw new AppError('BUSINESS_RULE', 'This is a walk-in’s receipt. Void the sale or exchange instead.');
     const party = pay.party;
     const out = pay.direction === 'OUT';
     if (out) await Supplier.updateOne({ _id: party }, { $currentDate: { updatedAt: true } }, { session });
@@ -367,6 +432,11 @@ export async function voidPayment(paymentId: string, input: VoidInput, actor: Ac
         if (!sale || sale.status === 'VOIDED') continue;
         const paid = Math.max(0, sale.paidAmount - a.amount);
         await Sale.updateOne({ _id: sale._id }, { $set: { paidAmount: paid, paymentStatus: paymentStatus(sale.total, paid) } }, { session });
+      } else if (a.docType === 'EXCHANGE') {
+        const x = await Exchange.findById(a.docId, { difference: 1, paidAmount: 1, status: 1 }).session(session).lean();
+        if (!x || x.status === 'VOIDED') continue;
+        const paid = Math.max(0, x.paidAmount - a.amount);
+        await Exchange.updateOne({ _id: x._id }, { $set: { paidAmount: paid, paymentStatus: paymentStatus(Math.max(0, x.difference), paid) } }, { session });
       }
     }
     if (pay.method !== 'CREDIT_BALANCE') {
@@ -446,15 +516,19 @@ export async function get(id: string): Promise<PaymentView> {
   const p = await Payment.findById(id).lean();
   if (!p) throw notFound('Payment');
   const idsOf = (type: string) => p.allocations.filter((a) => a.docType === type).map((a) => a.docId);
-  const [parties, purchases, sales, users] = await Promise.all([
+  const [parties, purchases, sales, exchanges, refunds, users] = await Promise.all([
     partiesOf([p]),
     Purchase.find({ _id: { $in: idsOf('PURCHASE') } }, { purchaseNo: 1, date: 1 }).lean(),
     Sale.find({ _id: { $in: idsOf('SALE') } }, { saleNo: 1, date: 1 }).lean(),
+    Exchange.find({ _id: { $in: idsOf('EXCHANGE') } }, { exchangeNo: 1, date: 1 }).lean(),
+    Refund.find({ _id: { $in: idsOf('REFUND') } }, { refundNo: 1 }).lean(),
     User.find({ _id: { $in: [p.createdBy, p.void?.by].filter((u) => u) } }, { name: 1 }).lean(),
   ]);
   const docById = new Map<string, { no: string; date: string }>([
     ...purchases.map((x) => [String(x._id), { no: x.purchaseNo, date: x.date }] as const),
     ...sales.map((x) => [String(x._id), { no: x.saleNo, date: x.date }] as const),
+    ...exchanges.map((x) => [String(x._id), { no: x.exchangeNo, date: x.date }] as const),
+    ...refunds.map((x) => [String(x._id), { no: x.refundNo, date: p.date }] as const),
   ]);
   const nameOf = (u: Types.ObjectId | null | undefined): string | null => (u ? (users.find((x) => String(x._id) === String(u))?.name ?? null) : null);
   return {

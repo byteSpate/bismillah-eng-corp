@@ -6,6 +6,45 @@
 
 ---
 
+## 2026-12-15: M2 exchange and refunds built
+
+**Decided**
+1. **Owner answers** (2026-12-13, asked because the docs were silent):
+   - a returned line is worth its **net paid share**: its line total, less its share of the invoice discount, plus its share of VAT; extra charges are not refunded;
+   - replacements are charged VAT at the **original sale's rate**, with no discount or extra charges;
+   - Admin can **void** an exchange (`records.void`), refused once its credit was used or its refund paid;
+   - refunds come **from an exchange** or from a named customer's **existing credit** (up to that credit);
+   - the Refunds list and requests are open to all three roles (`refunds.request`); only Admin approves or rejects (`refunds.decide`);
+   - a walk-in owed money must be **added as a customer** (name + phone), for credit or a refund; a rejected refund stays as their credit;
+   - staff find an older sale **by sale number or customer phone** (no costs shown);
+   - menus: Admin and Manager get **Exchanges** and **Refunds** links on the Sales page header and a **Return / Exchange** button on each sale; staff get an **Exchange** menu item next to Today's sales, with Refunds reachable from it.
+2. **Built** on `feat/m2-exchanges` (FR-A5-01…05):
+   - **API:** `GET /exchanges/returnable?q`, `POST /exchanges` (Idempotency-Key), `GET /exchanges`, `/exchanges/:id`, `/exchanges/:id/pdf` (slip), `POST /exchanges/:id/void` (Admin); `GET/POST /refunds`, `GET /refunds/:id`, `POST /refunds/:id/approve` and `/reject` (Admin).
+   - **Shared:** `saleLineNets`, `returnValue`, `exchangeTotals` in `@shared/calc`.
+   - **UI:** Return / exchange page, Exchanges list and detail, Refunds list, Refund credit and refund detail.
+   - **Receipts:** money receipts can pay an exchange's due (`EXCHANGE` allocations, `customer-dues.exchanges`).
+3. **Decisions where the docs were silent:**
+   - `settlement` is checked against the difference (a mismatch → `422` at `settlement`); `payments` is an array as at the POS, replacing trd's `payment?`;
+   - the returnable lookup is `GET /exchanges/returnable?q`, replacing trd's `/sales/:id/returnable`;
+   - over-returns → `409 OVER_RETURN`; deciding a refund twice → `409 ALREADY_DECIDED`;
+   - a walk-in's phone that already belongs to a customer reuses that customer;
+   - a refund always has a customer; `POST /refunds` takes no `exchangeId` (an exchange makes its own refund);
+   - a waiting or approved refund holds that much credit;
+   - a refund voucher (`PV-…` to a customer, allocated to `REFUND`) can't be voided; its PDF reuses `/payments/:id/pdf` (`payments.out`), and there is no separate refund PDF;
+   - staff list and open today's exchanges only;
+   - exchanges and refund approvals can't be future-dated;
+   - faulty returns go to damaged stock at the sale line's unit cost, with a held `source: EXCHANGE` damage record;
+   - a customer's exchange due checks the credit limit as at the POS;
+   - notifications `REFUND_REQUESTED` (to Admins) and `REFUND_DECIDED` (to the requester) are saved now; the bell UI comes later;
+   - a sale can't be voided while an exchange against it is active.
+4. **Verified:** server typecheck, lint, 202 tests (new: `exchanges.test.ts` 4, `exchanges.e2e.test.ts` 1, 3 calc tests); client typecheck, lint, `lint:ds`, 19 unit tests (2 new in `exchange-draft.test.ts`), build (entry 239.39 kB gzip as Vite reports it, under the 250 kB budget); Playwright 29 tests on a fresh dev DB (new `exchange.spec.ts`; `shell.spec.ts` now expects the staff **Exchange** item); `stock:integrity` no drift; `check-shared-copies` passes.
+
+**Next**
+- PR `feat/m2-exchanges` → `inventory`.
+- M2 next: supplier returns (they raise `returnedQty` on damage records), then the M2 gate (incl. NFR-3).
+
+---
+
 ## 2026-12-13: M2 damage built
 
 **Decided**

@@ -150,8 +150,8 @@ const ALLOCATION_COLUMNS: Column<Allocation>[] = [
     header: 'Against',
     className: 'whitespace-nowrap',
     cell: (a) =>
-      a.docType === 'SALE' ? (
-        <Link to={`/sales/${a.docId}`} className={linkClass}>
+      a.docType === 'SALE' || a.docType === 'EXCHANGE' ? (
+        <Link to={a.docType === 'EXCHANGE' ? `/sales/exchanges/${a.docId}` : `/sales/${a.docId}`} className={linkClass}>
           {a.no}
         </Link>
       ) : (

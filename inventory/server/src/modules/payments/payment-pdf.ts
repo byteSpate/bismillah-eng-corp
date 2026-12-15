@@ -14,13 +14,17 @@ const money = (d: string): string => pdfMoney(toPaisa(d));
 export async function paymentPdf(p: PaymentView): Promise<Buffer> {
   const company = await settings.get('company');
   const out = p.direction === 'OUT';
-  const title = out
+  /** Money out to a customer is an approved cash refund (FR-A5-04). */
+  const refund = out && p.partyType === 'CUSTOMER';
+  const title = refund
+    ? 'Refund voucher'
+    : out
     ? p.method === 'CREDIT_BALANCE' ? 'Payment voucher (advance used)' : 'Payment voucher'
     : p.method === 'CREDIT_BALANCE' ? 'Money receipt (credit used)' : 'Money receipt';
   const pdf = new PdfKit({ title: p.status === 'VOIDED' ? `${title} (VOIDED)` : title, number: p.paymentNo, date: p.date, company });
   pdf.facts([
     [out ? 'Paid to' : 'Received from', p.party ? `${p.party.name} (${p.party.code})` : 'Walk-in customer'],
-    ['Method', (out ? SUPPLIER_METHOD_LABELS : CUSTOMER_METHOD_LABELS)[p.method]],
+    ['Method', (out && !refund ? SUPPLIER_METHOD_LABELS : CUSTOMER_METHOD_LABELS)[p.method]],
     ...(p.reference ? [['Reference', p.reference] as [string, string]] : []),
     ...(p.void ? [['Voided', `${p.void.reason} (${p.void.by})`] as [string, string]] : []),
     ...(p.note ? [['Note', p.note] as [string, string]] : []),
@@ -38,7 +42,7 @@ export async function paymentPdf(p: PaymentView): Promise<Buffer> {
   pdf.totals(
     [
       { label: 'Amount', value: money(p.amount), strong: true },
-      ...(p.allocations.length ? [{ label: out ? 'Against purchases' : 'Against sales', value: money(p.allocated) }] : []),
+      ...(p.allocations.length ? [{ label: refund ? 'Refunded' : out ? 'Against purchases' : 'Against sales', value: money(p.allocated) }] : []),
       ...(p.unallocated === '0.00' ? [] : [{ label: out ? 'Left as advance' : 'Left as credit', value: money(p.unallocated) }]),
     ],
     toPaisa(p.amount),
