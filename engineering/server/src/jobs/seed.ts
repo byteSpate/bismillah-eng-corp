@@ -5,12 +5,15 @@ import { logger } from '../lib/logger';
 import { hashPassword } from '../modules/auth/password';
 import { ensureDefaults } from '../modules/settings/settings.service';
 import { Category } from '../modules/categories/category.model';
+import { Customer } from '../modules/customers/customer.model';
+import { LedgerEntry } from '../modules/ledger/ledger-entry.model';
 import { Notification } from '../modules/notifications/notification.model';
 import { OpeningStockLine } from '../modules/opening/opening.model';
 import { Product } from '../modules/products/product.model';
 import { StockAdjustment } from '../modules/stock-adjustments/stock-adjustment.model';
 import { StockMovement } from '../modules/stock/stock-movement.model';
 import { StockReceipt } from '../modules/stock-receipts/stock-receipt.model';
+import { Supplier } from '../modules/suppliers/supplier.model';
 import { Unit, ensureDefaultUnits } from '../modules/units/unit.model';
 import { User } from '../modules/users/user.model';
 
@@ -35,6 +38,9 @@ export async function seed(): Promise<void> {
     StockReceipt.syncIndexes(),
     StockAdjustment.syncIndexes(),
     Notification.syncIndexes(),
+    Customer.syncIndexes(),
+    Supplier.syncIndexes(),
+    LedgerEntry.syncIndexes(),
   ]);
   await ensureDefaults();
   await ensureDefaultUnits();

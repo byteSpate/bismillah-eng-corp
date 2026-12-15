@@ -119,7 +119,7 @@ export function OpeningPage() {
         description={
           locked
             ? 'Posted to stock and the ledgers. A change needs a reason and is logged.'
-            : 'The stock on the shelf on the day the system starts. Review the total, then Lock.'
+            : 'The stock on the shelf and the dues on the day the system starts. Review the totals, then Lock.'
         }
         actions={
           <>
@@ -175,9 +175,23 @@ export function OpeningPage() {
             ),
           },
           { label: `Stock (${String(o.stockLines)} ${o.stockLines === 1 ? 'line' : 'lines'})`, value: <Money paisa={toPaisa(o.stockValue)} /> },
+          { label: `Customer dues (${String(o.customersWithDue)})`, value: <Money paisa={toPaisa(o.customerDues)} /> },
+          { label: `Supplier payables (${String(o.suppliersWithPayable)})`, value: <Money paisa={toPaisa(o.supplierPayables)} /> },
           ...(locked && o.lockedAt ? [{ label: 'Locked', value: `${formatDateTime(o.lockedAt)}${o.lockedBy ? ` by ${o.lockedBy.name}` : ''}` }] : []),
         ]}
       />
+      <p className="text-sm text-muted-foreground">
+        {locked ? 'To change a due, open the ' : 'Dues are entered on each '}
+        <Link to="/customers" className={linkClass}>
+          customer
+        </Link>
+        {' or '}
+        <Link to="/suppliers" className={linkClass}>
+          supplier
+        </Link>
+        {locked ? ' and choose Change opening due (or payable).' : ', by hand or by import.'}
+      </p>
+
       <DataTable
         columns={columns}
         rows={list.data?.rows ?? []}
@@ -235,7 +249,7 @@ export function OpeningPage() {
         open={open?.kind === 'lock'}
         onOpenChange={(isOpen) => !isOpen && close()}
         title="Lock the opening balance?"
-        description={`This posts ${String(o.stockLines)} stock ${o.stockLines === 1 ? 'line' : 'lines'} as of ${formatBizDate(o.asOfDate)}. After locking, changes need a reason and are logged.`}
+        description={`This posts ${String(o.stockLines)} stock ${o.stockLines === 1 ? 'line' : 'lines'} and the dues as of ${formatBizDate(o.asOfDate)}. After locking, changes need a reason and are logged.`}
         confirmLabel="Lock"
         pending={lock.isPending}
         onConfirm={() => {

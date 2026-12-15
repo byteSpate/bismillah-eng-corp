@@ -1,12 +1,12 @@
 /**
- * Engineering opening balance (schema.md §2, trd.md §6.4 `/opening`, "as in Inventory").
- * Draft: Admin enters stock lines (qty + unit cost per product). Lock posts OPENING movements.
- * After lock every change needs a reason. Parties' opening dues join this when parties are built (M4).
+ * Engineering opening balance (prd.md FR-B8-02, schema.md §2, trd.md §6.4 `/opening`, "as in Inventory").
+ * Draft: Admin enters stock lines (qty + unit cost per product) and parties' opening dues.
+ * Lock posts OPENING movements and ledger entries. After lock every change needs a reason.
  */
 import { z } from 'zod';
 import { bizDateSchema } from '../dates';
 import { OPENING_STATUSES } from '../enums';
-import { costSchema, qtySchema } from '../units';
+import { costSchema, moneySchema, qtySchema } from '../units';
 import { listQuerySchema, objectIdSchema } from './common';
 
 export const openingViewSchema = z.object({
@@ -17,6 +17,10 @@ export const openingViewSchema = z.object({
   stockLines: z.number().int(),
   /** Σ qty × unit cost, money. */
   stockValue: z.string(),
+  customersWithDue: z.number().int(),
+  customerDues: z.string(),
+  suppliersWithPayable: z.number().int(),
+  supplierPayables: z.string(),
 });
 export type OpeningView = z.infer<typeof openingViewSchema>;
 
@@ -64,13 +68,16 @@ export const OPENING_COLUMNS = { code: 'Code', qty: 'Quantity', unitCost: 'Unit 
 // ---------- changes after lock ----------
 export const openingReasonSchema = z.string().trim().min(3, 'Say why, in a few words').max(300);
 
-/** The form part of a change: a stock line's new values. */
+/** The form parts of a change: a stock line's new values, or a party's new opening due. */
 export const stockChangeFieldsSchema = openingLineFieldsSchema.extend({ reason: openingReasonSchema });
 export type StockChangeFieldsInput = z.input<typeof stockChangeFieldsSchema>;
+export const dueChangeFieldsSchema = z.object({ amount: moneySchema, reason: openingReasonSchema });
+export type DueChangeFieldsInput = z.input<typeof dueChangeFieldsSchema>;
 
-/** `target` stays so parties' opening dues (CUSTOMER, SUPPLIER) can join as more variants. */
 export const openingChangeSchema = z.discriminatedUnion('target', [
   stockChangeFieldsSchema.extend({ target: z.literal('STOCK'), productId: objectIdSchema }),
+  dueChangeFieldsSchema.extend({ target: z.literal('CUSTOMER'), customerId: objectIdSchema }),
+  dueChangeFieldsSchema.extend({ target: z.literal('SUPPLIER'), supplierId: objectIdSchema }),
 ]);
 export type OpeningChangeInput = z.infer<typeof openingChangeSchema>;
 export type OpeningChangeFormInput = z.input<typeof openingChangeSchema>;

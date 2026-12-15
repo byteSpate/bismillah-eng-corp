@@ -94,10 +94,10 @@ export const AREAS = {
 export type AreaKey = keyof typeof AREAS;
 
 /** Areas that have a real page; the rest show an empty page until their milestone. */
-export const BUILT_AREAS: readonly AreaKey[] = ['products', 'categories', 'units', 'opening', 'receipts', 'adjust', 'company', 'users', 'vat', 'audit'];
+export const BUILT_AREAS: readonly AreaKey[] = ['products', 'categories', 'units', 'opening', 'receipts', 'adjust', 'customers', 'suppliers', 'company', 'users', 'vat', 'audit'];
 
 /** Areas whose nav link stays highlighted on their sub-pages and detail pages. */
-const PARENT_AREAS: readonly AreaKey[] = ['products', 'receipts', 'adjust'];
+const PARENT_AREAS: readonly AreaKey[] = ['products', 'receipts', 'adjust', 'customers', 'suppliers'];
 
 function item(key: AreaKey, label?: string): NavItem {
   const area: Area = AREAS[key];

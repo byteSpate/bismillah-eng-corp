@@ -43,3 +43,27 @@ export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
 
 export const OPENING_STATUSES = ['DRAFT', 'LOCKED'] as const;
 export type OpeningStatus = (typeof OPENING_STATUSES)[number];
+
+/** Engineering customer types (schema.md §3 customers): mostly companies (prd.md FR-B7-01). */
+export const CUSTOMER_TYPES = ['CORPORATE', 'INDIVIDUAL'] as const;
+export type CustomerType = (typeof CUSTOMER_TYPES)[number];
+export const CUSTOMER_TYPE_LABELS: Record<CustomerType, string> = {
+  CORPORATE: 'Corporate',
+  INDIVIDUAL: 'Individual',
+};
+
+export const PARTY_TYPES = ['CUSTOMER', 'SUPPLIER'] as const;
+export type PartyType = (typeof PARTY_TYPES)[number];
+
+/** Ledger entry kinds (schema.md §3 ledgerEntries, Engineering). */
+export const LEDGER_KINDS = ['OPENING', 'OPENING_ADJ', 'ENG_INVOICE', 'BILL', 'PAYMENT_IN', 'PAYMENT_OUT', 'VOID_REVERSAL'] as const;
+export type LedgerKind = (typeof LEDGER_KINDS)[number];
+export const LEDGER_KIND_LABELS: Record<LedgerKind, string> = {
+  OPENING: 'Opening balance',
+  OPENING_ADJ: 'Opening change',
+  ENG_INVOICE: 'Invoice',
+  BILL: 'Bill',
+  PAYMENT_IN: 'Payment received',
+  PAYMENT_OUT: 'Payment made',
+  VOID_REVERSAL: 'Void',
+};

@@ -2,10 +2,14 @@ import mongoose from 'mongoose';
 import { describe, expect, it } from 'vitest';
 import { Category } from '../src/modules/categories/category.model';
 import { AuditLog } from '../src/modules/audit/audit-log.model';
+import { Customer } from '../src/modules/customers/customer.model';
+import { LedgerEntry } from '../src/modules/ledger/ledger-entry.model';
+import * as ledger from '../src/modules/ledger/ledger.service';
 import * as opening from '../src/modules/opening/opening.service';
 import { Product } from '../src/modules/products/product.model';
 import { StockMovement } from '../src/modules/stock/stock-movement.model';
 import * as stock from '../src/modules/stock/stock.service';
+import { Supplier } from '../src/modules/suppliers/supplier.model';
 import { Unit } from '../src/modules/units/unit.model';
 import { withTx } from '../src/lib/db';
 import { createUser, useTestDb } from './helpers';
@@ -13,6 +17,7 @@ import { createUser, useTestDb } from './helpers';
 useTestDb();
 
 const taka = (n: number) => n * 100 * 100; // ৳n as Cost
+const paisa = (n: number) => n * 100; // ৳n as Money
 const units = (n: number) => n * 1000;
 
 async function product(code: string, allowDecimals = false) {
@@ -47,14 +52,21 @@ describe('Opening balance (FR-B8-02)', () => {
     expect(await StockMovement.countDocuments()).toBe(0); // nothing posts before lock
   });
 
-  it('FR-B8-02: lock posts stock once, then the draft can no longer be edited', async () => {
+  it('FR-B8-02: lock posts stock and dues once, then the draft can no longer be edited', async () => {
     const actor = await admin();
     await expect(opening.lock(actor)).rejects.toMatchObject({ code: 'BUSINESS_RULE' }); // zero lines
     const a = await product('A-2');
     await opening.putLines({ lines: [{ productId: a, qty: units(10), unitCost: taka(50) }] }, actor);
+    const c = await Customer.create({ code: 'ECUS-000001', name: 'Akij', nameLower: 'akij', type: 'CORPORATE', openingDue: paisa(700) });
+    const s = await Supplier.create({ code: 'ESUP-000001', name: 'Rafiq', nameLower: 'rafiq', isSubcontractor: true, openingPayable: paisa(1200) });
+    await Customer.create({ code: 'ECUS-000002', name: 'No due', nameLower: 'no due', type: 'INDIVIDUAL' });
+    expect(await opening.view()).toMatchObject({ customersWithDue: 1, customerDues: '700.00', suppliersWithPayable: 1, supplierPayables: '1200.00' });
 
     const v = await opening.lock(actor);
     expect(v).toMatchObject({ status: 'LOCKED', stockLines: 1, stockValue: '500.00' });
+    expect((await Customer.findById(c._id).lean())?.balance).toBe(paisa(700));
+    expect((await Supplier.findById(s._id).lean())?.balance).toBe(paisa(1200));
+    expect(await LedgerEntry.countDocuments({ kind: 'OPENING' })).toBe(2);
     expect(v.lockedBy?.id).toBe(actor.id);
     expect(await counters(a)).toEqual({ stockQty: units(10), avgCost: taka(50) });
     expect(await StockMovement.countDocuments({ type: 'OPENING' })).toBe(1);
@@ -62,6 +74,7 @@ describe('Opening balance (FR-B8-02)', () => {
     await expect(opening.lock(actor)).rejects.toMatchObject({ code: 'OPENING_LOCKED' });
     await expect(opening.putLines({ lines: [{ productId: a, qty: units(1), unitCost: 0 }] }, actor)).rejects.toMatchObject({ code: 'OPENING_LOCKED' });
     await expect(opening.updateDate('2026-12-01', actor)).rejects.toMatchObject({ code: 'OPENING_LOCKED' });
+    await expect(opening.assertOpeningDueEditable(true)).rejects.toMatchObject({ code: 'OPENING_LOCKED' });
     expect(await AuditLog.countDocuments({ entity: 'OpeningBalance', action: 'LOCK' })).toBe(1);
   });
 
@@ -94,5 +107,28 @@ describe('Opening balance (FR-B8-02)', () => {
     expect(audits).toHaveLength(3);
     expect(audits.every((a) => a.reason === reason)).toBe(true);
     expect(await stock.findDrift()).toEqual([]);
+  });
+
+  it('FR-B8-02: after lock an opening due changes only through a change with a reason', async () => {
+    const actor = await admin();
+    const a = await product('A-4');
+    await opening.putLines({ lines: [{ productId: a, qty: units(1), unitCost: taka(1) }] }, actor);
+    const c = await Customer.create({ code: 'ECUS-000010', name: 'Due', nameLower: 'due', type: 'CORPORATE', openingDue: paisa(500) });
+    const s = await Supplier.create({ code: 'ESUP-000010', name: 'Pay', nameLower: 'pay', openingPayable: paisa(300) });
+    await opening.lock(actor);
+
+    await opening.change({ target: 'CUSTOMER', customerId: String(c._id), amount: paisa(450), reason: 'Paid before go-live' }, actor);
+    await opening.change({ target: 'SUPPLIER', supplierId: String(s._id), amount: paisa(800), reason: 'Missed a bill' }, actor);
+    await expect(
+      opening.change({ target: 'SUPPLIER', supplierId: String(s._id), amount: paisa(800), reason: 'Same again' }, actor),
+    ).rejects.toMatchObject({ code: 'BUSINESS_RULE' });
+    expect(await Customer.findById(c._id).lean()).toMatchObject({ openingDue: paisa(450), balance: paisa(450) });
+    expect(await Supplier.findById(s._id).lean()).toMatchObject({ openingPayable: paisa(800), balance: paisa(800) });
+    expect(await LedgerEntry.findOne({ party: c._id, kind: 'OPENING_ADJ' }).lean()).toMatchObject({ debit: 0, credit: paisa(50) });
+    expect(await LedgerEntry.findOne({ party: s._id, kind: 'OPENING_ADJ' }).lean()).toMatchObject({ debit: 0, credit: paisa(500) });
+    expect(await AuditLog.countDocuments({ entity: 'OpeningBalance', action: 'CORRECT' })).toBe(2);
+    // SC-3: cache = Σ ledger
+    expect(await ledger.balanceFromLedger('CUSTOMER', c._id)).toBe(paisa(450));
+    expect(await ledger.balanceFromLedger('SUPPLIER', s._id)).toBe(paisa(800));
   });
 });

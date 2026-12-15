@@ -291,7 +291,7 @@ Same shapes as the Inventory catalog above, without sale prices or damaged stock
 | GET | `/products/:id/movements` | stock history |
 | POST | `/products/import` · GET `/products/export` | xlsx, dry run first; columns Code, Name, Category, Unit, Min stock (export adds Stock, Active) |
 | CRUD | `/categories`, `/units` | |
-| GET/PUT | `/opening`, `/opening/stock-lines` · POST `/opening/lock`, `/opening/changes` | as in Inventory, stock only for now: the view is `{ status, asOfDate, lockedAt, lockedBy, stockLines, stockValue }` and a change is `{ target:'STOCK', productId, qty, unitCost, reason }`. Parties' opening dues (`CUSTOMER`, `SUPPLIER` targets and their totals) join when Engineering parties are built (M4) |
+| GET/PUT | `/opening`, `/opening/stock-lines` · POST `/opening/lock`, `/opening/changes` | as in Inventory: the view is `{ status, asOfDate, lockedAt, lockedBy, stockLines, stockValue, customersWithDue, customerDues, suppliersWithPayable, supplierPayables }`; a change is `{ target:'STOCK', productId, qty, unitCost, reason }`, `{ target:'CUSTOMER', customerId, amount, reason }` or `{ target:'SUPPLIER', supplierId, amount, reason }`. Lock posts an `OPENING` ledger entry per party with a due; a due change posts the difference as `OPENING_ADJ` |
 | GET/POST | `/stock-receipts` | Idempotency-Key · `{ date, supplierId?, vendorOrderId?, note?, lines:[{ productId, qty, unitCost }] }` → stock in. `supplierId` and `vendorOrderId` are accepted once suppliers and PO issued exist (M4); until then a receipt is standalone. Lines 1–200, a product once, `qty > 0`, an active product, a part qty of a whole-unit product → `400`. Number `RCV-YYYY-NNNNNN`; each line posts `RECEIPT_IN` at its `unitCost` (moves `avgCost`). Returns `201` `{ id, receiptNo, date, lineCount, value, status, createdBy, note, lines:[{ product, qty, unitCost, value }], void, createdAt }`. GET `?page&limit&q&from&to&status` (`q`: start of the number), newest first |
 | GET | `/stock-receipts/:id` · `/stock-receipts/:id/pdf` | the view; A4 slip |
 | POST | `/stock-receipts/:id/void` | `records.void` · `{ reason }` (3–300). Takes the goods back out (`VOID_REVERSAL`); already gone out → `409 INSUFFICIENT_STOCK` "Stock from this receipt has already gone out; adjust instead."; again → `422` |
@@ -319,6 +319,20 @@ Same shapes as the Inventory catalog above, without sale prices or damaged stock
 | GET | `/customers/:id/ledger` | `sales.read` | `?from&to` (BizDates, `from ≤ to`) → `{ party:{id,type,code,name}, from, to, openingBalance, lines:[{ id, date, kind, debit, credit, balance, ref, note }], totalDebit, totalCredit, closingBalance }`. `openingBalance` is everything before `from`; `balance` runs line by line. Customer: Σdebit − Σcredit |
 | GET | `/customers/:id/ledger.pdf` | `customers.manage` | the same range as an A4 statement |
 | GET | `/suppliers/:id/ledger` | `purchases.write` | as the customer ledger, in the supplier's sign (Σcredit − Σdebit: what we owe) |
+
+**Engineering, as built (M4).** Every party route is `parties.manage` (Admin); Manager and Employee get 403. No delete (deactivate), as in Inventory. Differences from Inventory:
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/customers`, `/customers/:id` | `?q&type&active&page&limit`; `type` is `CORPORATE` or `INDIVIDUAL` |
+| POST / PATCH | `/customers`, `/customers/:id` | `{ name, type, phone?, email?, address?, binNo?, openingDue? }` (+ `isActive` on PATCH), code `ECUS-000001…`. No credit limit and no quick-add. A phone need not be unique (companies share switchboards) |
+| POST | `/customers/import` · GET `/customers/export` | columns Code, Name, Type, Phone, Email, Address, BIN, Opening due; a phone matches only when one customer has it |
+| GET | `/suppliers`, `/suppliers/:id` | `?q&active&subcontractor&page&limit` (`subcontractor` is `true`/`false`) |
+| POST / PATCH | `/suppliers`, `/suppliers/:id` | `{ name, phone?, email?, address?, isSubcontractor?, openingPayable? }`, code `ESUP-000001…` |
+| POST | `/suppliers/import` · GET `/suppliers/export` | columns Code, Name, Phone, Email, Address, Subcontractor (Yes/No, blank keeps), Opening payable |
+| GET | `/customers/:id/ledger`, `/customers/:id/ledger.pdf`, `/suppliers/:id/ledger` | as Inventory's, `parties.manage` |
+
+Ledger kinds are Engineering's own (schema.md §3). The opening-due rules match Inventory's except that only Admin reaches these routes, so there is no separate `opening.manage` check.
 
 **StockService and LedgerService (M1, no endpoint of their own).** In-process calls that run in the caller's `withTx` session:
 - `stockIn(lines, ctx)`: `{ product, qty, unitCost, bucket? }`. A SALEABLE line moves `avgCost` to the moving weighted average.

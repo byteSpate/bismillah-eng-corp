@@ -1,8 +1,9 @@
 /**
- * Engineering opening balance (app-flow.md §5.0 step 4, schema.md §2, "as in Inventory").
- * Draft: stock lines are edited freely. Lock: one transaction posts an OPENING stock movement per
- * line. After lock, `change()` is the only way in: it needs a reason, is audited, and posts
- * OPENING_ADJ through StockService. Parties' opening dues join when parties are built (M4).
+ * Engineering opening balance (prd.md FR-B8-02, app-flow.md §5.0, schema.md §2, "as in Inventory").
+ * Draft: stock lines are edited freely and parties carry `openingDue` / `openingPayable`.
+ * Lock: one transaction posts an OPENING stock movement per line and an OPENING ledger entry per
+ * party with a due. After lock, `change()` is the only way in: it needs a reason, is audited, and
+ * posts OPENING_ADJ through StockService / LedgerService.
  */
 import mongoose, { type ClientSession, type Types } from 'mongoose';
 import { costValue } from '@shared/calc';
@@ -15,9 +16,12 @@ import { AppError, notFound } from '../../lib/errors';
 import { escapeRegex, pageWindow } from '../../lib/pagination';
 import type { Actor } from '../../middlewares/authenticate';
 import * as audit from '../audit/audit.service';
+import { Customer } from '../customers/customer.model';
+import * as ledger from '../ledger/ledger.service';
 import { Product } from '../products/product.model';
 import { isWhole, wholeQtyError } from '../products/products.service';
 import * as stock from '../stock/stock.service';
+import { Supplier } from '../suppliers/supplier.model';
 import { Unit } from '../units/unit.model';
 import { User } from '../users/user.model';
 import { OpeningBalance, OpeningStockLine, type OpeningBalanceDoc } from './opening.model';
@@ -48,11 +52,26 @@ async function assertDraft(session?: ClientSession): Promise<OpeningBalanceDoc> 
   return doc;
 }
 
+/** Customers and suppliers services call this before saving an opening due. */
+export async function assertOpeningDueEditable(changed: boolean, session?: ClientSession): Promise<void> {
+  if (changed && (await isLocked(session))) {
+    throw new AppError('OPENING_LOCKED', 'The opening balance is locked. Change an opening due from Opening balance, with a reason.');
+  }
+}
+
 // ---------- reading ----------
 export async function view(): Promise<OpeningView> {
   const doc = await current();
-  const [lines, lockedBy] = await Promise.all([
+  const [lines, dues, payables, lockedBy] = await Promise.all([
     OpeningStockLine.find({}, { qty: 1, unitCost: 1 }).lean(),
+    Customer.aggregate<{ n: number; sum: number }>([
+      { $match: { openingDue: { $gt: 0 } } },
+      { $group: { _id: null, n: { $sum: 1 }, sum: { $sum: '$openingDue' } } },
+    ]),
+    Supplier.aggregate<{ n: number; sum: number }>([
+      { $match: { openingPayable: { $gt: 0 } } },
+      { $group: { _id: null, n: { $sum: 1 }, sum: { $sum: '$openingPayable' } } },
+    ]),
     doc.lockedBy ? User.findById(doc.lockedBy, { name: 1 }).lean() : null,
   ]);
   return {
@@ -62,6 +81,10 @@ export async function view(): Promise<OpeningView> {
     lockedBy: lockedBy ? { id: String(lockedBy._id), name: lockedBy.name } : null,
     stockLines: lines.length,
     stockValue: fromPaisa(lines.reduce((sum, l) => sum + costValue(l.qty, l.unitCost), 0)),
+    customersWithDue: dues[0]?.n ?? 0,
+    customerDues: fromPaisa(dues[0]?.sum ?? 0),
+    suppliersWithPayable: payables[0]?.n ?? 0,
+    supplierPayables: fromPaisa(payables[0]?.sum ?? 0),
   };
 }
 
@@ -174,7 +197,7 @@ export async function putLines(input: PutOpeningLinesInput, actor: Actor): Promi
 }
 
 // ---------- lock ----------
-/** Posts every stock line and locks. At least one stock line; only once. */
+/** Posts every stock line and opening due, and locks. At least one stock line; only once. */
 export async function lock(actor: Actor): Promise<OpeningView> {
   await withTx(async (session) => {
     const doc = await assertDraft(session);
@@ -188,6 +211,18 @@ export async function lock(actor: Actor): Promise<OpeningView> {
       { type: 'OPENING', ref, date, actor: actor.id },
       session,
     );
+    const [customers, suppliers] = await Promise.all([
+      Customer.find({ openingDue: { $gt: 0 } }, { openingDue: 1 }).session(session).lean(),
+      Supplier.find({ openingPayable: { $gt: 0 } }, { openingPayable: 1 }).session(session).lean(),
+    ]);
+    await ledger.post(
+      [
+        ...customers.map((c) => ({ partyType: 'CUSTOMER' as const, party: c._id, kind: 'OPENING' as const, debit: c.openingDue, date, ref })),
+        ...suppliers.map((s) => ({ partyType: 'SUPPLIER' as const, party: s._id, kind: 'OPENING' as const, credit: s.openingPayable, date, ref })),
+      ],
+      session,
+      actor.id,
+    );
     // Conditional, so two Admins locking at once can't both post.
     const locked = await OpeningBalance.updateOne(
       { _id: 'singleton', status: 'DRAFT' },
@@ -196,7 +231,7 @@ export async function lock(actor: Actor): Promise<OpeningView> {
     );
     if (locked.modifiedCount !== 1) throw new AppError('OPENING_LOCKED', LOCKED_MESSAGE);
     await audit.record(
-      { actor: actor.id, action: 'LOCK', entity: ENTITY, after: { asOfDate: date, stockLines: lines.length } },
+      { actor: actor.id, action: 'LOCK', entity: ENTITY, after: { asOfDate: date, stockLines: lines.length, customers: customers.length, suppliers: suppliers.length } },
       session,
     );
   });
@@ -207,8 +242,9 @@ export async function lock(actor: Actor): Promise<OpeningView> {
 const nothingChanged = (): AppError => new AppError('BUSINESS_RULE', 'That is the value already recorded: nothing to change.');
 
 /**
- * A change after lock, with a reason. A cost correction re-values what is on hand (as in Inventory,
- * owner's choice 2026-12-10), then the quantity difference posts an OPENING_ADJ movement. Audited (CORRECT).
+ * A change after lock, with a reason. Stock: a cost correction re-values what is on hand (as in
+ * Inventory, owner's choice 2026-12-10), then the quantity difference posts an OPENING_ADJ movement.
+ * Dues: the difference posts an OPENING_ADJ ledger entry. Every change is audited (CORRECT).
  */
 export async function change(input: OpeningChangeInput, actor: Actor): Promise<OpeningView> {
   await withTx(async (session) => {
@@ -216,6 +252,34 @@ export async function change(input: OpeningChangeInput, actor: Actor): Promise<O
     const ref: DocRef = { type: 'OPENING_CHANGE', id: new mongoose.Types.ObjectId(), no: 'OPENING' };
     const date = todayBizDate();
     const ctx = { ref, date, note: input.reason, actor: actor.id };
+
+    if (input.target === 'CUSTOMER') {
+      const customer = await Customer.findById(input.customerId, { code: 1, openingDue: 1 }).session(session).lean();
+      if (!customer) throw notFound('Customer');
+      const diff = input.amount - customer.openingDue;
+      if (diff === 0) throw nothingChanged();
+      await ledger.post([{ partyType: 'CUSTOMER', party: customer._id, kind: 'OPENING_ADJ', ...(diff > 0 ? { debit: diff } : { credit: -diff }), date, ref, note: input.reason }], session, actor.id);
+      await Customer.updateOne({ _id: customer._id }, { $set: { openingDue: input.amount } }, { session });
+      await audit.record(
+        { actor: actor.id, action: 'CORRECT', entity: ENTITY, entityId: customer._id, reason: input.reason, before: { target: 'CUSTOMER', code: customer.code, openingDue: customer.openingDue }, after: { openingDue: input.amount } },
+        session,
+      );
+      return;
+    }
+    if (input.target === 'SUPPLIER') {
+      const supplier = await Supplier.findById(input.supplierId, { code: 1, openingPayable: 1 }).session(session).lean();
+      if (!supplier) throw notFound('Supplier');
+      const diff = input.amount - supplier.openingPayable;
+      if (diff === 0) throw nothingChanged();
+      // Engineering payments (M4, later) must add Inventory's "not below what is already paid" check here.
+      await ledger.post([{ partyType: 'SUPPLIER', party: supplier._id, kind: 'OPENING_ADJ', ...(diff > 0 ? { credit: diff } : { debit: -diff }), date, ref, note: input.reason }], session, actor.id);
+      await Supplier.updateOne({ _id: supplier._id }, { $set: { openingPayable: input.amount } }, { session });
+      await audit.record(
+        { actor: actor.id, action: 'CORRECT', entity: ENTITY, entityId: supplier._id, reason: input.reason, before: { target: 'SUPPLIER', code: supplier.code, openingPayable: supplier.openingPayable }, after: { openingPayable: input.amount } },
+        session,
+      );
+      return;
+    }
 
     const product = (await productsWithUnits([input.productId], session)).get(input.productId);
     if (!product) throw notFound('Product');
