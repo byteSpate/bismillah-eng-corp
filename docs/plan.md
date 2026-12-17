@@ -6,6 +6,30 @@
 
 ---
 
+## 2026-12-17: M4 gate green
+
+**Decided**
+1. **The M4 test gate passes** on `engineering` (276ee54, PR #30 merged) plus a new gate test on `feat/m4-gate`. Against the M4 row of the milestone table, which is the 2026-12-03 M3 gate plus three checks:
+   - **PO → two challans → invoice → part and full payment show the right states:** `engineering/server/test/m4-gate.test.ts` walks Received → Partly delivered → Delivered → (a void back to Partly delivered) → Delivered → Invoiced → Paid. Also covered by `challans.e2e.test.ts`, `eng-invoices.e2e.test.ts`, `payments.e2e.test.ts` and `order-state.test.ts`.
+   - **Over-delivery blocked:** `challans.e2e.test.ts` (`OVER_DELIVERY`), and again in the gate test.
+   - **Showroom and challan share stock:** no longer applies. Since ADR-0007 the two apps keep separate stock, so a challan takes only Engineering's stock.
+   - **Non-Admin 403 on all routes:** `route-permissions.test.ts` (every route has `authorize()`), Engineering's role map (Manager and Employee hold only attendance and leave permissions), a 403 test in each feature's `*.e2e.test.ts`, and the gate test's sweep of every business area as Manager and Employee.
+   - **Movement sums = product counters in Engineering:** the gate test runs the opening lock, a PO issued received against and billed, a receipt voided, a stock count, three challans (one voided) and two invoices on the same products. Then `findDrift` and the `stock:integrity` job report no drift, and the customer's and supplier's cached balances equal their ledgers.
+   - **Two parallel challans for the last unit → one succeeds:** `challans.e2e.test.ts` "SC-2 …".
+   - **Voiding a challan restores stock:** `challans.e2e.test.ts`, and again in the gate test (switches back from 18 to 24).
+2. **The standing parts:** each feature's API tests and the Playwright suite over all three roles.
+   - The last full Playwright run, recorded in the assets entry, was 22 of 23. The invoice spec failed there on a VAT default left by an earlier run; it passed on its own after its fix.
+   - No client code changed since then.
+3. **Verified:**
+   - server: typecheck, lint and the full suite (29 files, 208 tests, 2 new);
+   - `check-shared-copies`: 35 match.
+
+**Next**
+- PR `feat/m4-gate` → `engineering`, then PR `engineering` → `main` (M4).
+- M5 (HR and payroll in Engineering) from `engineering`. It builds on the M4 employees.
+
+---
+
 ## 2026-12-17: M4 Engineering assets (and employees) built
 
 **Decided**
