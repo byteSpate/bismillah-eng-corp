@@ -14,6 +14,7 @@ export interface ChallanListParams {
   q: string;
   orderId?: string;
   status?: DocStatus;
+  invoiced?: 'true' | 'false';
 }
 
 /** Challans (trd.md §6.4 `/challans`). */

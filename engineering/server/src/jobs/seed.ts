@@ -7,6 +7,7 @@ import { ensureDefaults } from '../modules/settings/settings.service';
 import { Category } from '../modules/categories/category.model';
 import { Challan } from '../modules/challans/challan.model';
 import { CustomerOrder } from '../modules/customer-orders/customer-order.model';
+import { EngInvoice } from '../modules/eng-invoices/eng-invoice.model';
 import { Customer } from '../modules/customers/customer.model';
 import { StoredFile } from '../modules/files/file.model';
 import { LedgerEntry } from '../modules/ledger/ledger-entry.model';
@@ -46,6 +47,7 @@ export async function seed(): Promise<void> {
     LedgerEntry.syncIndexes(),
     CustomerOrder.syncIndexes(),
     Challan.syncIndexes(),
+    EngInvoice.syncIndexes(),
     StoredFile.syncIndexes(),
   ]);
   await ensureDefaults();

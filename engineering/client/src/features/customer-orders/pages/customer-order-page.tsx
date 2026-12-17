@@ -1,4 +1,4 @@
-import { RiAttachment2, RiEditLine, RiFilePdf2Line, RiStickyNoteLine, RiTruckLine } from '@remixicon/react';
+import { RiAttachment2, RiEditLine, RiFileList3Line, RiFilePdf2Line, RiStickyNoteLine, RiTruckLine } from '@remixicon/react';
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { formatBizDate } from '@shared/dates';
@@ -28,6 +28,7 @@ import {
 } from '@ui';
 import { formatDateTime } from '../../../lib/dates';
 import { useChallans } from '../../challans/queries';
+import { useEngInvoices } from '../../eng-invoices/queries';
 import { showError } from '../../../lib/errors';
 import { customerOrdersApi } from '../api';
 import { useAttachToOrder, useCustomerOrder, useUpdateCustomerOrder } from '../queries';
@@ -62,11 +63,15 @@ export function CustomerOrderPage() {
   const [editingNote, setEditingNote] = useState(false);
   const [note, setNote] = useState('');
   const challans = useChallans({ page: 1, limit: 100, q: '', orderId: id }, id !== '');
+  const invoices = useEngInvoices({ page: 1, limit: 100, q: '', orderId: id }, id !== '');
   const o = found.data;
   if (!o) return <Skeleton className="h-64 w-full" />;
 
   const canAttach = o.attachments.length < MAX_ORDER_ATTACHMENTS;
   const toDeliver = o.status === 'ACTIVE' && o.lines.some((l) => l.lineType === 'GOODS' && Number(l.remainingQty) > 0);
+  const toBill =
+    o.status === 'ACTIVE' &&
+    ((challans.data?.rows ?? []).some((c) => c.status === 'ACTIVE' && !c.invoiced) || o.lines.some((l) => l.lineType === 'SERVICE' && Number(l.invoicedQty) < Number(l.qty)));
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -79,6 +84,12 @@ export function CustomerOrderPage() {
               <Link to={`/jobs/challans/new?orderId=${o.id}`} className={buttonVariants()}>
                 <RiTruckLine size={18} />
                 Make challan
+              </Link>
+            ) : null}
+            {toBill ? (
+              <Link to={`/jobs/invoices/new?orderId=${o.id}`} className={buttonVariants({ variant: toDeliver ? 'outline' : 'default' })}>
+                <RiFileList3Line size={18} />
+                Make invoice
               </Link>
             ) : null}
             <Button
@@ -152,6 +163,28 @@ export function CustomerOrderPage() {
           </ul>
         ) : (
           <p className="text-sm text-muted-foreground">Nothing delivered yet.</p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-base font-semibold">Invoices</h2>
+        {invoices.data?.rows.length ? (
+          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+            {invoices.data.rows.map((inv) => (
+              <li key={inv.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
+                <span className="flex items-center gap-3">
+                  <Link to={`/jobs/invoices/${inv.id}`} className={linkClass}>
+                    {inv.invoiceNo}
+                  </Link>
+                  <span className="text-muted-foreground tabular-nums">{formatBizDate(inv.date)}</span>
+                  <Money paisa={toPaisa(inv.total)} />
+                </span>
+                <StatusBadge status={inv.status === 'VOIDED' ? 'VOIDED' : inv.paymentStatus} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">Nothing billed yet.</p>
         )}
       </section>
 

@@ -3,6 +3,7 @@ import { auditRouter } from './modules/audit/audit.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { categoriesRouter } from './modules/categories/categories.routes';
 import { challansRouter } from './modules/challans/challans.routes';
+import { engInvoicesRouter } from './modules/eng-invoices/eng-invoices.routes';
 import { customerOrdersRouter } from './modules/customer-orders/customer-orders.routes';
 import { customersRouter } from './modules/customers/customers.routes';
 import { filesRouter } from './modules/files/files.routes';
@@ -34,6 +35,7 @@ export function apiRouter(): Router {
   router.use('/suppliers', suppliersRouter);
   router.use('/customer-orders', customerOrdersRouter);
   router.use('/challans', challansRouter);
+  router.use('/eng-invoices', engInvoicesRouter);
   router.use('/files', filesRouter);
   return router;
 }

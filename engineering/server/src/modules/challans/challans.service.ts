@@ -7,7 +7,7 @@
  * A void puts the goods back (VOID_REVERSAL) and takes the delivery off the order; a challan on an
  * invoice can't be voided until the invoice is.
  */
-import mongoose, { type ClientSession, type Types } from 'mongoose';
+import mongoose, { type Types } from 'mongoose';
 import { costValue } from '@shared/calc';
 import { todayBizDate } from '@shared/dates';
 import type { ChallanListItem, ChallanListQuery, ChallanView, ChallanVoidInput, CreateChallanInput } from '@shared/schemas/challans';
@@ -20,8 +20,8 @@ import { nextDocNumber } from '../../lib/sequence';
 import type { Actor } from '../../middlewares/authenticate';
 import * as audit from '../audit/audit.service';
 import { Customer } from '../customers/customer.model';
-import { CustomerOrder, type CustomerOrderLine } from '../customer-orders/customer-order.model';
-import { orderState } from '../customer-orders/order-state';
+import { CustomerOrder } from '../customer-orders/customer-order.model';
+import * as orders from '../customer-orders/customer-orders.service';
 import { Product } from '../products/product.model';
 import { isWhole, wholeQtyError } from '../products/products.service';
 import * as stock from '../stock/stock.service';
@@ -32,21 +32,6 @@ import { Challan, type ChallanDoc } from './challan.model';
 const ENTITY = 'Challan';
 const REF_TYPE = 'CHALLAN';
 const alreadyVoided = (): AppError => new AppError('BUSINESS_RULE', 'This challan is already voided.');
-
-/** Sets the order's delivered quantities (by order line id) and its derived state. */
-async function setDelivered(
-  orderId: Types.ObjectId,
-  lines: readonly CustomerOrderLine[],
-  delta: ReadonlyMap<string, number>,
-  session: ClientSession,
-): Promise<void> {
-  const next = lines.map((l) => ({ ...l, deliveredQty: l.deliveredQty + (delta.get(String(l._id)) ?? 0) }));
-  const $set: Record<string, unknown> = { state: orderState(next) };
-  next.forEach((l, i) => {
-    if (delta.has(String(l._id))) $set[`lines.${String(i)}.deliveredQty`] = l.deliveredQty;
-  });
-  await CustomerOrder.updateOne({ _id: orderId }, { $set }, { session });
-}
 
 export async function create(input: CreateChallanInput, actor: Actor): Promise<ChallanView> {
   const id = await withTx(async (session) => {
@@ -98,7 +83,7 @@ export async function create(input: CreateChallanInput, actor: Actor): Promise<C
       ],
       { session },
     );
-    await setDelivered(order._id, order.lines, new Map(lines.map((l) => [String(l.orderLineId), l.qty])), session);
+    await orders.moveLineQty(order, 'deliveredQty', new Map(lines.map((l) => [String(l.orderLineId), l.qty])), session);
     await audit.record(
       { actor: actor.id, action: 'CREATE', entity: ENTITY, entityId: _id, after: { challanNo, orderNo: order.orderNo, lines: lines.length } },
       session,
@@ -126,7 +111,7 @@ export async function voidChallan(id: string, input: ChallanVoidInput, actor: Ac
     if (!order) throw notFound('Order');
     const delta = new Map<string, number>();
     for (const l of c.lines) delta.set(String(l.orderLineId), (delta.get(String(l.orderLineId)) ?? 0) - l.qty);
-    await setDelivered(order._id, order.lines, delta, session);
+    await orders.moveLineQty(order, 'deliveredQty', delta, session);
     await audit.record(
       { actor: actor.id, action: 'VOID', entity: ENTITY, entityId: c._id, reason: input.reason, before: { challanNo: c.challanNo, lines: c.lines.length } },
       session,
@@ -173,6 +158,7 @@ export async function list(q: ChallanListQuery): Promise<{ rows: ChallanListItem
   if (q.orderId) filter.order = new mongoose.Types.ObjectId(q.orderId);
   if (q.customerId) filter.customer = new mongoose.Types.ObjectId(q.customerId);
   if (q.status) filter.status = q.status;
+  if (q.invoiced) filter.invoice = q.invoiced === 'true' ? { $ne: null } : null;
   if (q.from || q.to) filter.date = { ...(q.from ? { $gte: q.from } : {}), ...(q.to ? { $lte: q.to } : {}) };
   if (q.q) filter.challanNo = new RegExp(`^${escapeRegex(q.q.toUpperCase())}`);
   const { skip, limit } = pageWindow(q);

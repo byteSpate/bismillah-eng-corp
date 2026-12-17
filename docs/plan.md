@@ -6,6 +6,32 @@
 
 ---
 
+## 2026-12-17: M4 Engineering invoices built
+
+**Decided**
+1. **Built** on `feat/m4-invoices`, cut from `engineering` at `9a43223` (PR #26 merged). Last of the three jobs pieces; PO received → challan → invoice now works end to end (payments come later).
+   - **Invoices** (FR-B1-05): `/eng-invoices` with `INV-` numbers, from un-invoiced challans of one order (goods at the order's rates) and service lines, then discount and VAT at an allowed rate (`documentTotals`). One `withTx` claims the challans, adds to the order's invoiced quantities (state Invoiced when every line is billed) and posts an `ENG_INVOICE` debit to the customer through LedgerService.
+   - **Void** (`records.void`) reverses the ledger entry, frees the challans and the order's quantities; refused once money is allocated.
+   - **Invoice PDF** with subtotal, discount, VAT, total, paid and due.
+   - `PAYMENT_STATUSES` added to Engineering's enums; `/challans` gains an `invoiced` filter; the order-quantity update is shared by challans and invoices (`moveLineQty`).
+   - Client: Jobs → Invoices list (payment filter), New invoice (challans to tick, order services pre-filled with what is left, extra services, discount, VAT, live total), invoice page with Print and Void, and Make invoice plus an Invoices list on the order page.
+2. **Decisions where the docs were silent** (trd.md and schema.md updated):
+   - **Goods are billed at the order line's rate**; only service lines take a rate on the invoice (the payload has none for challan lines).
+   - **An extra service** (no `orderLineId`) may be billed; it doesn't count toward the order's state.
+   - **A zero-total invoice posts no ledger entry** (an entry needs an amount).
+   - **Two invoices claiming one challan:** the second is refused (`400` when seen up front, `422` if it loses the race inside the transaction).
+   - **The `INV-` year** is the invoice date's year.
+3. **Verified:**
+   - server: typecheck, lint, 25 files / 189 tests;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 237,142 B gzip);
+   - Playwright: 20/20, including the new invoice spec.
+
+**Next**
+- PR `feat/m4-invoices` → `engineering`.
+- M4 continues: purchasing (PO issued, bills; link stock receipts to a PO issued), payments in and out (with `paidAmount`/`paymentStatus` and the Paid state; add the "opening payable not below paid" check), assets; then the M4 gate.
+
+---
+
 ## 2026-12-17: M4 Engineering challans built
 
 **Decided**

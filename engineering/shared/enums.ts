@@ -91,3 +91,7 @@ export const ORDER_STATE_LABELS: Record<OrderState, string> = {
 /** What a stored file belongs to (schema.md §1 files). */
 export const FILE_OWNER_TYPES = ['CUSTOMER_ORDER', 'BILL', 'VENDOR_ORDER', 'COMPANY_LOGO', 'IMPORT'] as const;
 export type FileOwnerType = (typeof FILE_OWNER_TYPES)[number];
+
+/** Engineering invoices (schema.md §0 PaymentStatus): a cache of what has been paid against the total. */
+export const PAYMENT_STATUSES = ['DUE', 'PARTIAL', 'PAID'] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];

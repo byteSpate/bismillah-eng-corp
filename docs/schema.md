@@ -476,6 +476,7 @@ paidAmount: Money = 0   paymentStatus: PaymentStatus   (cache)
 status: DocStatus = ACTIVE
 indexes: { customer:1, date:-1 }, { order:1 }, { paymentStatus:1 }
 ```
+*(2026-12-17)* Also `invoiceNo` unique, `note: String?`, `void?: { reason!, by → User!, at! }`. A GOODS line is one challan line (`orderLineId` and `challanId` set) at the order line's `rate`; a SERVICE line has `orderLineId` when it bills an order service line, else it is an extra service. Line `amount` = qty × rate; `subtotal` = Σ amount; VAT on `subtotal − discount`. Saving sets each challan's `invoice`; voiding clears it.
 
 ### vendorOrders  ("PO issued" to a supplier or subcontractor)
 ```
