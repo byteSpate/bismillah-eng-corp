@@ -462,7 +462,7 @@ invoice: → EngInvoice?     // set once invoiced
 status: DocStatus = ACTIVE   void?: { reason!, by → User!, at! }
 indexes: { order:1 }, { customer:1, date:-1 }, { invoice:1 }
 ```
-Saving writes `CHALLAN_OUT` movements in the same transaction (Engineering's `StockService`); voiding writes `VOID_REVERSAL`. *(2026-12-09: the pending-stock states and retry fields were removed with the integration API.)*
+Saving writes `CHALLAN_OUT` movements in the same transaction (Engineering's `StockService`); voiding writes `VOID_REVERSAL`. *(2026-12-17)* The same transaction reads and writes the order's `lines.deliveredQty` and `state`, so two challans on one order can't both pass the remaining-quantity check. A line's description and unit are read from its order line (they can't change once delivered). *(2026-12-09: the pending-stock states and retry fields were removed with the integration API.)*
 
 ### engInvoices
 ```

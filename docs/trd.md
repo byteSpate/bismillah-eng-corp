@@ -458,9 +458,9 @@ Supplier return rules (M2, FR-A6-02/03):
 | GET/PATCH | `/customer-orders/:id` | GET adds `lines[].deliveredQty/remainingQty/invoicedQty`, `attachments[]` and `editable`. PATCH takes any create field. Once anything is delivered or invoiced only `note` may change, else `422 BUSINESS_RULE` |
 | POST | `/customer-orders/:id/attachments` | multipart `file`: pdf, jpg or png by extension, ≤ 10 MB, at most 10 per order → 201 with the order |
 | GET | `/customer-orders/:id/pdf` | PO / direct job summary with delivered/remaining |
-| POST | `/challans` | `{ orderId, date, deliveryAddress?, receivedByName?, vehicleNo?, lines:[{ orderLineId, qty }] }` Idempotency-Key → 201; `409 INSUFFICIENT_STOCK` (with available qty) or `OVER_DELIVERY` (see §5.10) |
-| POST | `/challans/:id/void` (`{ reason }`) | puts the goods back in Engineering stock; blocked while on an active invoice |
-| GET | `/challans`, `/challans/:id/pdf` | `?status` |
+| POST | `/challans` | `{ orderId, date, deliveryAddress?, receivedByName?, vehicleNo?, lines:[{ orderLineId, qty }] }` (1–200 lines, each order line once) Idempotency-Key → 201; `409 INSUFFICIENT_STOCK` (details `[{ path: productId, available, requested }]`) or `409 OVER_DELIVERY` (`lines.N.qty`, "Only X left to deliver."), see §5.10. Only GOODS order lines; whole units unless the unit allows decimals (`400`). A voided order → `422` |
+| POST | `/challans/:id/void` (`{ reason }`) | `records.void`. Puts the goods back in Engineering stock and takes them off the order's delivered quantity; on an invoice → `422 BUSINESS_RULE` "Void the invoice first"; again → `422` |
+| GET | `/challans`, `/challans/:id`, `/challans/:id/pdf` | `?q&orderId&customerId&from&to&status`, newest first; `q` matches the start of the challan number. The view has the lines' `unitCost` (avgCost at save) and `costValue`; the PDF is a delivery note without prices, with received-by and signature lines |
 | POST | `/eng-invoices` | `{ orderId, date, dueDate?, challanIds[], serviceLines:[{ orderLineId?, description, unitLabel, qty, rate }], discount, vatRate }` |
 | GET | `/eng-invoices`, `/eng-invoices/:id/pdf` · POST `/eng-invoices/:id/void` | payments go through `/payments` |
 | GET/POST | `/vendor-orders` (PO issued) | `{ supplierId, orderId?, date, expectedDate?, lines[], vatAmount, terms? }` |
