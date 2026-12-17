@@ -161,12 +161,12 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B3-01](prd.md#b3-assets-simple-register-admin-only) | One list that answers two questions: what do we own, and who has it now? | M4 | — |
-| [FR-B3-02](prd.md#b3-assets-simple-register-admin-only) | Asset fields: name, type, tag, serial, status, current holder and since when, notes. | M4 | — |
-| [FR-B3-03](prd.md#b3-assets-simple-register-admin-only) | Not stored, by client request: purchase date, purchase price, shop or supplier. | M4 | — |
-| [FR-B3-04](prd.md#b3-assets-simple-register-admin-only) | The flow: Admin adds the item, assigns a holder with a date, and taps Return when it comes back. | M4 | — |
-| [FR-B3-05](prd.md#b3-assets-simple-register-admin-only) | Search, filter, Excel import and export. | M4 | — |
-| [FR-B3-06](prd.md#b3-assets-simple-register-admin-only) | Employees cannot request assets and don't see this part. | M4 | — |
+| [FR-B3-01](prd.md#b3-assets-simple-register-admin-only) | One list that answers two questions: what do we own, and who has it now? | M4 | `engineering/server/test/assets.e2e.test.ts` (FR-B3-01); `engineering/client/e2e/asset.spec.ts` |
+| [FR-B3-02](prd.md#b3-assets-simple-register-admin-only) | Asset fields: name, type, tag, serial, status, current holder and since when, notes. | M4 | `engineering/server/test/assets.e2e.test.ts` (FR-B3-02); `engineering/client/e2e/asset.spec.ts` |
+| [FR-B3-03](prd.md#b3-assets-simple-register-admin-only) | Not stored, by client request: purchase date, purchase price, shop or supplier. | M4 | `engineering/server/test/assets.e2e.test.ts` (FR-B3-03) |
+| [FR-B3-04](prd.md#b3-assets-simple-register-admin-only) | The flow: Admin adds the item, assigns a holder with a date, and taps Return when it comes back. | M4 | `engineering/server/test/assets.e2e.test.ts` (FR-B3-04); `engineering/client/e2e/asset.spec.ts` |
+| [FR-B3-05](prd.md#b3-assets-simple-register-admin-only) | Search, filter, Excel import and export. | M4 | `engineering/server/test/assets.e2e.test.ts` (FR-B3-05) |
+| [FR-B3-06](prd.md#b3-assets-simple-register-admin-only) | Employees cannot request assets and don't see this part. | M4 | `engineering/server/test/assets.e2e.test.ts` (FR-B3-06) |
 
 #### B4. Attendance (two sources, self check-in first)
 

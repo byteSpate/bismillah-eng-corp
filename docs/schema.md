@@ -509,13 +509,15 @@ indexes: { supplier:1, date:-1 }, { paymentStatus:1 }
 tagNo: String! unique   name: String!   nameLower: String!
 type: String!            // MACHINE | TOOL | VEHICLE | COMPUTER | OTHER
 serialNo: String?
-state: String = 'IN_STORE'   // IN_USE | IN_STORE | IN_REPAIR | SOLD | LOST
-holder: → Employee?          // non-null ⇔ state = IN_USE
+status: String = 'IN_STORE'  // IN_USE | IN_STORE | IN_REPAIR | SOLD | LOST
+holder: → Employee?          // non-null ⇔ status = IN_USE
 heldSince: BizDate?
 history: [{ employee: → Employee!, from: BizDate!, to: BizDate?, note: String? }]   // full holder history
 notes: String?
-indexes: { type:1, state:1 }, { holder:1 }, { nameLower:1 }
+createdBy: → User?
+indexes: { type:1, status:1 }, { holder:1 }, { nameLower:1 }
 ```
+*(2026-12-17)* The field is `status` (was written `state` here), matching the API's `?status` and `toStatus`. `tagNo` is stored upper-case. Assign works only from IN_STORE (IN_USE → 409 `DUPLICATE` "Return it first"; IN_REPAIR / SOLD / LOST → 422) and only to an active employee; its date is ≤ today and not before the last return. Return works only from IN_USE, dated from `heldSince` to today, and closes the open `history` entry. Status is set by hand (IN_STORE / IN_REPAIR / SOLD / LOST) only while nobody holds it. Assign and return are conditional updates, so two Admins can't both win.
 
 ---
 
@@ -535,6 +537,7 @@ selfCheckInAllowed: Boolean = true    // permission-based self attendance
 deviceUserId: String?    unique sparse   // machine PIN (later)
 indexes: { manager:1, isActive:1 }, { workUnit:1, isActive:1 }
 ```
+*(2026-12-17)* Built in M4 so assets can be given to someone (plan.md). Also `nameLower: String!` (index `{ nameLower:1 }`) and `createdBy → User?`. `code` is `EMP-000001` from the counters. `deviceUserId` uniqueness is a partial index on string values (so many employees can have none). A manager must be active, not the employee, and not someone who reports to them (no loops).
 
 ### holidays
 ```
