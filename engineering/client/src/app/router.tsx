@@ -37,6 +37,14 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/eng-invoices/pages'),
     (m) => m.EngInvoicesPage,
   ),
+  vendorOrders: page(
+    () => import('../features/vendor-orders/pages'),
+    (m) => m.VendorOrdersPage,
+  ),
+  bills: page(
+    () => import('../features/bills/pages'),
+    (m) => m.BillsPage,
+  ),
   products: page(
     () => import('../features/catalog/pages/products-page'),
     (m) => m.ProductsPage,
@@ -89,6 +97,51 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
 
 /** Pages under an area: a record, or a form for a new one. `new` routes come before `:id`. */
 const DETAILS: readonly { path: string; title: string; permission: Permission; Page: ComponentType }[] = [
+  {
+    path: '/purchasing/orders/new',
+    title: 'New PO',
+    permission: 'eng.manage',
+    Page: page(
+      () => import('../features/vendor-orders/pages'),
+      (m) => m.NewVendorOrderPage,
+    ),
+  },
+  {
+    path: '/purchasing/orders/:id/edit',
+    title: 'Edit PO',
+    permission: 'eng.manage',
+    Page: page(
+      () => import('../features/vendor-orders/pages'),
+      (m) => m.EditVendorOrderPage,
+    ),
+  },
+  {
+    path: '/purchasing/orders/:id',
+    title: 'PO issued',
+    permission: 'eng.manage',
+    Page: page(
+      () => import('../features/vendor-orders/pages'),
+      (m) => m.VendorOrderPage,
+    ),
+  },
+  {
+    path: '/purchasing/bills/new',
+    title: 'New bill',
+    permission: 'eng.manage',
+    Page: page(
+      () => import('../features/bills/pages'),
+      (m) => m.NewBillPage,
+    ),
+  },
+  {
+    path: '/purchasing/bills/:id',
+    title: 'Bill',
+    permission: 'eng.manage',
+    Page: page(
+      () => import('../features/bills/pages'),
+      (m) => m.BillPage,
+    ),
+  },
   {
     path: '/jobs/invoices/new',
     title: 'New invoice',

@@ -8,8 +8,8 @@ export const stockReceiptKeys = {
   one: (id: string) => ['stock-receipts', 'one', id] as const,
 };
 
-export function useStockReceipts(params: StockReceiptListParams) {
-  return useQuery({ queryKey: stockReceiptKeys.list(params), queryFn: () => stockReceiptsApi.list(params), placeholderData: keepPreviousData });
+export function useStockReceipts(params: StockReceiptListParams, enabled = true) {
+  return useQuery({ queryKey: stockReceiptKeys.list(params), queryFn: () => stockReceiptsApi.list(params), placeholderData: keepPreviousData, enabled });
 }
 export function useStockReceipt(id: string) {
   return useQuery({ queryKey: stockReceiptKeys.one(id), queryFn: () => stockReceiptsApi.get(id) });
@@ -18,7 +18,7 @@ export function useStockReceipt(id: string) {
 /** A receipt or its void changes stock, so product lists and stock history refresh too. */
 function useRefreshStock() {
   const queryClient = useQueryClient();
-  return () => Promise.all([stockReceiptKeys.all, ['products'], ['categories']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  return () => Promise.all([stockReceiptKeys.all, ['products'], ['categories'], ['vendor-orders']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }
 export function useCreateStockReceipt() {
   const onSuccess = useRefreshStock();

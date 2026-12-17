@@ -13,6 +13,7 @@ export interface StockReceiptListParams {
   limit: number;
   q: string;
   status?: DocStatus;
+  vendorOrderId?: string;
 }
 
 /** Stock receipts (trd.md §6.4 `/stock-receipts`). */

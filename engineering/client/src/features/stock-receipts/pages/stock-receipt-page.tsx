@@ -73,6 +73,19 @@ export function StockReceiptPage() {
       <Facts
         items={[
           { label: 'Date', value: formatBizDate(r.date) },
+          ...(r.supplier ? [{ label: 'Supplier', value: r.supplier.name }] : []),
+          ...(r.vendorOrder
+            ? [
+                {
+                  label: 'PO issued',
+                  value: (
+                    <Link to={`/purchasing/orders/${r.vendorOrder.id}`} className={linkClass}>
+                      {r.vendorOrder.poNo}
+                    </Link>
+                  ),
+                },
+              ]
+            : []),
           { label: 'Value', value: <Money paisa={toPaisa(r.value)} /> },
           { label: 'Received by', value: `${r.createdBy ?? '—'}, ${formatDateTime(r.createdAt)}` },
           ...(r.note ? [{ label: 'Note', value: r.note }] : []),

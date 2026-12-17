@@ -6,6 +6,33 @@
 
 ---
 
+## 2026-12-17: M4 Engineering purchasing built
+
+**Decided**
+1. **Built** on `feat/m4-purchasing`, cut from `engineering` at `7b0d716` (PR #27 merged).
+   - **PO issued** (FR-B2-01, FR-B2-04): `/vendor-orders` with `PO-` numbers. Draft (editable) → Issue (locked, PDF to send) or Cancel. Lines are a stocked product, site material in free text, or a service; VAT is an amount, as the supplier charges it. It can be linked to a job.
+   - **Bills** (FR-B2-02, FR-B2-03): `/bills` with `BILL-` numbers, from a PO issued (pre-filled with what is left to bill) or standalone, with the supplier's bill number and file. One `withTx` adds to the PO's billed quantities (Partly billed / Billed) and posts a `BILL` credit to the supplier through LedgerService. Void (`records.void`) reverses it; refused once money is allocated.
+   - **Stock receipts** can now name a supplier and a PO issued: "Receive goods" on the PO fills in what is left to receive, and the receipt keeps the PO's received quantities.
+   - Client: Purchasing → PO issued (list, new, edit draft, page with Issue, Print, Make bill, Receive goods, Cancel) and Bills (list, new, page with Print, Void and the supplier's file); "Issue PO" and a PO list on the job page; a supplier picker and a job picker.
+2. **Decisions where the docs were silent** (trd.md and schema.md updated):
+   - **A PO can be changed only as a draft**, through `PATCH /vendor-orders/:id`, which the trd did not list before.
+   - **Bills and receipts need an issued PO**: a draft or cancelled PO is refused.
+   - **A PO line is billed or received at most up to its quantity** (`400`); lines not on the PO, e.g. transport, are allowed on a bill.
+   - **Cancelling a PO** needs nothing billed or received yet.
+   - **The state follows billing only** (Issued → Partly billed → Billed); received quantities show per line.
+   - **A zero-total bill posts no ledger entry** (same as invoices).
+   - `PARTLY_BILLED`, `BILLED` and `CANCELLED` show as neutral badges through `statusOf`'s fallback; the shared `ui/status.ts` (a copied file) is not changed.
+3. **Verified:**
+   - server: typecheck, lint, 26 files / 197 tests;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 237,556 B gzip);
+   - Playwright: 21/21, including the new purchasing spec.
+
+**Next**
+- PR `feat/m4-purchasing` → `engineering`.
+- M4 continues: payments in and out (with `paidAmount`/`paymentStatus` on invoices and bills, the Paid state, and the "opening payable not below paid" check), assets; then the M4 gate.
+
+---
+
 ## 2026-12-17: M4 Engineering invoices built
 
 **Decided**

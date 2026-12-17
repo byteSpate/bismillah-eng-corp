@@ -3,6 +3,8 @@
  * Engineering stock. One transaction saves the receipt and posts a RECEIPT_IN movement per line
  * through StockService (moving average cost). A void reverses those movements; when the goods
  * have gone out the reversal fails with 409 INSUFFICIENT_STOCK (same rule as Inventory's purchases).
+ * From a PO issued: each product must be a goods line of it with that much left to receive; the
+ * receipt adds to (and its void takes off) the PO's `receivedQty`.
  */
 import mongoose, { type Types } from 'mongoose';
 import { costValue } from '@shared/calc';
@@ -25,13 +27,17 @@ import * as audit from '../audit/audit.service';
 import { Product } from '../products/product.model';
 import { isWhole, wholeQtyError } from '../products/products.service';
 import * as stock from '../stock/stock.service';
+import { Supplier } from '../suppliers/supplier.model';
 import { Unit } from '../units/unit.model';
 import { User } from '../users/user.model';
+import { VendorOrder } from '../vendor-orders/vendor-order.model';
+import * as pos from '../vendor-orders/vendor-orders.service';
 import { StockReceipt, type StockReceiptDoc } from './stock-receipt.model';
 
 const ENTITY = 'StockReceipt';
 const REF_TYPE = 'STOCK_RECEIPT';
 const alreadyVoided = (): AppError => new AppError('BUSINESS_RULE', 'This receipt is already voided.');
+const invalid = (path: string, message: string): AppError => new AppError('VALIDATION_FAILED', 'Some fields need attention.', [{ path, message }]);
 
 export async function create(input: CreateStockReceiptInput, actor: Actor): Promise<StockReceiptView> {
   const id = await withTx(async (session) => {
@@ -40,6 +46,15 @@ export async function create(input: CreateStockReceiptInput, actor: Actor): Prom
     const units = await Unit.find({ _id: { $in: products.map((p) => p.unit) } }, { shortName: 1, allowDecimals: 1 }).session(session).lean();
     const productById = new Map(products.map((p) => [String(p._id), p]));
     const unitById = new Map(units.map((u) => [String(u._id), u]));
+    const po = input.vendorOrderId ? await pos.openForUse(input.vendorOrderId, session) : null;
+    let supplier = po?.supplier ?? null;
+    if (input.supplierId) {
+      const s = await Supplier.findById(input.supplierId, { _id: 1 }).session(session).lean();
+      if (!s) throw invalid('supplierId', 'This supplier was not found');
+      if (po && String(po.supplier) !== String(s._id)) throw invalid('supplierId', `${po.poNo} is for another supplier`);
+      supplier = s._id;
+    }
+    const received = new Map<string, number>();
     const lines = input.lines.map((l, i) => {
       const p = productById.get(l.productId);
       if (!p) throw notFound('Product');
@@ -48,12 +63,22 @@ export async function create(input: CreateStockReceiptInput, actor: Actor): Prom
       }
       const unit = unitById.get(String(p.unit));
       if (unit && !unit.allowDecimals && !isWhole(l.qty)) throw wholeQtyError(`lines.${String(i)}.qty`, unit);
-      return { product: p._id, qty: l.qty, unitCost: l.unitCost, vendorOrderLineId: null };
+      let vendorOrderLineId: Types.ObjectId | null = null;
+      if (po) {
+        const pl = po.lines.find((x) => x.lineType === 'GOODS' && x.product && String(x.product) === l.productId);
+        if (!pl) throw invalid(`lines.${String(i)}.productId`, `This product is not on ${po.poNo}`);
+        const left = pl.qty - pl.receivedQty;
+        if (l.qty > left) throw invalid(`lines.${String(i)}.qty`, `Only ${fromMilli(Math.max(0, left))} ${pl.unitLabel} left to receive on ${po.poNo}`);
+        vendorOrderLineId = pl._id;
+        received.set(String(pl._id), l.qty);
+      }
+      return { product: p._id, qty: l.qty, unitCost: l.unitCost, vendorOrderLineId };
     });
 
     const _id = new mongoose.Types.ObjectId();
     const receiptNo = await nextDocNumber('RCV', input.date.slice(0, 4), session);
-    await StockReceipt.create([{ _id, receiptNo, date: input.date, lines, note: input.note, createdBy: actor.id }], { session });
+    await StockReceipt.create([{ _id, receiptNo, date: input.date, supplier, vendorOrder: po?._id ?? null, lines, note: input.note, createdBy: actor.id }], { session });
+    if (po) await pos.moveLineQty(po, 'receivedQty', received, session);
     const ref: DocRef = { type: REF_TYPE, id: _id, no: receiptNo };
     await stock.stockIn(lines, { type: 'RECEIPT_IN', ref, date: input.date, actor: actor.id }, session);
     await audit.record(
@@ -68,7 +93,7 @@ export async function create(input: CreateStockReceiptInput, actor: Actor): Prom
 /** Takes the goods back out. Blocked (409) once any of them has gone out; voiding twice is 422. */
 export async function voidReceipt(id: string, input: StockReceiptVoidInput, actor: Actor): Promise<StockReceiptView> {
   await withTx(async (session) => {
-    const r = await StockReceipt.findById(id, { receiptNo: 1, status: 1, lines: 1 }).session(session).lean();
+    const r = await StockReceipt.findById(id, { receiptNo: 1, status: 1, lines: 1, vendorOrder: 1 }).session(session).lean();
     if (!r) throw notFound('Stock receipt');
     if (r.status === 'VOIDED') throw alreadyVoided();
     try {
@@ -85,6 +110,13 @@ export async function voidReceipt(id: string, input: StockReceiptVoidInput, acto
       { session },
     );
     if (res.modifiedCount !== 1) throw alreadyVoided();
+    if (r.vendorOrder) {
+      const po = await VendorOrder.findById(r.vendorOrder, { lines: 1 }).session(session).lean();
+      if (!po) throw notFound('PO');
+      const delta = new Map<string, number>();
+      for (const l of r.lines) if (l.vendorOrderLineId) delta.set(String(l.vendorOrderLineId), -l.qty);
+      await pos.moveLineQty(po, 'receivedQty', delta, session);
+    }
     await audit.record(
       { actor: actor.id, action: 'VOID', entity: ENTITY, entityId: r._id, reason: input.reason, before: { receiptNo: r.receiptNo, lines: r.lines.length } },
       session,
@@ -119,6 +151,8 @@ export async function list(q: StockReceiptListQuery): Promise<{ rows: StockRecei
   const filter: Record<string, unknown> = {};
   if (q.from || q.to) filter.date = { ...(q.from ? { $gte: q.from } : {}), ...(q.to ? { $lte: q.to } : {}) };
   if (q.status) filter.status = q.status;
+  if (q.supplierId) filter.supplier = new mongoose.Types.ObjectId(q.supplierId);
+  if (q.vendorOrderId) filter.vendorOrder = new mongoose.Types.ObjectId(q.vendorOrderId);
   if (q.q) filter.receiptNo = new RegExp(`^${escapeRegex(q.q.toUpperCase())}`);
   const { skip, limit } = pageWindow(q);
   const [rows, total] = await Promise.all([
@@ -136,10 +170,16 @@ export async function get(id: string): Promise<StockReceiptView> {
   const units = await Unit.find({ _id: { $in: products.map((p) => p.unit) } }, { shortName: 1, allowDecimals: 1 }).lean();
   const unitById = new Map(units.map((u) => [String(u._id), { shortName: u.shortName, allowDecimals: u.allowDecimals }]));
   const productById = new Map(products.map((p) => [String(p._id), p]));
-  const names = await namesOf([r.createdBy, r.void?.by]);
+  const [names, supplier, po] = await Promise.all([
+    namesOf([r.createdBy, r.void?.by]),
+    r.supplier ? Supplier.findById(r.supplier, { code: 1, name: 1 }).lean() : null,
+    r.vendorOrder ? VendorOrder.findById(r.vendorOrder, { poNo: 1 }).lean() : null,
+  ]);
   return {
     ...listItem(r, names),
     note: r.note,
+    supplier: supplier ? { id: String(supplier._id), code: supplier.code, name: supplier.name } : null,
+    vendorOrder: po ? { id: String(po._id), poNo: po.poNo } : null,
     lines: r.lines.map((l) => {
       const p = productById.get(String(l.product));
       return {

@@ -12,7 +12,7 @@ export function useCustomerOrders(params: CustomerOrderListParams) {
   return useQuery({ queryKey: customerOrderKeys.list(params), queryFn: () => customerOrdersApi.list(params), placeholderData: keepPreviousData });
 }
 export function useCustomerOrder(id: string) {
-  return useQuery({ queryKey: customerOrderKeys.one(id), queryFn: () => customerOrdersApi.get(id) });
+  return useQuery({ queryKey: customerOrderKeys.one(id), queryFn: () => customerOrdersApi.get(id), enabled: id !== '' });
 }
 
 function useRefresh() {

@@ -4,8 +4,8 @@ import { voidInfoSchema, type VoidInfo } from '../../lib/void-info';
 
 /**
  * schema.md §2 stockReceipts [Engineering]: goods into Engineering stock. Qty in milli-units,
- * unitCost in Cost (paisa × 100). `supplier` and `vendorOrder` are set once suppliers and PO issued
- * exist (M4); until then they stay null.
+ * unitCost in Cost (paisa × 100). `supplier` and `vendorOrder` are optional; a line from a PO issued
+ * keeps its `vendorOrderLineId`.
  */
 export interface StockReceiptLine {
   _id: mongoose.Types.ObjectId;
