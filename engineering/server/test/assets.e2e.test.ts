@@ -140,13 +140,14 @@ describe('FR-B3 assets register', () => {
     expect(read.worksheets[0]?.rowCount).toBe(4);
   });
 
-  it('FR-B3-06 SC-4 only Admin reaches assets and employees', async () => {
+  it('FR-B3-06 SC-4 only Admin reaches assets and changes employees', async () => {
     for (const role of ['MANAGER', 'EMPLOYEE'] as const) {
       const { agent } = await loginAs(role);
       expect((await agent.get('/api/assets')).status).toBe(403);
       expect((await agent.get('/api/assets/export')).status).toBe(403);
       expect((await newAsset(agent, { tagNo: 'X-1', name: 'X', type: 'OTHER' })).status).toBe(403);
-      expect((await agent.get('/api/employees')).status).toBe(403);
+      // A Manager reads their team (M5) but never the assets they hold; an Employee reads no one
+      expect((await agent.get('/api/employees')).status).toBe(role === 'MANAGER' ? 200 : 403);
     }
   });
 });

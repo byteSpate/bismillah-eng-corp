@@ -174,7 +174,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 |---|---|---|---|
 | [FR-B4-01](prd.md#b4-attendance-two-sources-self-check-in-first) | Primary, built now: self check-in/out. | M5 | — |
 | [FR-B4-02](prd.md#b4-attendance-two-sources-self-check-in-first) | Secondary, designed now and built later: attendance machine. | M5 | — |
-| [FR-B4-03](prd.md#b4-attendance-two-sources-self-check-in-first) | Each day is marked Present, Late, Absent or On leave (plus Holiday or Weekend). | M5 | — |
+| [FR-B4-03](prd.md#b4-attendance-two-sources-self-check-in-first) | Each day is marked Present, Late, Absent or On leave (plus Holiday or Weekend). | M5 | Rules and holidays so far: `engineering/server/test/hr-setup.e2e.test.ts` and `engineering/client/e2e/hr-setup.spec.ts` (FR-B4-03); the marks come with attendance |
 | [FR-B4-04](prd.md#b4-attendance-two-sources-self-check-in-first) | Staff cannot change their own times. | M5 | — |
 | [FR-B4-05](prd.md#b4-attendance-two-sources-self-check-in-first) | The daily list shows everyone to Admin and the team to a Manager. | M5 | — |
 | [FR-B4-06](prd.md#b4-attendance-two-sources-self-check-in-first) | HR for all staff (showroom included) lives in the Engineering app. *(added 2026-12-08)* | M5 | — |

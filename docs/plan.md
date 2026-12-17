@@ -6,6 +6,27 @@
 
 ---
 
+## 2026-12-17: M5 HR setup built
+
+**Decided**
+1. **M5 is built in five PRs**, each from `engineering`:
+   1. HR setup (this one): the user ↔ employee link, a Manager's read of their team, holidays, and the attendance rules setting.
+   2. Attendance: self check-in/out, the `/me` page, approvals (single and bulk), Admin correction with a reason, the `attendance:close-day` CLI job, the month report, and the machine ingestion stub (501).
+   3. Leave: leave types seeded from the BD Labour Act with a settings page, balances, apply/approve/reject/cancel, and the calendar.
+   4. Payroll.
+   5. The M5 gate.
+2. **A login's employee can be set on create and changed or cleared later** (PATCH `/users/:id` `employeeId`). One login per employee; the employee must be active. *(owner, 2026-12-17)*
+3. **The link stays optional.** An unlinked Manager or Employee sees "Your login isn't linked to an employee yet; ask Admin" on `/me` (built with attendance), and the Users list shows "Not linked". An unlinked Manager reads no team. *(owner, 2026-12-17)*
+4. **A Manager reads their team on `/employees`** (`attendance.team`): their reports and themself, never the assets they hold (SC-4). Writes stay Admin only. The M4 gate's 403 sweep now checks a Manager's POST instead of the GET.
+5. **Holidays can be deleted** (no stock or money effect), audited. Every role reads them; Admin writes.
+6. **Settings → Attendance rules** (`attendance` key): office start and end, grace minutes, weekend days (default Friday) and whether self check-ins need approval.
+
+**Next**
+- Attendance PR (item 1.2).
+
+**Open**
+- Payroll: "Mark paid posts a salary expense", but expenses are M6. Ask the owner when the payroll PR starts.
+
 ## 2026-12-17: M4 gate green
 
 **Decided**

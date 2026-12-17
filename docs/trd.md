@@ -250,9 +250,9 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 |---|---|---|
 | GET | `/users` | `?page&limit&q&role&active` |
 | POST | `/users` | Inventory `{ name, phone, email?, role }` · Engineering `{ name, phone, email?, role }` from M3, plus `employeeId?` from M5 when employees exist (owner, 2026-12-15) → `{ user, temporaryPassword }`, the password returned once |
-| PATCH | `/users/:id` | `name`, `role`, `isActive` (not your own role or active status: `422 BUSINESS_RULE`) |
+| PATCH | `/users/:id` | `name`, `role`, `isActive` (not your own role or active status: `422 BUSINESS_RULE`). *(2026-12-17, M5, Engineering)* also `employeeId` (an id links or changes it, `null` clears it). On POST and PATCH the employee must exist and be active (`400` on `employeeId`); one login per employee (`409 DUPLICATE` on `employeeId`). The user view carries `employee: { id, code, name } \| null`. Linking is optional: an unlinked Manager or Employee is warned on `/me` (owner, 2026-12-17) |
 | POST | `/users/:id/reset-password` | temporary password returned once |
-| GET/PUT | `/settings/:key` (PUT body `{ value }`) | Inventory: `company`, `vat` · Engineering: `company`, `vat` (M3), `attendance`, `payroll` (M5, with HR and payroll) |
+| GET/PUT | `/settings/:key` (PUT body `{ value }`) | Inventory: `company`, `vat` · Engineering: `company`, `vat` (M3), `attendance`, `payroll` (M5, with HR and payroll). *(2026-12-17)* `attendance` built: `{ officeStart, officeEnd, graceMinutes, weekendDays, requireSelfApproval }`; times are `HH:MM`, end after start; grace 0–180; weekend days are 0 (Sunday) to 6 (Saturday), no repeats, at most 6 |
 | POST | `/settings/company/logo` | multipart (Inventory: built with the first printed document, M1; Engineering: copied with settings in M3) |
 | GET | `/audit-logs` | `?entity&entityId&actorId&from&to` |
 
@@ -493,14 +493,14 @@ Showroom staff use the Engineering app as **E** (Employee) here; the showroom Ma
 
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| CRUD | `/employees` | A (M: read team) | incl. `managerId`, `selfCheckInAllowed`, `deviceUserId`. *(2026-12-17, M4)* Built Admin only (`attendance.all`): GET `?q&workUnit&active`, GET `/:id`, POST, PATCH (incl. `isActive`); no delete. View: `{ id, code, name, phone, email, designation, workUnit, manager{id,code,name}?, employmentType, gender, joinDate, exitDate, isActive, selfCheckInAllowed, deviceUserId, assets[{id,tagNo,name}], createdAt }` (`assets` = held now). A PIN already used → `409 DUPLICATE` on `deviceUserId`; a bad manager → `400` on `managerId`. The Manager's team read comes in M5 |
+| CRUD | `/employees` | A (M: read team) | incl. `managerId`, `selfCheckInAllowed`, `deviceUserId`. *(2026-12-17, M4)* Built Admin only (`attendance.all`): GET `?q&workUnit&active`, GET `/:id`, POST, PATCH (incl. `isActive`); no delete. View: `{ id, code, name, phone, email, designation, workUnit, manager{id,code,name}?, employmentType, gender, joinDate, exitDate, isActive, selfCheckInAllowed, deviceUserId, assets[{id,tagNo,name}], createdAt }` (`assets` = held now). A PIN already used → `409 DUPLICATE` on `deviceUserId`; a bad manager → `400` on `managerId`. *(2026-12-17, M5)* GET `/employees` and `/:id` also on `attendance.team`: a Manager reads the employees whose manager is their linked employee, plus themself (none when unlinked), without `assets` (always `[]`, SC-4); another employee → `404`. Writes stay on `attendance.all` |
 | GET | `/attendance/me/today` | linked employee | `{ status, checkInAt, checkOutAt, approval, canCheckIn, canCheckOut }` |
 | POST | `/attendance/check-in`, `/attendance/check-out` | linked employee | server time; 422 if not allowed or already done |
 | GET | `/attendance` | A all · M team · S/E self | `?date` or `?from&to&employeeId&status&approval` |
 | POST | `/attendance/:id/approve`, `/attendance/:id/reject`, `/attendance/approve-bulk` | A · M (team, not self) | |
 | PATCH | `/attendance/:id` | A | `{ checkInAt?, checkOutAt?, status?, reason }` (reason required) |
 | GET | `/attendance/report?month=` (+ `/export`) | A · M team | |
-| CRUD | `/holidays` | A (others read) | |
+| CRUD | `/holidays` | A (others read) | *(2026-12-17, M5)* GET `?year` (required) → `[{ id, date, name }]` by date, on `attendance.self`; POST `{ date, name }`, PATCH `/:id` (either), DELETE `/:id` (no stock or money effect, so deleted, audited) on `attendance.all`. A date already used → `409 DUPLICATE` on `date` |
 | GET / PUT | `/leave-types` / `/leave-types/:id` | any / A | |
 | GET | `/leave-balances/me`, `/leave-balances?employeeId=` | self · A M | |
 | POST | `/leave-requests` | linked employee | `{ leaveTypeId, startDate, endDate, startSession, endSession, reason? }` |
