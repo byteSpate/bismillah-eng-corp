@@ -6,6 +6,244 @@
 
 ---
 
+## 2026-12-17: M4 gate green
+
+**Decided**
+1. **The M4 test gate passes** on `engineering` (276ee54, PR #30 merged) plus a new gate test on `feat/m4-gate`. Against the M4 row of the milestone table, which is the 2026-12-03 M3 gate plus three checks:
+   - **PO → two challans → invoice → part and full payment show the right states:** `engineering/server/test/m4-gate.test.ts` walks Received → Partly delivered → Delivered → (a void back to Partly delivered) → Delivered → Invoiced → Paid. Also covered by `challans.e2e.test.ts`, `eng-invoices.e2e.test.ts`, `payments.e2e.test.ts` and `order-state.test.ts`.
+   - **Over-delivery blocked:** `challans.e2e.test.ts` (`OVER_DELIVERY`), and again in the gate test.
+   - **Showroom and challan share stock:** no longer applies. Since ADR-0007 the two apps keep separate stock, so a challan takes only Engineering's stock.
+   - **Non-Admin 403 on all routes:** `route-permissions.test.ts` (every route has `authorize()`), Engineering's role map (Manager and Employee hold only attendance and leave permissions), a 403 test in each feature's `*.e2e.test.ts`, and the gate test's sweep of every business area as Manager and Employee.
+   - **Movement sums = product counters in Engineering:** the gate test runs the opening lock, a PO issued received against and billed, a receipt voided, a stock count, three challans (one voided) and two invoices on the same products. Then `findDrift` and the `stock:integrity` job report no drift, and the customer's and supplier's cached balances equal their ledgers.
+   - **Two parallel challans for the last unit → one succeeds:** `challans.e2e.test.ts` "SC-2 …".
+   - **Voiding a challan restores stock:** `challans.e2e.test.ts`, and again in the gate test (switches back from 18 to 24).
+2. **The standing parts:** each feature's API tests and the Playwright suite over all three roles.
+   - The last full Playwright run, recorded in the assets entry, was 22 of 23. The invoice spec failed there on a VAT default left by an earlier run; it passed on its own after its fix.
+   - No client code changed since then.
+3. **Verified:**
+   - server: typecheck, lint and the full suite (29 files, 208 tests, 2 new);
+   - `check-shared-copies`: 35 match.
+
+**Next**
+- PR `feat/m4-gate` → `engineering`, then PR `engineering` → `main` (M4).
+- M5 (HR and payroll in Engineering) from `engineering`. It builds on the M4 employees.
+
+---
+
+## 2026-12-17: M4 Engineering assets (and employees) built
+
+**Decided**
+1. **Employees came forward from M5 to M4** (owner's choice): assets need someone to give them to. Built minimal and Admin only (`attendance.all`): HR → Employees list, add and edit, activate and deactivate, `EMP-` codes, manager, machine PIN. The Manager's team read, user links, attendance and leave stay in M5. schema.md §10 and trd.md HR updated.
+2. **Built** on `feat/m4-assets`, cut from `engineering` at `37ba435` (PR #29 merged): the asset register (FR-B3-01…06), Admin only (`assets.manage`).
+   - Add (In store), edit details, give to an active employee from a date (In use), take back into the store or into repair, mark In store / In repair / Sold / Lost by hand while nobody holds it. The full holder history shows on the asset's page.
+   - Search by tag, name or serial; filter by type, status and holder; Excel import (preview, then commit; a known tag updates details) and export.
+   - Deactivating an employee who holds assets warns and lists them (app-flow.md §5.3); it is not blocked.
+3. **Decisions where the docs were silent or disagreed** (schema.md, trd.md updated):
+   - The asset field is **`status`**, not schema.md's `state` (owner's choice), matching the API.
+   - **Assign only from In store.** "Already held" is `409 DUPLICATE` (the copied `errors.ts` has no closer 409 code); In repair, Sold or Lost is `422`.
+   - The assign date can't be before the last return; the return date can't be before it was given; neither in the future.
+   - Assign and return are audited as `UPDATE` with `event: ASSIGN | RETURN` (the audit action list is a copied enum).
+4. **Also:** `eng-invoice.spec.ts` now picks VAT 15% itself; the shell spec changes the default rate, so a second run on the same database failed.
+5. **Verified:**
+   - server: typecheck, lint, 28 files / 206 tests;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry about 238,900 B gzip, under NFR-8);
+   - Playwright: full run 22 of 23 (the new asset spec passing; the invoice spec failed on the VAT default the earlier shell run left behind), then the invoice spec passed on its own after the fix;
+   - `check-shared-copies`: 35 match.
+
+**Next**
+- PR `feat/m4-assets` → `engineering`.
+- Then the M4 gate.
+
+---
+
+## 2026-12-17: M4 Engineering payments built
+
+**Decided**
+1. **Built** on `feat/m4-payments`, cut from `engineering` at `e7367ef` (PR #28 merged), mirroring Inventory's payments.
+   - **Money in** (FR-B1-06): `/payments` IN gives a money receipt `EMR-…` against engineering invoices and the customer's opening due (after lock); the rest is customer credit. Money paid posts `PAYMENT_IN` through LedgerService.
+   - **Money out** (FR-B2-03): OUT gives a payment voucher `EPV-…` against bills and the opening payable; the rest is a supplier advance. It posts `PAYMENT_OUT`.
+   - `CREDIT_BALANCE` uses credit or advance: fully allocated, no ledger entry. Void (`records.void`) makes documents due again and reverses the entry; blocked once its credit or advance is used.
+   - **Paid job** (FR-B1-07): fully invoiced and every active invoice paid. Invoices, challans, payments and their voids re-derive it.
+   - The opening payable can't be changed below what is allocated to it (schema.md rule, now in Engineering too).
+   - Client: Money → Payments (in/out list, Receive money, Pay supplier, page with Print and Void); "Receive payment" on an invoice, "Pay" on a bill. One form serves both directions.
+2. **Decisions where the docs were silent** (trd.md, schema.md updated):
+   - **Both directions are Admin only**, through `payments.in` and `payments.out` (both Admin in Engineering's role map), as trd.md §6.4 says.
+   - **The list defaults to money in** (Inventory's defaults to out, its supplier screen being first).
+   - **A zero-total invoice counts as paid** for the job's Paid state (nothing is owed on it).
+   - The customer opening due has no "not below received" check, as in Inventory; only the supplier payable has one (schema.md).
+3. **Verified:**
+   - server: typecheck, lint, 27 files / 202 tests;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry about 240,400 B gzip, under NFR-8);
+   - Playwright: 22, the new payment spec passing; `parties.spec.ts` failed once on a search-box timing race in the full run and passed twice on its own;
+   - `check-shared-copies`: 35 match.
+
+**Next**
+- PR `feat/m4-payments` → `engineering`.
+- M4 continues: assets; then the M4 gate.
+
+---
+
+## 2026-12-17: M4 Engineering purchasing built
+
+**Decided**
+1. **Built** on `feat/m4-purchasing`, cut from `engineering` at `7b0d716` (PR #27 merged).
+   - **PO issued** (FR-B2-01, FR-B2-04): `/vendor-orders` with `PO-` numbers. Draft (editable) → Issue (locked, PDF to send) or Cancel. Lines are a stocked product, site material in free text, or a service; VAT is an amount, as the supplier charges it. It can be linked to a job.
+   - **Bills** (FR-B2-02, FR-B2-03): `/bills` with `BILL-` numbers, from a PO issued (pre-filled with what is left to bill) or standalone, with the supplier's bill number and file. One `withTx` adds to the PO's billed quantities (Partly billed / Billed) and posts a `BILL` credit to the supplier through LedgerService. Void (`records.void`) reverses it; refused once money is allocated.
+   - **Stock receipts** can now name a supplier and a PO issued: "Receive goods" on the PO fills in what is left to receive, and the receipt keeps the PO's received quantities.
+   - Client: Purchasing → PO issued (list, new, edit draft, page with Issue, Print, Make bill, Receive goods, Cancel) and Bills (list, new, page with Print, Void and the supplier's file); "Issue PO" and a PO list on the job page; a supplier picker and a job picker.
+2. **Decisions where the docs were silent** (trd.md and schema.md updated):
+   - **A PO can be changed only as a draft**, through `PATCH /vendor-orders/:id`, which the trd did not list before.
+   - **Bills and receipts need an issued PO**: a draft or cancelled PO is refused.
+   - **A PO line is billed or received at most up to its quantity** (`400`); lines not on the PO, e.g. transport, are allowed on a bill.
+   - **Cancelling a PO** needs nothing billed or received yet.
+   - **The state follows billing only** (Issued → Partly billed → Billed); received quantities show per line.
+   - **A zero-total bill posts no ledger entry** (same as invoices).
+   - `PARTLY_BILLED`, `BILLED` and `CANCELLED` show as neutral badges through `statusOf`'s fallback; the shared `ui/status.ts` (a copied file) is not changed.
+3. **Verified:**
+   - server: typecheck, lint, 26 files / 197 tests;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 237,556 B gzip);
+   - Playwright: 21/21, including the new purchasing spec.
+
+**Next**
+- PR `feat/m4-purchasing` → `engineering`.
+- M4 continues: payments in and out (with `paidAmount`/`paymentStatus` on invoices and bills, the Paid state, and the "opening payable not below paid" check), assets; then the M4 gate.
+
+---
+
+## 2026-12-17: M4 Engineering invoices built
+
+**Decided**
+1. **Built** on `feat/m4-invoices`, cut from `engineering` at `9a43223` (PR #26 merged). Last of the three jobs pieces; PO received → challan → invoice now works end to end (payments come later).
+   - **Invoices** (FR-B1-05): `/eng-invoices` with `INV-` numbers, from un-invoiced challans of one order (goods at the order's rates) and service lines, then discount and VAT at an allowed rate (`documentTotals`). One `withTx` claims the challans, adds to the order's invoiced quantities (state Invoiced when every line is billed) and posts an `ENG_INVOICE` debit to the customer through LedgerService.
+   - **Void** (`records.void`) reverses the ledger entry, frees the challans and the order's quantities; refused once money is allocated.
+   - **Invoice PDF** with subtotal, discount, VAT, total, paid and due.
+   - `PAYMENT_STATUSES` added to Engineering's enums; `/challans` gains an `invoiced` filter; the order-quantity update is shared by challans and invoices (`moveLineQty`).
+   - Client: Jobs → Invoices list (payment filter), New invoice (challans to tick, order services pre-filled with what is left, extra services, discount, VAT, live total), invoice page with Print and Void, and Make invoice plus an Invoices list on the order page.
+2. **Decisions where the docs were silent** (trd.md and schema.md updated):
+   - **Goods are billed at the order line's rate**; only service lines take a rate on the invoice (the payload has none for challan lines).
+   - **An extra service** (no `orderLineId`) may be billed; it doesn't count toward the order's state.
+   - **A zero-total invoice posts no ledger entry** (an entry needs an amount).
+   - **Two invoices claiming one challan:** the second is refused (`400` when seen up front, `422` if it loses the race inside the transaction).
+   - **The `INV-` year** is the invoice date's year.
+3. **Verified:**
+   - server: typecheck, lint, 25 files / 189 tests;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 237,142 B gzip);
+   - Playwright: 20/20, including the new invoice spec.
+
+**Next**
+- PR `feat/m4-invoices` → `engineering`.
+- M4 continues: purchasing (PO issued, bills; link stock receipts to a PO issued), payments in and out (with `paidAmount`/`paymentStatus` and the Paid state; add the "opening payable not below paid" check), assets; then the M4 gate.
+
+---
+
+## 2026-12-17: M4 Engineering challans built
+
+**Decided**
+1. **Built** on `feat/m4-challans`, cut from `engineering` at `f4a6084` (PR #25 merged). Second of the three jobs pieces.
+   - **Challans** (FR-B1-04): `/challans` with `CH-` numbers, made from an order's GOODS lines. One `withTx` checks the remaining quantity (`409 OVER_DELIVERY`), takes the stock out through StockService (`CHALLAN_OUT` at avgCost; short → `409 INSUFFICIENT_STOCK`, nothing saved), and updates the order's delivered quantities and state.
+   - **Void** (`records.void`) puts the goods back (`VOID_REVERSAL`) and takes them off the order; a challan on an invoice can't be voided (`422`).
+   - **Challan PDF** is a delivery note without prices, with received-by and signature lines.
+   - Client: Jobs → Challans list, New challan (from an order, remaining pre-filled, short-stock and over-delivery messages on the line), challan page with Print and Void, and Make challan plus a Challans list on the order page.
+2. **Decisions where the docs were silent** (trd.md and schema.md updated):
+   - **No "New challan" without an order**: the list points to the orders, since every challan belongs to one.
+   - **Delivery address** is pre-filled from the order's site address.
+   - **The challan page shows the cost of the goods** (Admin only, like all Engineering stock values) for the cost-of-challan-goods report; the printed challan shows none.
+   - **The `CH-` year** is the challan date's year.
+3. **Verified:**
+   - server: typecheck, lint, 24 files / 184 tests, including the SC-2 race (two challans for the last stock: one saved, one refused);
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 236,940 B gzip);
+   - Playwright: 19/19, including the new challan spec.
+
+**Next**
+- PR `feat/m4-challans` → `engineering`.
+- Jobs piece 3: invoices (INV, VAT, ENG_INVOICE ledger post), which set `invoicedQty`, the challans' `invoice`, and the Invoiced state.
+
+---
+
+## 2026-12-17: M4 Engineering PO received and direct jobs built
+
+**Decided**
+1. **Built** on `feat/m4-jobs`, cut from `engineering` at `d2465a4` (PR #24 merged). This is the first of three jobs pieces: orders now, then challans, then invoices.
+   - **Orders** (FR-B1-01…03): `/customer-orders` with `JOB-` numbers, Customer PO or Direct job, GOODS lines (Engineering product, name and code snapshot) and SERVICE lines (free text), order summary PDF, all `eng.manage`.
+   - **Files**: a `files` module (`StoredFile`) and `GET /files/:id`, checked through the owning record. Uploads accept pdf, jpg and png as well as xlsx; the type is decided by extension.
+   - **State** (FR-B1-07): derived in `order-state.ts` from delivered and invoiced quantities. Challans and invoices will set those.
+   - Client: Jobs → PO received (list with kind and status filters), new and edit form, and an order page with delivered/remaining, PO files and the summary PDF. The customer picker is back for this.
+2. **Decisions where the docs were silent** (trd.md and schema.md updated):
+   - **The `JOB-` year is the year the order is recorded**, since an order has no date of its own.
+   - **Inactive customers and products** can't be used on a new or edited order.
+   - **A GOODS line's description defaults to the product name** and its unit to the product's unit; both may be overridden in the description.
+   - **Editing after a delivery or invoice** is refused with `422 BUSINESS_RULE`, except the note.
+   - **At most 10 PO files per order**; no endpoint removes a file or voids an order, as none is listed. An order with nothing delivered can simply be edited.
+   - **A DIRECT job drops** any PO number and date sent with it.
+3. **Verified:**
+   - server: typecheck, lint, 23 files / 178 tests;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 236,861 B gzip, under NFR-8's 250 KB);
+   - Playwright: 18/18, including the new order spec.
+
+**Next**
+- PR `feat/m4-jobs` → `engineering`.
+- Jobs piece 2: challans (CH, CHALLAN_OUT, OVER_DELIVERY, void), which set `deliveredQty` and the order state. Then piece 3: invoices.
+
+**Open**
+- Should an order with nothing delivered be voidable (or deletable) rather than only edited? The docs list no endpoint for it.
+
+---
+
+## 2026-12-15: M4 Engineering parties built
+
+**Decided**
+1. **Built** on `feat/m4-parties`, cut from `engineering` at `36785f2`. Inventory's customers, suppliers, LedgerService (with statement and PDF) and their tests are copied into `engineering/` and cut down to Engineering (FR-B7-01):
+   - **Admin only:** every party route is `parties.manage`; no POS quick-add and no separate opening-due permission check;
+   - **customers** are `CORPORATE` or `INDIVIDUAL`, coded `ECUS-`, with no credit limit;
+   - **suppliers** carry `isSubcontractor` (form checkbox, list filter, Yes/No import column), coded `ESUP-`;
+   - **ledger kinds** are Engineering's: OPENING, OPENING_ADJ, ENG_INVOICE, BILL, PAYMENT_IN, PAYMENT_OUT, VOID_REVERSAL.
+   - **Opening dues are back in the opening balance** (FR-B8-02): totals in the view, OPENING ledger entries on lock, and `CUSTOMER` / `SUPPLIER` changes with a reason after lock.
+   - Client: Customers and Suppliers lists, customer and supplier pages with their ledgers, and the opening due dialog.
+2. **Decisions where the docs were silent** (trd.md and schema.md updated):
+   - **An Engineering customer's phone need not be unique.** They are mostly companies; a phone matches in an import only when one customer has it, as for suppliers.
+   - **Supplier ledger PDF** is not added; trd.md lists the customer statement PDF only.
+   - **Lowering an opening payable** has no "not below what is already paid" check yet: Engineering payments don't exist. It must be added with payments out.
+   - **Customer and supplier pickers** are left out until POs need them.
+3. **Verified:**
+   - server: typecheck, lint, 21 files / 170 tests;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 236,150 B gzip, under NFR-8's 250 KB);
+   - Playwright: 16/16, including the new parties spec;
+   - `check-shared-copies`: 35 files match.
+
+**Next**
+- PR `feat/m4-parties` → `engineering`.
+- M4 continues: jobs (PO received, challans, invoices), purchasing (PO issued, bills), payments and assets.
+
+---
+
+## 2026-12-15: M4 Engineering products and stock built
+
+**Decided**
+1. **Built** on `feat/m4-products-stock`, cut from `engineering` at `0fb4ffd`. Inventory's catalog, StockService, opening, stock adjustment and their tests are copied into `engineering/` and cut down to what Engineering has (FR-B8-01…04):
+   - **products** have no buy, shop or wholesale price and no damaged stock; `avgCost` is always shown (Admin only). The lookup has no price tier and returns `avgCost`. Import and export columns are Code, Name, Category, Unit, Min stock;
+   - **StockService** has one counter (`stockQty`): Engineering movements have no `bucket`; `stock:integrity` is back in the CLI and the seed syncs the stock indexes and default units;
+   - **every stock route is `stock.manage`** (Admin); voiding a receipt is `records.void`;
+   - **stock receipts** are new: `RCV-` numbers, lines with qty and unit cost, `RECEIPT_IN` movements, A4 slip, void.
+   - Client: Stock → Products (with Categories and Units tabs), Opening, Receipts, Adjust, plus product, receipt and count pages.
+2. **Decisions where the docs were silent** (trd.md and schema.md updated):
+   - **Opening covers stock only for now.** Engineering has no parties yet, so opening dues and their ledger entries join the opening when Engineering customers and suppliers are built later in M4.
+   - **Receipts are standalone for now.** `supplierId` and `vendorOrderId` are accepted once suppliers and PO issued exist (M4).
+   - **A receipt void follows Inventory's purchase rule.** The reversal may not take stock below zero; otherwise `409 INSUFFICIENT_STOCK` "Stock from this receipt has already gone out; adjust instead."
+   - **Stock adjustments are numbered `EADJ-`**, as schema.md lists.
+   - **No separate Low stock page in Engineering.** The nav (app-flow.md §3) has none; the products list has the low-stock filter and badge.
+   - **Product paths:** `/stock/products`, `/stock/products/{categories,units}` and `/stock/products/:id`.
+3. **Verified:**
+   - server: typecheck, lint, 18 files / 154 tests, build;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 235,576 B gzip, under NFR-8's 250 KB);
+   - Playwright: 13/13, including catalog, opening draft, stock count, and receipt → history → void;
+   - `check-shared-copies`: 35 files match.
+
+**Next**
+- PR `feat/m4-products-stock` → `engineering`.
+- M4 continues: Engineering parties (with opening dues), then jobs (PO received, challans, invoices), purchasing (PO issued, bills, receipts against a PO), payments and assets.
+
+---
+
 ## 2026-12-15: M3 Engineering foundation built
 
 **Decided**

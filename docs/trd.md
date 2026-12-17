@@ -282,18 +282,20 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | POST | `/stock-adjustments` | A | with `Idempotency-Key`: `{ date, reason (3–300), lines:[{ productId, countedQty }] }` (1–1000, a product once, `countedQty ≥ 0`; a part count of a whole-unit product → `400`). In one transaction each line's difference from the stock now on hand posts an `ADJUSTMENT` movement at `avgCost`, through StockService; a sale committed meanwhile makes the transaction retry against the new stock. Returns the view, `201` |
 
 #### Engineering stock (Admin) [Engineering]
-Same shapes as the Inventory catalog above, without sale prices, and Admin only (`stock.manage`).
+Same shapes as the Inventory catalog above, without sale prices or damaged stock, and Admin only (`stock.manage`). Product views carry `avgCost` (always, the only role that sees them is Admin). Built in M4 (2026-12-15).
 
 | Method | Path | Notes |
 |---|---|---|
 | GET/POST/PATCH | `/products`, `/products/:id` | `?q&categoryId&lowStock&active` · `{ code, name, categoryId, unitId, minStock }` |
+| GET | `/products/lookup` | `?q` (1–100) → ≤ 20 active `{ id, code, name, unit:{shortName,allowDecimals}, stockQty, avgCost }`, exact code first (pickers; no price tier) |
 | GET | `/products/:id/movements` | stock history |
-| POST | `/products/import` · GET `/products/export` | xlsx, dry run first |
+| POST | `/products/import` · GET `/products/export` | xlsx, dry run first; columns Code, Name, Category, Unit, Min stock (export adds Stock, Active) |
 | CRUD | `/categories`, `/units` | |
-| GET/PUT | `/opening`, `/opening/stock-lines` · POST `/opening/lock`, `/opening/changes` | as in Inventory |
-| GET/POST | `/stock-receipts` | Idempotency-Key · `{ date, supplierId?, vendorOrderId?, note?, lines:[{ productId, qty, unitCost }] }` → stock in |
-| GET | `/stock-receipts/:id/pdf` · POST `/stock-receipts/:id/void` | `{ reason }`; blocked if the stock has already gone out |
-| GET/POST | `/stock-adjustments` | `{ date, reason, lines:[{ productId, countedQty }] }` |
+| GET/PUT | `/opening`, `/opening/stock-lines` · POST `/opening/lock`, `/opening/changes` | as in Inventory: the view is `{ status, asOfDate, lockedAt, lockedBy, stockLines, stockValue, customersWithDue, customerDues, suppliersWithPayable, supplierPayables }`; a change is `{ target:'STOCK', productId, qty, unitCost, reason }`, `{ target:'CUSTOMER', customerId, amount, reason }` or `{ target:'SUPPLIER', supplierId, amount, reason }`. Lock posts an `OPENING` ledger entry per party with a due; a due change posts the difference as `OPENING_ADJ`; a supplier's opening payable below what payments have allocated to it → `422` |
+| GET/POST | `/stock-receipts` | Idempotency-Key · `{ date, supplierId?, vendorOrderId?, note?, lines:[{ productId, qty, unitCost }] }` → stock in. *(2026-12-17)* `supplierId` names who the goods came from (optional). With `vendorOrderId` the PO must be issued (draft or cancelled → `400`), `supplierId` defaults to its supplier (another one → `400`), each product must be a stocked goods line of it (`400` at `lines.N.productId`) with that much left to receive (`400` "Only X left to receive"); the receipt adds to the PO's `receivedQty` and its void takes it off. Lines 1–200, a product once, `qty > 0`, an active product, a part qty of a whole-unit product → `400`. Number `RCV-YYYY-NNNNNN`; each line posts `RECEIPT_IN` at its `unitCost` (moves `avgCost`). Returns `201` `{ id, receiptNo, date, lineCount, value, status, createdBy, note, supplier, vendorOrder, lines:[{ product, qty, unitCost, value }], void, createdAt }`. GET `?page&limit&q&from&to&status&supplierId&vendorOrderId` (`q`: start of the number), newest first |
+| GET | `/stock-receipts/:id` · `/stock-receipts/:id/pdf` | the view; A4 slip |
+| POST | `/stock-receipts/:id/void` | `records.void` · `{ reason }` (3–300). Takes the goods back out (`VOID_REVERSAL`); already gone out → `409 INSUFFICIENT_STOCK` "Stock from this receipt has already gone out; adjust instead."; again → `422` |
+| GET/POST | `/stock-adjustments`, `/stock-adjustments/:id` | `{ date, reason, lines:[{ productId, countedQty }] }`, as in Inventory; numbers `EADJ-YYYY-NNNNNN` |
 
 #### Parties [Both, separate data]
 | Method | Path | Roles |
@@ -317,6 +319,20 @@ Same shapes as the Inventory catalog above, without sale prices, and Admin only 
 | GET | `/customers/:id/ledger` | `sales.read` | `?from&to` (BizDates, `from ≤ to`) → `{ party:{id,type,code,name}, from, to, openingBalance, lines:[{ id, date, kind, debit, credit, balance, ref, note }], totalDebit, totalCredit, closingBalance }`. `openingBalance` is everything before `from`; `balance` runs line by line. Customer: Σdebit − Σcredit |
 | GET | `/customers/:id/ledger.pdf` | `customers.manage` | the same range as an A4 statement |
 | GET | `/suppliers/:id/ledger` | `purchases.write` | as the customer ledger, in the supplier's sign (Σcredit − Σdebit: what we owe) |
+
+**Engineering, as built (M4).** Every party route is `parties.manage` (Admin); Manager and Employee get 403. No delete (deactivate), as in Inventory. Differences from Inventory:
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/customers`, `/customers/:id` | `?q&type&active&page&limit`; `type` is `CORPORATE` or `INDIVIDUAL` |
+| POST / PATCH | `/customers`, `/customers/:id` | `{ name, type, phone?, email?, address?, binNo?, openingDue? }` (+ `isActive` on PATCH), code `ECUS-000001…`. No credit limit and no quick-add. A phone need not be unique (companies share switchboards) |
+| POST | `/customers/import` · GET `/customers/export` | columns Code, Name, Type, Phone, Email, Address, BIN, Opening due; a phone matches only when one customer has it |
+| GET | `/suppliers`, `/suppliers/:id` | `?q&active&subcontractor&page&limit` (`subcontractor` is `true`/`false`) |
+| POST / PATCH | `/suppliers`, `/suppliers/:id` | `{ name, phone?, email?, address?, isSubcontractor?, openingPayable? }`, code `ESUP-000001…` |
+| POST | `/suppliers/import` · GET `/suppliers/export` | columns Code, Name, Phone, Email, Address, Subcontractor (Yes/No, blank keeps), Opening payable |
+| GET | `/customers/:id/ledger`, `/customers/:id/ledger.pdf`, `/suppliers/:id/ledger` | as Inventory's, `parties.manage` |
+
+Ledger kinds are Engineering's own (schema.md §3). The opening-due rules match Inventory's except that only Admin reaches these routes, so there is no separate `opening.manage` check.
 
 **StockService and LedgerService (M1, no endpoint of their own).** In-process calls that run in the caller's `withTx` session:
 - `stockIn(lines, ctx)`: `{ product, qty, unitCost, bucket? }`. A SALEABLE line moves `avgCost` to the moving weighted average.
@@ -438,35 +454,46 @@ Supplier return rules (M2, FR-A6-02/03):
 #### Engineering (Admin) [Engineering]
 | Method | Path | Notes |
 |---|---|---|
-| GET/POST | `/customer-orders` | `{ kind:"PO"\|"DIRECT", customerPoNo?, poDate?, customerId, title, siteAddress?, deliveryDate?, lines:[{ lineType:"GOODS"\|"SERVICE", productId?, description, unitLabel, qty, rate }] }` |
-| GET/PATCH | `/customer-orders/:id` | PATCH only before the first delivery or invoice |
-| POST | `/customer-orders/:id/attachments` | PO file |
-| GET | `/customer-orders/:id/pdf` | PO summary with delivered/remaining |
-| POST | `/challans` | `{ orderId, date, deliveryAddress?, receivedByName?, vehicleNo?, lines:[{ orderLineId, qty }] }` Idempotency-Key → 201; `409 INSUFFICIENT_STOCK` (with available qty) or `OVER_DELIVERY` (see §5.10) |
-| POST | `/challans/:id/void` (`{ reason }`) | puts the goods back in Engineering stock; blocked while on an active invoice |
-| GET | `/challans`, `/challans/:id/pdf` | `?status` |
-| POST | `/eng-invoices` | `{ orderId, date, dueDate?, challanIds[], serviceLines:[{ orderLineId?, description, unitLabel, qty, rate }], discount, vatRate }` |
-| GET | `/eng-invoices`, `/eng-invoices/:id/pdf` · POST `/eng-invoices/:id/void` | payments go through `/payments` |
-| GET/POST | `/vendor-orders` (PO issued) | `{ supplierId, orderId?, date, expectedDate?, lines[], vatAmount, terms? }` |
-| POST | `/vendor-orders/:id/issue`, `/vendor-orders/:id/cancel` · GET `/vendor-orders/:id/pdf` | |
-| GET/POST | `/bills` | `{ supplierId, vendorOrderId?, orderId?, supplierBillNo?, date, dueDate?, lines[], vatAmount }` |
-| GET | `/bills/:id/pdf` · POST `/bills/:id/void` | |
+| GET/POST | `/customer-orders` | `{ kind:"PO"\|"DIRECT", customerPoNo?, poDate?, customerId, title, siteAddress?, deliveryDate?, note?, lines:[{ lineType:"GOODS"\|"SERVICE", productId?, description?, unitLabel?, qty, rate }] }` (1–200 lines). POST needs Idempotency-Key → 201. A PO needs `customerPoNo` and `poDate`; a DIRECT job drops them. GOODS lines need an active `productId` (description defaults to the product name, unit to the product's unit; whole units unless the unit allows decimals); SERVICE lines need `description` and `unitLabel`. The customer must be active. `409 DUPLICATE` (`customerPoNo`) when the customer already has that PO number. GET `?q&customerId&state&kind`, newest first; `q` matches the start of the order or PO number, or any part of the title |
+| GET/PATCH | `/customer-orders/:id` | GET adds `lines[].deliveredQty/remainingQty/invoicedQty`, `attachments[]` and `editable`. PATCH takes any create field. Once anything is delivered or invoiced only `note` may change, else `422 BUSINESS_RULE` |
+| POST | `/customer-orders/:id/attachments` | multipart `file`: pdf, jpg or png by extension, ≤ 10 MB, at most 10 per order → 201 with the order |
+| GET | `/customer-orders/:id/pdf` | PO / direct job summary with delivered/remaining |
+| POST | `/challans` | `{ orderId, date, deliveryAddress?, receivedByName?, vehicleNo?, lines:[{ orderLineId, qty }] }` (1–200 lines, each order line once) Idempotency-Key → 201; `409 INSUFFICIENT_STOCK` (details `[{ path: productId, available, requested }]`) or `409 OVER_DELIVERY` (`lines.N.qty`, "Only X left to deliver."), see §5.10. Only GOODS order lines; whole units unless the unit allows decimals (`400`). A voided order → `422` |
+| POST | `/challans/:id/void` (`{ reason }`) | `records.void`. Puts the goods back in Engineering stock and takes them off the order's delivered quantity; on an invoice → `422 BUSINESS_RULE` "Void the invoice first"; again → `422` |
+| GET | `/challans`, `/challans/:id`, `/challans/:id/pdf` | `?q&orderId&customerId&from&to&status&invoiced` (`invoiced=false`: not yet on an invoice), newest first; `q` matches the start of the challan number. The view has the lines' `unitCost` (avgCost at save) and `costValue`; the PDF is a delivery note without prices, with received-by and signature lines |
+| POST | `/eng-invoices` | `{ orderId, date, dueDate?, challanIds[], serviceLines:[{ orderLineId?, description, unitLabel, qty, rate }], discount, vatRate, note? }` Idempotency-Key → 201. At least one challan or service line. Challans must be active, of the order and not yet invoiced (`400` at `challanIds.N`); each challan line becomes a GOODS line at the order line's rate. A service line with `orderLineId` must be a SERVICE line of the order, at most what is left to invoice (`400` "Only X left to invoice"); without it, it is an extra service. `vatRate` must be an allowed rate in settings; discount ≤ subtotal; `dueDate` ≥ `date`. Totals by `documentTotals` (half-up). Saving claims the challans, adds to the order's `invoicedQty` (state Invoiced when every line is billed) and posts an `ENG_INVOICE` ledger debit for the total (none for a zero total). Another invoice claiming the same challan meanwhile → `422` |
+| GET | `/eng-invoices`, `/eng-invoices/:id`, `/eng-invoices/:id/pdf` | `?q&orderId&customerId&paymentStatus&status&from&to`, newest first; `q` matches the start of the invoice number. Rows `{ id, invoiceNo, date, dueDate, order, customer, total, paidAmount, due, paymentStatus, status, createdBy }`; one adds `lines[{ id, lineType, orderLineId, challan, description, unitLabel, qty, rate, amount }], challans[], subtotal, discount, vatRate, vatAmount, note, void?, createdAt`. Payments go through `/payments` |
+| POST | `/eng-invoices/:id/void` (`{ reason }`) | `records.void`. Reverses the ledger entry (`VOID_REVERSAL`), frees its challans and takes its quantities off the order. With money allocated (`paidAmount > 0`) → `422`; again → `422` |
+| POST | `/vendor-orders` (PO issued) | Idempotency-Key · `{ supplierId, orderId?, date, expectedDate?, lines:[{ lineType, productId?, description?, unitLabel?, qty, rate }], vatAmount, terms? }` → 201, a **Draft**, number `PO-YYYY-NNNNNN` (year of `date`). Lines 1–200. GOODS with `productId`: an active Engineering product (whole units where the unit needs it; description and unit default from it), received through stock receipts; GOODS without one is site material (not stock); SERVICE is free text and has no product. Without a product, `description` and `unitLabel` are required. `expectedDate` ≥ `date`; an inactive supplier or a voided job → `400`. `total` = Σ qty × rate + `vatAmount` |
+| GET | `/vendor-orders`, `/vendor-orders/:id`, `/vendor-orders/:id/pdf` | `?q&supplierId&orderId&state&from&to`, newest first; `q` matches the start of the PO number. Rows `{ id, poNo, date, expectedDate, supplier, order, total, state, createdBy }`; one adds `lines[{ id, lineType, product, description, unitLabel, qty, rate, amount, billedQty, receivedQty }], subtotal, vatAmount, terms, issuedAt, cancel?, createdAt` |
+| PATCH | `/vendor-orders/:id` | any create field; a Draft only (`422` once issued or cancelled) |
+| POST | `/vendor-orders/:id/issue` | Draft → Issued (locked). Again, or cancelled → `422` |
+| POST | `/vendor-orders/:id/cancel` (`{ reason }`) | Draft or Issued with nothing billed or received → Cancelled; otherwise `422` "Bills or stock receipts are made from this PO. Void them first." |
+| POST | `/bills` | Idempotency-Key · `{ supplierId, vendorOrderId?, orderId?, supplierBillNo?, date, dueDate?, lines:[{ vendorOrderLineId?, description, qty, rate }], vatAmount }` → 201, number `BILL-YYYY-NNNNNN`. A PO must be issued (a draft or cancelled PO → `400` at `vendorOrderId`) and be the supplier's (else `400` at `supplierId`); a line with `vendorOrderLineId` (needs `vendorOrderId`) bills at most what is left on that PO line (`400` "Only X left to bill"); a line without one is extra (e.g. transport). `orderId` defaults to the PO's job. Saving adds to the PO's `billedQty` (state Partly billed / Billed) and posts a `BILL` credit to the supplier for the total (none for a zero total). A concurrent bill taking the same quantity is refused |
+| GET | `/bills`, `/bills/:id`, `/bills/:id/pdf` | `?q&supplierId&vendorOrderId&orderId&paymentStatus&status&from&to`, newest first; `q` matches the start of our bill number or of the supplier's. Rows `{ id, billNo, supplierBillNo, date, dueDate, supplier, vendorOrder, order, total, paidAmount, due, paymentStatus, status, createdBy }`; one adds `lines[{ id, vendorOrderLineId, description, qty, rate, amount }], subtotal, vatAmount, attachments[], void?, createdAt` |
+| POST | `/bills/:id/attachments` | multipart `file` (pdf, jpg, png, ≤ 10 MB), at most 10 per bill; read back through `GET /files/:id` (`eng.manage`) |
+| POST | `/bills/:id/void` (`{ reason }`) | `records.void`. Reverses the ledger entry and takes its quantities off the PO. With money allocated (`paidAmount > 0`) → `422`; again → `422` |
+| POST | `/payments` | Idempotency-Key · Admin only (`payments.in`; OUT also `payments.out`). IN: `{ direction:'IN', customerId, date, method, amount, reference?, note?, allocations:[{ docType:'ENG_INVOICE'\|'OPENING', docId, amount }] }` → money receipt `EMR-…`; OUT: `{ direction:'OUT', supplierId, …, allocations:[{ docType:'BILL'\|'OPENING', docId, amount }] }` → payment voucher `EPV-…`. Rows at 0 are dropped; the same document twice → `400`. Σ allocations > amount → `400`; `CREDIT_BALANCE` not fully allocated → `400`. More than a document's due, or than the credit/advance → `409 OVER_PAYMENT`; another party's or a voided document, a date before it, or `OPENING` before the lock → `400`. Sets the document's `paidAmount`/`paymentStatus`; an invoice paid makes its job Paid once every active invoice of a fully invoiced job is paid |
+| GET | `/payments`, `/payments/:id`, `/payments/:id/pdf` | as in Inventory, but `?direction` defaults to `IN` and `party` is never null. `allocations[].no` is the invoice or bill number, "Opening due" or "Opening payable". The PDF is a money receipt or payment voucher (FR-B7-02) |
+| GET | `/payments/customer-dues?customerId` · `/payments/dues?supplierId` | `{ customer{id,code,name,phone,isActive}, balance, credit, opening{due,paid,left}?, invoices[{ id, invoiceNo, date, order{id,orderNo,title}, total, paidAmount, due }] }` · `{ supplier{id,code,name,isActive}, balance, advance, opening{payable,paid,due}?, bills[{ id, billNo, supplierBillNo, date, total, paidAmount, due }] }`; active documents with a due, oldest first; `opening` only after lock and while some is unpaid |
+| POST | `/payments/:id/void` (`{ reason }`) | `records.void`. Invoices and bills it paid become due again (a Paid job goes back to Invoiced); its ledger entry is reversed. Its credit or advance already used by a `CREDIT_BALANCE` payment → `422`; again → `422` |
 
 #### Assets (Admin) [Engineering]
 | Method | Path | Notes |
 |---|---|---|
 | GET/POST | `/assets` | `?q&type&status&holderId` · `{ tagNo, name, type, serialNo?, notes? }` |
-| PATCH | `/assets/:id` | details, or status IN_REPAIR / SOLD / LOST |
-| POST | `/assets/:id/assign` | `{ employeeId, date, note? }` (409 if already held) |
-| POST | `/assets/:id/return` | `{ date, toStatus:"IN_STORE"\|"IN_REPAIR" }` |
-| POST | `/assets/import` · GET `/assets/export` | xlsx |
+| GET | `/assets/:id` | `{ id, tagNo, name, type, serialNo, status, holder{id,code,name}?, heldSince, notes, history[{ employee{id,code,name}, from, to, note }] (newest first), createdAt }`; the list rows have no `notes` or `history`. `q` matches the tag or serial (prefix) or the name |
+| PATCH | `/assets/:id` | details, or `status` IN_STORE / IN_REPAIR / SOLD / LOST; changing the status while someone holds it → `422` "Return it first"; a tag already used → `409 DUPLICATE` |
+| POST | `/assets/:id/assign` | `{ employeeId, date, note? }`: only from In store. Already held → `409 DUPLICATE` "Return it first"; In repair, Sold or Lost → `422`; an inactive employee → `400` on `employeeId`; a future date, or one before the last return → `400` on `date` |
+| POST | `/assets/:id/return` | `{ date, toStatus:"IN_STORE"\|"IN_REPAIR", note? }`: only from In use (else `422`); the date from `heldSince` to today (else `400`) |
+| POST | `/assets/import` · GET `/assets/export` | xlsx, columns Tag no, Name, Type, Serial no, Notes (the export adds Status, Holder, Since). A row whose tag exists updates its details; status and holders never come from a sheet |
 
 #### HR [Engineering]
 Showroom staff use the Engineering app as **E** (Employee) here; the showroom Manager is **M**.
 
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| CRUD | `/employees` | A (M: read team) | incl. `managerId`, `selfCheckInAllowed`, `deviceUserId` |
+| CRUD | `/employees` | A (M: read team) | incl. `managerId`, `selfCheckInAllowed`, `deviceUserId`. *(2026-12-17, M4)* Built Admin only (`attendance.all`): GET `?q&workUnit&active`, GET `/:id`, POST, PATCH (incl. `isActive`); no delete. View: `{ id, code, name, phone, email, designation, workUnit, manager{id,code,name}?, employmentType, gender, joinDate, exitDate, isActive, selfCheckInAllowed, deviceUserId, assets[{id,tagNo,name}], createdAt }` (`assets` = held now). A PIN already used → `409 DUPLICATE` on `deviceUserId`; a bad manager → `400` on `managerId`. The Manager's team read comes in M5 |
 | GET | `/attendance/me/today` | linked employee | `{ status, checkInAt, checkOutAt, approval, canCheckIn, canCheckOut }` |
 | POST | `/attendance/check-in`, `/attendance/check-out` | linked employee | server time; 422 if not allowed or already done |
 | GET | `/attendance` | A all · M team · S/E self | `?date` or `?from&to&employeeId&status&approval` |
@@ -492,7 +519,7 @@ Showroom staff use the Engineering app as **E** (Employee) here; the showroom Ma
 | GET | `/payroll-runs/:id/pay-sheet.pdf`, `/payroll-runs/:id/payslips.pdf`, `/payroll-runs/:id/export.xlsx` | |
 
 #### Files and health [Both]
-| GET | `/files/:id` | permission checked through the owning record |
+| GET | `/files/:id` | permission checked through the owning record (`CUSTOMER_ORDER` → `eng.manage`; other owners → 403 until built). Sent inline under its uploaded name with `nosniff`; stored as a random name in `APP_DATA_DIR/uploads` |
 |---|---|---|
 | GET | `/health` | public → `{ status, db, version }` |
 

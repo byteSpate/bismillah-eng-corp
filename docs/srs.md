@@ -138,35 +138,35 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B1-01](prd.md#b1-po-received--challan--invoice--payment) | Admin records a PO received (number, date, customer, lines, delivery date) and attaches the customer's PO file. | M4 | — |
-| [FR-B1-02](prd.md#b1-po-received--challan--invoice--payment) | A direct job without a PO follows the same challan and invoice steps. | M4 | — |
-| [FR-B1-03](prd.md#b1-po-received--challan--invoice--payment) | PO lines are goods (Engineering's own product) or service (free text). *(changed 2026-12-09)* | M4 | — |
-| [FR-B1-04](prd.md#b1-po-received--challan--invoice--payment) | One PO has many challans; challan goods leave Engineering's own stock (blocked if short; void restores); ordered / delivered / remaining per line. *(changed 2026-12-09)* | M4 | — |
-| [FR-B1-05](prd.md#b1-po-received--challan--invoice--payment) | Invoice built from one or more challans and/or service lines, with VAT (no income tax or AIT). | M4 | — |
-| [FR-B1-06](prd.md#b1-po-received--challan--invoice--payment) | Engineering payments are full or part, with method and date; the amount owed updates. | M4 | — |
-| [FR-B1-07](prd.md#b1-po-received--challan--invoice--payment) | PO states: Received → Partly delivered → Delivered → Invoiced → Paid. | M4 | — |
-| [FR-B1-08](prd.md#b1-po-received--challan--invoice--payment) | The PO summary, challan and invoice print or download as PDFs with name and logo. | M4 | — |
+| [FR-B1-01](prd.md#b1-po-received--challan--invoice--payment) | Admin records a PO received (number, date, customer, lines, delivery date) and attaches the customer's PO file. | M4 | `engineering/server/test/customer-orders.e2e.test.ts` (FR-B1-01…03), `engineering/client/e2e/customer-order.spec.ts` (FR-B1-01) |
+| [FR-B1-02](prd.md#b1-po-received--challan--invoice--payment) | A direct job without a PO follows the same challan and invoice steps. | M4 | `engineering/server/test/customer-orders.e2e.test.ts` (FR-B1-01…03); challan and invoice steps pending |
+| [FR-B1-03](prd.md#b1-po-received--challan--invoice--payment) | PO lines are goods (Engineering's own product) or service (free text). *(changed 2026-12-09)* | M4 | `engineering/server/test/customer-orders.e2e.test.ts` (FR-B1-01…03) |
+| [FR-B1-04](prd.md#b1-po-received--challan--invoice--payment) | One PO has many challans; challan goods leave Engineering's own stock (blocked if short; void restores); ordered / delivered / remaining per line. *(changed 2026-12-09)* | M4 | `engineering/server/test/challans.e2e.test.ts` (FR-B1-04), `engineering/client/e2e/challan.spec.ts` (FR-B1-04) |
+| [FR-B1-05](prd.md#b1-po-received--challan--invoice--payment) | Invoice built from one or more challans and/or service lines, with VAT (no income tax or AIT). | M4 | `engineering/server/test/eng-invoices.e2e.test.ts` (FR-B1-05), `engineering/client/e2e/eng-invoice.spec.ts` (FR-B1-05) |
+| [FR-B1-06](prd.md#b1-po-received--challan--invoice--payment) | Engineering payments are full or part, with method and date; the amount owed updates. | M4 | `engineering/server/test/payments.e2e.test.ts` (FR-B1-06); `engineering/client/e2e/payment.spec.ts` |
+| [FR-B1-07](prd.md#b1-po-received--challan--invoice--payment) | PO states: Received → Partly delivered → Delivered → Invoiced → Paid. | M4 | `engineering/server/test/order-state.test.ts` (FR-B1-07); delivery states through challans in `challans.e2e.test.ts` (FR-B1-04); Invoiced in `eng-invoices.e2e.test.ts` (FR-B1-05); Paid in `payments.e2e.test.ts` (FR-B1-06) and `e2e/payment.spec.ts` |
+| [FR-B1-08](prd.md#b1-po-received--challan--invoice--payment) | The PO summary, challan and invoice print or download as PDFs with name and logo. | M4 | `customer-orders.e2e.test.ts` (PO summary), `challans.e2e.test.ts` (challan), `eng-invoices.e2e.test.ts` (invoice) |
 | [FR-B1-09](prd.md#b1-po-received--challan--invoice--payment) | ~~Challan waits as "stock not confirmed" if Inventory is unreachable.~~ **Withdrawn 2026-12-09** (ADR-0007) | — | — |
 
 #### B2. PO issued → supplier bill → payment
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B2-01](prd.md#b2-po-issued--supplier-bill--payment) | The firm creates POs issued to its own suppliers and subcontractors. | M4 | — |
-| [FR-B2-02](prd.md#b2-po-issued--supplier-bill--payment) | A supplier bill records what we must pay. | M4 | — |
-| [FR-B2-03](prd.md#b2-po-issued--supplier-bill--payment) | Bills paid in full or part, in the Engineering app's own supplier ledger. *(changed 2026-12-08)* | M4 | — |
-| [FR-B2-04](prd.md#b2-po-issued--supplier-bill--payment) | The PO issued and the bill print as PDFs. | M4 | — |
+| [FR-B2-01](prd.md#b2-po-issued--supplier-bill--payment) | The firm creates POs issued to its own suppliers and subcontractors. | M4 | `engineering/server/test/purchasing.e2e.test.ts` (FR-B2-01), `engineering/client/e2e/purchasing.spec.ts` (FR-B2-01) |
+| [FR-B2-02](prd.md#b2-po-issued--supplier-bill--payment) | A supplier bill records what we must pay. | M4 | `purchasing.e2e.test.ts` (FR-B2-02), `engineering/client/e2e/purchasing.spec.ts` (FR-B2-02) |
+| [FR-B2-03](prd.md#b2-po-issued--supplier-bill--payment) | Bills paid in full or part, in the Engineering app's own supplier ledger. *(changed 2026-12-08)* | M4 | `purchasing.e2e.test.ts` (bill on the supplier ledger); paying bills in `payments.e2e.test.ts` (FR-B2-03) and `e2e/payment.spec.ts` |
+| [FR-B2-04](prd.md#b2-po-issued--supplier-bill--payment) | The PO issued and the bill print as PDFs. | M4 | `purchasing.e2e.test.ts` (PO and bill PDFs) |
 
 #### B3. Assets (simple register, Admin only)
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B3-01](prd.md#b3-assets-simple-register-admin-only) | One list that answers two questions: what do we own, and who has it now? | M4 | — |
-| [FR-B3-02](prd.md#b3-assets-simple-register-admin-only) | Asset fields: name, type, tag, serial, status, current holder and since when, notes. | M4 | — |
-| [FR-B3-03](prd.md#b3-assets-simple-register-admin-only) | Not stored, by client request: purchase date, purchase price, shop or supplier. | M4 | — |
-| [FR-B3-04](prd.md#b3-assets-simple-register-admin-only) | The flow: Admin adds the item, assigns a holder with a date, and taps Return when it comes back. | M4 | — |
-| [FR-B3-05](prd.md#b3-assets-simple-register-admin-only) | Search, filter, Excel import and export. | M4 | — |
-| [FR-B3-06](prd.md#b3-assets-simple-register-admin-only) | Employees cannot request assets and don't see this part. | M4 | — |
+| [FR-B3-01](prd.md#b3-assets-simple-register-admin-only) | One list that answers two questions: what do we own, and who has it now? | M4 | `engineering/server/test/assets.e2e.test.ts` (FR-B3-01); `engineering/client/e2e/asset.spec.ts` |
+| [FR-B3-02](prd.md#b3-assets-simple-register-admin-only) | Asset fields: name, type, tag, serial, status, current holder and since when, notes. | M4 | `engineering/server/test/assets.e2e.test.ts` (FR-B3-02); `engineering/client/e2e/asset.spec.ts` |
+| [FR-B3-03](prd.md#b3-assets-simple-register-admin-only) | Not stored, by client request: purchase date, purchase price, shop or supplier. | M4 | `engineering/server/test/assets.e2e.test.ts` (FR-B3-03) |
+| [FR-B3-04](prd.md#b3-assets-simple-register-admin-only) | The flow: Admin adds the item, assigns a holder with a date, and taps Return when it comes back. | M4 | `engineering/server/test/assets.e2e.test.ts` (FR-B3-04); `engineering/client/e2e/asset.spec.ts` |
+| [FR-B3-05](prd.md#b3-assets-simple-register-admin-only) | Search, filter, Excel import and export. | M4 | `engineering/server/test/assets.e2e.test.ts` (FR-B3-05) |
+| [FR-B3-06](prd.md#b3-assets-simple-register-admin-only) | Employees cannot request assets and don't see this part. | M4 | `engineering/server/test/assets.e2e.test.ts` (FR-B3-06) |
 
 #### B4. Attendance (two sources, self check-in first)
 
@@ -201,27 +201,27 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B7-01](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | The Engineering app keeps its own customers (mostly companies) and suppliers/subcontractors, each with a ledger. *(added 2026-12-08)* | M4 | — |
-| [FR-B7-02](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Payments in (against engineering invoices) and out (against bills) are recorded in the Engineering app, with money receipts and … *(added 2026-12-08)* | M4 | — |
+| [FR-B7-01](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | The Engineering app keeps its own customers (mostly companies) and suppliers/subcontractors, each with a ledger. *(added 2026-12-08)* | M4 | `engineering/server/test/parties.e2e.test.ts`, `ledger.e2e.test.ts`, `ledger.test.ts` "FR-B7-01 …"; `engineering/client/e2e/parties.spec.ts` |
+| [FR-B7-02](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Payments in (against engineering invoices) and out (against bills) are recorded in the Engineering app, with money receipts and … *(added 2026-12-08)* | M4 | `engineering/server/test/payments.e2e.test.ts` (FR-B7-02 Admin only, PDFs); `engineering/client/e2e/payment.spec.ts` |
 | [FR-B7-03](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Engineering expenses, dashboard and reports (receivables, payables, challan cost, P&L) with Excel/PDF. *(added 2026-12-08)* | M6 | — |
 
 #### B8. Engineering stock
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B8-01](prd.md#b8-engineering-stock-added-2026-12-09) | Engineering keeps its own product list and its own stock count. *(added 2026-12-09)* | M4 | — |
-| [FR-B8-02](prd.md#b8-engineering-stock-added-2026-12-09) | Engineering opening stock and opening dues: draft, lock, changes with reason. *(added 2026-12-09)* | M4 | — |
-| [FR-B8-03](prd.md#b8-engineering-stock-added-2026-12-09) | Stock receipt adds stock (qty, unit cost), linked to a PO issued or standalone. *(added 2026-12-09)* | M4 | — |
-| [FR-B8-04](prd.md#b8-engineering-stock-added-2026-12-09) | Live stock, low-stock warning, stock history, Admin adjustment with reason. *(added 2026-12-09)* | M4 | — |
+| [FR-B8-01](prd.md#b8-engineering-stock-added-2026-12-09) | Engineering keeps its own product list and its own stock count. *(added 2026-12-09)* | M4 | `engineering/server/test/catalog.e2e.test.ts`, `product-import.e2e.test.ts` "FR-B8-01 …"; `engineering/client/e2e/catalog.spec.ts` "FR-B8-01 …" |
+| [FR-B8-02](prd.md#b8-engineering-stock-added-2026-12-09) | Engineering opening stock and opening dues: draft, lock, changes with reason. *(added 2026-12-09)* | M4 | Stock: `engineering/server/test/opening.test.ts`, `opening.e2e.test.ts` "FR-B8-02 …"; `engineering/client/e2e/opening.spec.ts`. Opening dues: `engineering/server/test/opening.test.ts` "FR-B8-02: lock posts stock and dues …", "… an opening due changes only through a change with a reason" |
+| [FR-B8-03](prd.md#b8-engineering-stock-added-2026-12-09) | Stock receipt adds stock (qty, unit cost), linked to a PO issued or standalone. *(added 2026-12-09)* | M4 | Standalone: `engineering/server/test/stock-receipts.e2e.test.ts` "FR-B8-03 …"; `engineering/client/e2e/stock-receipt.spec.ts`. From a PO issued: — (with purchasing) |
+| [FR-B8-04](prd.md#b8-engineering-stock-added-2026-12-09) | Live stock, low-stock warning, stock history, Admin adjustment with reason. *(added 2026-12-09)* | M4 | `engineering/server/test/stock.test.ts` "FR-B8-04 …", `stock-adjustments.test.ts`, `stock-adjustments.e2e.test.ts`; `engineering/client/e2e/stock-adjustment.spec.ts` |
 | [FR-B8-05](prd.md#b8-engineering-stock-added-2026-12-09) | Stock report (qty and value) with Excel/PDF. *(added 2026-12-09)* | M6 | — |
 
 ### 3.3 Success criteria
 
 | ID | Criterion (summary) | Checked in | Verified by |
 |---|---|---|---|
-| [SC-1](prd.md#8-success-criteria-acceptance-at-the-product-level) | In each app, stock on screen equals the sum of the product's movements, for every product, always. *(changed 2026-12-09)* | M7 | `server/test/stock-ledger.test.ts` "SC-1 …" (the `stock:integrity` job finds drift and notifies Admin); `server/test/m1-gate.test.ts` "SC-1 / FR-A3-05 …" (no drift after every M1 document); full check at M7 |
-| [SC-2](prd.md#8-success-criteria-acceptance-at-the-product-level) | No sale (Inventory) or challan (Engineering) can push that app's stock below zero, even under a same-second race. *(changed 2026-12-09)* | M7 | — |
-| [SC-3](prd.md#8-success-criteria-acceptance-at-the-product-level) | Every customer and supplier balance can be reproduced from their ledger lines. | M7 | `server/test/stock-ledger.test.ts` "SC-3 …" (cached balance = Σ ledger); full check at M7 |
-| [SC-4](prd.md#8-success-criteria-acceptance-at-the-product-level) | A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly. | M7 | — |
+| [SC-1](prd.md#8-success-criteria-acceptance-at-the-product-level) | In each app, stock on screen equals the sum of the product's movements, for every product, always. *(changed 2026-12-09)* | M7 | `server/test/stock-ledger.test.ts` "SC-1 …" (the `stock:integrity` job finds drift and notifies Admin); `server/test/m1-gate.test.ts` "SC-1 / FR-A3-05 …" (no drift after every M1 document); Engineering: `engineering/server/test/m4-gate.test.ts` "SC-1 …" (no drift after every M4 document); full check at M7 |
+| [SC-2](prd.md#8-success-criteria-acceptance-at-the-product-level) | No sale (Inventory) or challan (Engineering) can push that app's stock below zero, even under a same-second race. *(changed 2026-12-09)* | M7 | Engineering challans: `engineering/server/test/challans.e2e.test.ts` (SC-2); Inventory sales pending the M7 gate |
+| [SC-3](prd.md#8-success-criteria-acceptance-at-the-product-level) | Every customer and supplier balance can be reproduced from their ledger lines. | M7 | `server/test/stock-ledger.test.ts` "SC-3 …" (cached balance = Σ ledger); Engineering: `engineering/server/test/m4-gate.test.ts` (customer and supplier balance = ledger after the mixed run); full check at M7 |
+| [SC-4](prd.md#8-success-criteria-acceptance-at-the-product-level) | A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly. | M7 | Assets: `engineering/server/test/assets.e2e.test.ts` (FR-B3-06 SC-4) and `engineering/server/test/m4-gate.test.ts` "SC-4 …" (403 on every Engineering business area); payroll at M5; full check at M7 |
 | [SC-5](prd.md#8-success-criteria-acceptance-at-the-product-level) | All listed documents print as A4 PDFs with logo. | M7 | — |
 | [SC-6](prd.md#8-success-criteria-acceptance-at-the-product-level) | Each app runs within the NFR limits on the client's host and deploys and restarts on its own. | M7 | — |

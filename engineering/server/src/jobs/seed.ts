@@ -4,7 +4,27 @@ import { passwordSchema } from '@shared/schemas/auth';
 import { logger } from '../lib/logger';
 import { hashPassword } from '../modules/auth/password';
 import { ensureDefaults } from '../modules/settings/settings.service';
+import { Category } from '../modules/categories/category.model';
+import { Challan } from '../modules/challans/challan.model';
+import { CustomerOrder } from '../modules/customer-orders/customer-order.model';
+import { Bill } from '../modules/bills/bill.model';
+import { Payment } from '../modules/payments/payment.model';
+import { Asset } from '../modules/assets/asset.model';
+import { Employee } from '../modules/employees/employee.model';
+import { EngInvoice } from '../modules/eng-invoices/eng-invoice.model';
+import { Customer } from '../modules/customers/customer.model';
+import { StoredFile } from '../modules/files/file.model';
+import { LedgerEntry } from '../modules/ledger/ledger-entry.model';
+import { Notification } from '../modules/notifications/notification.model';
+import { OpeningStockLine } from '../modules/opening/opening.model';
+import { Product } from '../modules/products/product.model';
+import { StockAdjustment } from '../modules/stock-adjustments/stock-adjustment.model';
+import { StockMovement } from '../modules/stock/stock-movement.model';
+import { StockReceipt } from '../modules/stock-receipts/stock-receipt.model';
+import { Supplier } from '../modules/suppliers/supplier.model';
+import { Unit, ensureDefaultUnits } from '../modules/units/unit.model';
 import { User } from '../modules/users/user.model';
+import { VendorOrder } from '../modules/vendor-orders/vendor-order.model';
 
 const seedEnvSchema = z.object({
   SEED_ADMIN_NAME: z.string().trim().min(1, 'SEED_ADMIN_NAME is required'),
@@ -13,12 +33,35 @@ const seedEnvSchema = z.object({
 });
 
 /**
- * Idempotent: syncs indexes, writes default settings, and creates the first Admin if there is no
+ * Idempotent: syncs indexes, writes default settings and units, and creates the first Admin if there is no
  * Admin yet. The Admin must change the password at first login.
  */
 export async function seed(): Promise<void> {
-  await User.syncIndexes();
+  await Promise.all([
+    User.syncIndexes(),
+    Category.syncIndexes(),
+    Unit.syncIndexes(),
+    Product.syncIndexes(),
+    StockMovement.syncIndexes(),
+    OpeningStockLine.syncIndexes(),
+    StockReceipt.syncIndexes(),
+    StockAdjustment.syncIndexes(),
+    Notification.syncIndexes(),
+    Customer.syncIndexes(),
+    Supplier.syncIndexes(),
+    LedgerEntry.syncIndexes(),
+    CustomerOrder.syncIndexes(),
+    Challan.syncIndexes(),
+    EngInvoice.syncIndexes(),
+    VendorOrder.syncIndexes(),
+    Bill.syncIndexes(),
+    Payment.syncIndexes(),
+    Employee.syncIndexes(),
+    Asset.syncIndexes(),
+    StoredFile.syncIndexes(),
+  ]);
   await ensureDefaults();
+  await ensureDefaultUnits();
   if (await User.exists({ role: 'ADMIN' })) {
     logger().info('seed: an Admin already exists; no user created');
     return;

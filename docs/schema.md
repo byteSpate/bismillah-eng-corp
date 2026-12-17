@@ -114,6 +114,7 @@ ownerType: String!  // CUSTOMER_ORDER | BILL | VENDOR_ORDER | COMPANY_LOGO | IMP
 ownerId: ObjectId?   originalName: String!   storedName: String! unique   mimeType: String!   size: Number!
 indexes: { ownerType:1, ownerId:1 }
 ```
+*(2026-12-17, Engineering)* `storedName` is 32 random hex characters plus the extension, written to `APP_DATA_DIR/uploads`; the file is removed again if the owning record's write fails.
 
 ---
 
@@ -153,7 +154,7 @@ product: → Product!
 type: String!     // Inventory:   OPENING | OPENING_ADJ | PURCHASE_IN | SALE_OUT | EXCHANGE_IN | EXCHANGE_OUT |
                   //              DAMAGE_OUT | DAMAGE_RESTORE | DAMAGE_WRITE_OFF | SUPPLIER_RETURN | REPLACEMENT_IN | ADJUSTMENT | VOID_REVERSAL
                   // Engineering: OPENING | OPENING_ADJ | RECEIPT_IN | CHALLAN_OUT | ADJUSTMENT | VOID_REVERSAL
-bucket: String = 'SALEABLE'    // SALEABLE | DAMAGED (DAMAGED: Inventory only)
+bucket: String = 'SALEABLE'    // SALEABLE | DAMAGED (Inventory only: Engineering's movements have no bucket field)
 qty: Qty!                      // signed: + in, − out
 unitCost: Cost!
 balanceAfter: Qty!
@@ -171,10 +172,11 @@ date: BizDate!
 supplier: → Supplier?            // e.g. a supplier, or the showroom entered as a supplier
 vendorOrder: → VendorOrder?      // when received against a PO issued
 lines: [{ product: → Product!, qty: Qty!, unitCost: Cost!, vendorOrderLineId: ObjectId? }]
-note: String?   status: DocStatus = ACTIVE   void?: {…}
-indexes: { date:-1 }, { supplier:1, date:-1 }, { vendorOrder:1 }
+note: String?   status: DocStatus = ACTIVE   void?: { reason, by: → User, at }
+createdBy: → User?   createdAt, updatedAt
+indexes: { receiptNo:1 } unique, { date:-1 }, { supplier:1, date:-1 }, { vendorOrder:1 }
 ```
-Saving writes `RECEIPT_IN` movements. Money owed goes through `bills`, not the receipt. A void is blocked if the received stock has already gone out.
+`supplier`, `vendorOrder` and `vendorOrderLineId` stay null until suppliers and PO issued are built (M4); a receipt is standalone until then. Saving writes `RECEIPT_IN` movements. Money owed goes through `bills`, not the receipt. A void is blocked if the received stock has already gone out.
 
 ### openingBalance  (single doc, `_id: 'singleton'`)
 ```
@@ -215,9 +217,9 @@ openingDue: Money = 0
 creditLimit: Money?
 balance: Money = 0     (cache) Σ ledger; >0 they owe us, <0 customer credit
 isActive: Boolean = true
-indexes: { code:1 } unique, { nameLower:1 }, { phone:1 } unique where phone is a string (Inventory), { type:1, isActive:1 }
+indexes: { code:1 } unique, { nameLower:1 }, { phone:1 } unique where phone is a string (Inventory) / { phone:1 } (Engineering), { type:1, isActive:1 }
 ```
-Codes come from the `CUS` counter. In Inventory a phone identifies one customer (POS search, dues, imports); customers without a phone are allowed. Walk-in sales have no customer. Walk-in customers can't carry dues or credit. `creditLimit` is Inventory only. A party used by both businesses is entered in each app separately.
+Codes come from the `CUS` counter (Engineering: `ECUS`). In Inventory a phone identifies one customer (POS search, dues, imports); customers without a phone are allowed. Engineering customers are mostly companies and may share a phone. Walk-in sales have no customer. Walk-in customers can't carry dues or credit. `creditLimit` is Inventory only. A party used by both businesses is entered in each app separately.
 
 ### suppliers
 ```
@@ -229,7 +231,7 @@ balance: Money = 0     (cache) >0 we owe them
 isActive: Boolean = true
 indexes: { code:1 } unique, { nameLower:1 }, { phone:1 }
 ```
-Codes come from the `SUP` counter. Suppliers may share a phone.
+Codes come from the `SUP` counter (Engineering: `ESUP`). Suppliers may share a phone.
 
 ### ledgerEntries  (APPEND-ONLY; written only by LedgerService)
 ```
@@ -360,14 +362,14 @@ partyType: String!                // CUSTOMER | SUPPLIER
 party: ObjectId?                  // null only for walk-in sale payments
 date: BizDate!   method: PaymentMethod!   amount: Money!   reference: String?   note: String?
 allocations: [{
-  docType: String!                // Inventory: SALE | EXCHANGE | PURCHASE | REFUND | OPENING · Engineering: ENG_INVOICE | BILL
+  docType: String!                // Inventory: SALE | EXCHANGE | PURCHASE | REFUND | OPENING · Engineering: ENG_INVOICE | BILL | OPENING
   docId: ObjectId!                // OPENING: the party itself (its opening due / payable)
   amount: Money!
 }]
 status: DocStatus = ACTIVE   void?: {…}
 indexes: { partyType:1, party:1, date:-1 }, { date:-1, direction:1 }, { 'allocations.docType':1, 'allocations.docId':1 }
 ```
-Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ paymentNo:1 } unique`. Purchases create `PV-…` rows for the amount paid now; supplier payments (M1) create the rest. Sales create `MR-…` rows for what is paid at the till; customer payments (M2) create the rest, and the unallocated remainder is customer credit. Exchanges create `MR-…` rows allocated to `EXCHANGE` for money paid now; an approved refund creates a `PV-…` row with `partyType: CUSTOMER` allocated to `REFUND`.
+Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ paymentNo:1 } unique`. Purchases create `PV-…` rows for the amount paid now; supplier payments (M1) create the rest. Sales create `MR-…` rows for what is paid at the till; customer payments (M2) create the rest, and the unallocated remainder is customer credit. Exchanges create `MR-…` rows allocated to `EXCHANGE` for money paid now; an approved refund creates a `PV-…` row with `partyType: CUSTOMER` allocated to `REFUND`. **Engineering** (M4): `EMR-…` from customers allocated to `ENG_INVOICE`/`OPENING`, `EPV-…` to suppliers allocated to `BILL`/`OPENING`; `party` is always set; the same advance and credit rules apply, with bills and engineering invoices in place of purchases and sales (customer credit = Σ money received − Σ allocated to `OPENING` − Σ `paidAmount` of active engineering invoices). A job is Paid when it is fully invoiced and every active invoice of it has `paidAmount = total`; a payment or its void re-derives that.
 Rules:
 - Σ allocations ≤ amount, and the unallocated remainder becomes an advance or credit on the party.
 - Per document, Σ allocations ≤ total. For `OPENING`, Σ allocations ≤ the party's opening due/payable, and only after the opening balance is locked (owner's choice, 2026-12-12). A locked opening payable can't be changed to less than what is allocated to it.
@@ -448,6 +450,7 @@ attachments: [→ File]
 note: String?   status: DocStatus = ACTIVE
 indexes: { customer:1, customerPoNo:1 } unique partial (kind = PO), { state:1 }, { customer:1, createdAt:-1 }
 ```
+*(2026-12-17)* The `JOB-` year is the year the order is recorded (an order has no date of its own). `state` is derived from the lines (`order-state.ts`): every line fully invoiced → INVOICED (PAID once settled); every GOODS line delivered → DELIVERED; any delivered → PARTLY_DELIVERED. An order can be edited only while no line has anything delivered or invoiced; after that only `note`. At most 10 attachments.
 
 ### challans
 ```
@@ -459,7 +462,7 @@ invoice: → EngInvoice?     // set once invoiced
 status: DocStatus = ACTIVE   void?: { reason!, by → User!, at! }
 indexes: { order:1 }, { customer:1, date:-1 }, { invoice:1 }
 ```
-Saving writes `CHALLAN_OUT` movements in the same transaction (Engineering's `StockService`); voiding writes `VOID_REVERSAL`. *(2026-12-09: the pending-stock states and retry fields were removed with the integration API.)*
+Saving writes `CHALLAN_OUT` movements in the same transaction (Engineering's `StockService`); voiding writes `VOID_REVERSAL`. *(2026-12-17)* The same transaction reads and writes the order's `lines.deliveredQty` and `state`, so two challans on one order can't both pass the remaining-quantity check. A line's description and unit are read from its order line (they can't change once delivered). *(2026-12-09: the pending-stock states and retry fields were removed with the integration API.)*
 
 ### engInvoices
 ```
@@ -473,6 +476,7 @@ paidAmount: Money = 0   paymentStatus: PaymentStatus   (cache)
 status: DocStatus = ACTIVE
 indexes: { customer:1, date:-1 }, { order:1 }, { paymentStatus:1 }
 ```
+*(2026-12-17)* Also `invoiceNo` unique, `note: String?`, `void?: { reason!, by → User!, at! }`. A GOODS line is one challan line (`orderLineId` and `challanId` set) at the order line's `rate`; a SERVICE line has `orderLineId` when it bills an order service line, else it is an extra service. Line `amount` = qty × rate; `subtotal` = Σ amount; VAT on `subtotal − discount`. Saving sets each challan's `invoice`; voiding clears it.
 
 ### vendorOrders  ("PO issued" to a supplier or subcontractor)
 ```
@@ -485,6 +489,7 @@ subtotal: Money!   vatAmount: Money = 0   total: Money!   terms: String?
 state: String = 'DRAFT'   // DRAFT | ISSUED | PARTLY_BILLED | BILLED | CANCELLED
 indexes: { supplier:1, date:-1 }, { state:1 }
 ```
+*(2026-12-17)* Also `issuedAt: Date?`, `cancel?: { reason!, by → User!, at! }`, `createdBy → User?`; indexes `poNo` unique, `{ order:1 }`. Editable only as a DRAFT. The ISSUED / PARTLY_BILLED / BILLED state follows the lines' `billedQty` (bills keep it); `receivedQty` (stock receipts keep it) does not move the state. Cancelling needs nothing billed or received. A GOODS line without a product is site material that never enters stock.
 
 ### bills  (supplier bills we must pay)
 ```
@@ -497,19 +502,22 @@ paidAmount: Money = 0   paymentStatus: PaymentStatus   (cache)
 attachments: [→ File]   status: DocStatus = ACTIVE
 indexes: { supplier:1, date:-1 }, { paymentStatus:1 }
 ```
+*(2026-12-17)* Also `billNo` unique, `void?: { reason!, by → User!, at! }`, `createdBy → User?`; indexes `{ vendorOrder:1 }`, `{ order:1 }`. A line with `vendorOrderLineId` counts toward that PO line's `billedQty` (never above its qty); `total` = subtotal + `vatAmount`, posted as a `BILL` credit to the supplier. Voiding reverses both.
 
 ### assets  (no purchase date, price or supplier, by client decision)
 ```
 tagNo: String! unique   name: String!   nameLower: String!
 type: String!            // MACHINE | TOOL | VEHICLE | COMPUTER | OTHER
 serialNo: String?
-state: String = 'IN_STORE'   // IN_USE | IN_STORE | IN_REPAIR | SOLD | LOST
-holder: → Employee?          // non-null ⇔ state = IN_USE
+status: String = 'IN_STORE'  // IN_USE | IN_STORE | IN_REPAIR | SOLD | LOST
+holder: → Employee?          // non-null ⇔ status = IN_USE
 heldSince: BizDate?
 history: [{ employee: → Employee!, from: BizDate!, to: BizDate?, note: String? }]   // full holder history
 notes: String?
-indexes: { type:1, state:1 }, { holder:1 }, { nameLower:1 }
+createdBy: → User?
+indexes: { type:1, status:1 }, { holder:1 }, { nameLower:1 }
 ```
+*(2026-12-17)* The field is `status` (was written `state` here), matching the API's `?status` and `toStatus`. `tagNo` is stored upper-case. Assign works only from IN_STORE (IN_USE → 409 `DUPLICATE` "Return it first"; IN_REPAIR / SOLD / LOST → 422) and only to an active employee; its date is ≤ today and not before the last return. Return works only from IN_USE, dated from `heldSince` to today, and closes the open `history` entry. Status is set by hand (IN_STORE / IN_REPAIR / SOLD / LOST) only while nobody holds it. Assign and return are conditional updates, so two Admins can't both win.
 
 ---
 
@@ -529,6 +537,7 @@ selfCheckInAllowed: Boolean = true    // permission-based self attendance
 deviceUserId: String?    unique sparse   // machine PIN (later)
 indexes: { manager:1, isActive:1 }, { workUnit:1, isActive:1 }
 ```
+*(2026-12-17)* Built in M4 so assets can be given to someone (plan.md). Also `nameLower: String!` (index `{ nameLower:1 }`) and `createdBy → User?`. `code` is `EMP-000001` from the counters. `deviceUserId` uniqueness is a partial index on string values (so many employees can have none). A manager must be active, not the employee, and not someone who reports to them (no loops).
 
 ### holidays
 ```

@@ -18,6 +18,8 @@ import {
   RiInboxLine,
   RiMoneyDollarCircleLine,
   RiPercentLine,
+  RiPriceTag3Line,
+  RiRulerLine,
   RiSettings3Line,
   RiShoppingBag3Line,
   RiSurveyLine,
@@ -56,6 +58,8 @@ export const AREAS = {
   bills: { path: '/purchasing/bills', title: 'Bills', permission: 'eng.manage', icon: RiBillLine, milestone: 'M4' },
   // Stock
   products: { path: '/stock/products', title: 'Products', permission: 'stock.manage', icon: RiArchiveLine, milestone: 'M4' },
+  categories: { path: '/stock/products/categories', title: 'Categories', permission: 'stock.manage', icon: RiPriceTag3Line, milestone: 'M4' },
+  units: { path: '/stock/products/units', title: 'Units', permission: 'stock.manage', icon: RiRulerLine, milestone: 'M4' },
   opening: { path: '/stock/opening', title: 'Opening balance', permission: 'stock.manage', icon: RiInboxArchiveLine, milestone: 'M4' },
   receipts: { path: '/stock/receipts', title: 'Stock receipts', permission: 'stock.manage', icon: RiInboxLine, milestone: 'M4' },
   adjust: { path: '/stock/adjust', title: 'Stock adjustments', permission: 'stock.manage', icon: RiEqualizerLine, milestone: 'M4' },
@@ -66,8 +70,8 @@ export const AREAS = {
   expenses: { path: '/expenses', title: 'Expenses', permission: 'expenses.manage', icon: RiWallet3Line, milestone: 'M6' },
   reports: { path: '/reports', title: 'Reports', permission: 'reports.all', icon: RiBarChartBoxLine, milestone: 'M6' },
   assets: { path: '/assets', title: 'Assets', permission: 'assets.manage', icon: RiComputerLine, milestone: 'M4' },
-  // HR (Admin)
-  employees: { path: '/hr/employees', title: 'Employees', permission: 'attendance.all', icon: RiGroupLine, milestone: 'M5' },
+  // HR (Admin). Employees came forward to M4 so assets can be given to someone (plan.md 2026-12-17).
+  employees: { path: '/hr/employees', title: 'Employees', permission: 'attendance.all', icon: RiGroupLine, milestone: 'M4' },
   attendance: { path: '/hr/attendance', title: 'Attendance', permission: 'attendance.all', icon: RiTimeLine, milestone: 'M5' },
   leave: { path: '/hr/leave', title: 'Leave', permission: 'leave.all', icon: RiCalendarCheckLine, milestone: 'M5' },
   holidays: { path: '/hr/holidays', title: 'Holidays', permission: 'attendance.all', icon: RiCalendarEventLine, milestone: 'M5' },
@@ -90,10 +94,10 @@ export const AREAS = {
 export type AreaKey = keyof typeof AREAS;
 
 /** Areas that have a real page; the rest show an empty page until their milestone. */
-export const BUILT_AREAS: readonly AreaKey[] = ['company', 'users', 'vat', 'audit'];
+export const BUILT_AREAS: readonly AreaKey[] = ['customerOrders', 'challans', 'invoices', 'vendorOrders', 'bills', 'products', 'categories', 'units', 'opening', 'receipts', 'adjust', 'customers', 'suppliers', 'payments', 'assets', 'employees', 'company', 'users', 'vat', 'audit'];
 
 /** Areas whose nav link stays highlighted on their sub-pages and detail pages. */
-const PARENT_AREAS: readonly AreaKey[] = [];
+const PARENT_AREAS: readonly AreaKey[] = ['customerOrders', 'challans', 'invoices', 'vendorOrders', 'bills', 'products', 'receipts', 'adjust', 'customers', 'suppliers', 'payments', 'assets'];
 
 function item(key: AreaKey, label?: string): NavItem {
   const area: Area = AREAS[key];

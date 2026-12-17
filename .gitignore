@@ -11,3 +11,4 @@ test-results/
 .DS_Store
 .vite/
 *.tsbuildinfo
+.test-app-data/
