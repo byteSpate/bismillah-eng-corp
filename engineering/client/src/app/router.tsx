@@ -25,6 +25,10 @@ const ChangePasswordPage = page(
 );
 
 const BUILT: Partial<Record<AreaKey, ComponentType>> = {
+  customerOrders: page(
+    () => import('../features/customer-orders/pages'),
+    (m) => m.CustomerOrdersPage,
+  ),
   products: page(
     () => import('../features/catalog/pages/products-page'),
     (m) => m.ProductsPage,
@@ -77,6 +81,33 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
 
 /** Pages under an area: a record, or a form for a new one. `new` routes come before `:id`. */
 const DETAILS: readonly { path: string; title: string; permission: Permission; Page: ComponentType }[] = [
+  {
+    path: '/jobs/orders/new',
+    title: 'New order',
+    permission: 'eng.manage',
+    Page: page(
+      () => import('../features/customer-orders/pages'),
+      (m) => m.NewCustomerOrderPage,
+    ),
+  },
+  {
+    path: '/jobs/orders/:id/edit',
+    title: 'Edit order',
+    permission: 'eng.manage',
+    Page: page(
+      () => import('../features/customer-orders/pages'),
+      (m) => m.EditCustomerOrderPage,
+    ),
+  },
+  {
+    path: '/jobs/orders/:id',
+    title: 'Order',
+    permission: 'eng.manage',
+    Page: page(
+      () => import('../features/customer-orders/pages'),
+      (m) => m.CustomerOrderPage,
+    ),
+  },
   {
     path: '/stock/products/:id',
     title: 'Product',

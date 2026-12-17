@@ -5,7 +5,9 @@ import { logger } from '../lib/logger';
 import { hashPassword } from '../modules/auth/password';
 import { ensureDefaults } from '../modules/settings/settings.service';
 import { Category } from '../modules/categories/category.model';
+import { CustomerOrder } from '../modules/customer-orders/customer-order.model';
 import { Customer } from '../modules/customers/customer.model';
+import { StoredFile } from '../modules/files/file.model';
 import { LedgerEntry } from '../modules/ledger/ledger-entry.model';
 import { Notification } from '../modules/notifications/notification.model';
 import { OpeningStockLine } from '../modules/opening/opening.model';
@@ -41,6 +43,8 @@ export async function seed(): Promise<void> {
     Customer.syncIndexes(),
     Supplier.syncIndexes(),
     LedgerEntry.syncIndexes(),
+    CustomerOrder.syncIndexes(),
+    StoredFile.syncIndexes(),
   ]);
   await ensureDefaults();
   await ensureDefaultUnits();

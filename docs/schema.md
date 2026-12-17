@@ -114,6 +114,7 @@ ownerType: String!  // CUSTOMER_ORDER | BILL | VENDOR_ORDER | COMPANY_LOGO | IMP
 ownerId: ObjectId?   originalName: String!   storedName: String! unique   mimeType: String!   size: Number!
 indexes: { ownerType:1, ownerId:1 }
 ```
+*(2026-12-17, Engineering)* `storedName` is 32 random hex characters plus the extension, written to `APP_DATA_DIR/uploads`; the file is removed again if the owning record's write fails.
 
 ---
 
@@ -449,6 +450,7 @@ attachments: [→ File]
 note: String?   status: DocStatus = ACTIVE
 indexes: { customer:1, customerPoNo:1 } unique partial (kind = PO), { state:1 }, { customer:1, createdAt:-1 }
 ```
+*(2026-12-17)* The `JOB-` year is the year the order is recorded (an order has no date of its own). `state` is derived from the lines (`order-state.ts`): every line fully invoiced → INVOICED (PAID once settled); every GOODS line delivered → DELIVERED; any delivered → PARTLY_DELIVERED. An order can be edited only while no line has anything delivered or invoiced; after that only `note`. At most 10 attachments.
 
 ### challans
 ```

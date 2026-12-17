@@ -67,3 +67,27 @@ export const LEDGER_KIND_LABELS: Record<LedgerKind, string> = {
   PAYMENT_OUT: 'Payment made',
   VOID_REVERSAL: 'Void',
 };
+
+/** Engineering jobs (schema.md §9 customerOrders, prd.md FR-B1). */
+export const ORDER_KINDS = ['PO', 'DIRECT'] as const;
+export type OrderKind = (typeof ORDER_KINDS)[number];
+export const ORDER_KIND_LABELS: Record<OrderKind, string> = { PO: 'Customer PO', DIRECT: 'Direct job' };
+
+export const ORDER_LINE_TYPES = ['GOODS', 'SERVICE'] as const;
+export type OrderLineType = (typeof ORDER_LINE_TYPES)[number];
+export const ORDER_LINE_TYPE_LABELS: Record<OrderLineType, string> = { GOODS: 'Goods', SERVICE: 'Service' };
+
+/** Derived from the data, never typed by hand (FR-B1-07). */
+export const ORDER_STATES = ['RECEIVED', 'PARTLY_DELIVERED', 'DELIVERED', 'INVOICED', 'PAID'] as const;
+export type OrderState = (typeof ORDER_STATES)[number];
+export const ORDER_STATE_LABELS: Record<OrderState, string> = {
+  RECEIVED: 'Received',
+  PARTLY_DELIVERED: 'Partly delivered',
+  DELIVERED: 'Delivered',
+  INVOICED: 'Invoiced',
+  PAID: 'Paid',
+};
+
+/** What a stored file belongs to (schema.md §1 files). */
+export const FILE_OWNER_TYPES = ['CUSTOMER_ORDER', 'BILL', 'VENDOR_ORDER', 'COMPANY_LOGO', 'IMPORT'] as const;
+export type FileOwnerType = (typeof FILE_OWNER_TYPES)[number];
