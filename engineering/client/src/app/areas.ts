@@ -70,8 +70,8 @@ export const AREAS = {
   expenses: { path: '/expenses', title: 'Expenses', permission: 'expenses.manage', icon: RiWallet3Line, milestone: 'M6' },
   reports: { path: '/reports', title: 'Reports', permission: 'reports.all', icon: RiBarChartBoxLine, milestone: 'M6' },
   assets: { path: '/assets', title: 'Assets', permission: 'assets.manage', icon: RiComputerLine, milestone: 'M4' },
-  // HR (Admin)
-  employees: { path: '/hr/employees', title: 'Employees', permission: 'attendance.all', icon: RiGroupLine, milestone: 'M5' },
+  // HR (Admin). Employees came forward to M4 so assets can be given to someone (plan.md 2026-12-17).
+  employees: { path: '/hr/employees', title: 'Employees', permission: 'attendance.all', icon: RiGroupLine, milestone: 'M4' },
   attendance: { path: '/hr/attendance', title: 'Attendance', permission: 'attendance.all', icon: RiTimeLine, milestone: 'M5' },
   leave: { path: '/hr/leave', title: 'Leave', permission: 'leave.all', icon: RiCalendarCheckLine, milestone: 'M5' },
   holidays: { path: '/hr/holidays', title: 'Holidays', permission: 'attendance.all', icon: RiCalendarEventLine, milestone: 'M5' },
@@ -94,10 +94,10 @@ export const AREAS = {
 export type AreaKey = keyof typeof AREAS;
 
 /** Areas that have a real page; the rest show an empty page until their milestone. */
-export const BUILT_AREAS: readonly AreaKey[] = ['customerOrders', 'challans', 'invoices', 'vendorOrders', 'bills', 'products', 'categories', 'units', 'opening', 'receipts', 'adjust', 'customers', 'suppliers', 'payments', 'company', 'users', 'vat', 'audit'];
+export const BUILT_AREAS: readonly AreaKey[] = ['customerOrders', 'challans', 'invoices', 'vendorOrders', 'bills', 'products', 'categories', 'units', 'opening', 'receipts', 'adjust', 'customers', 'suppliers', 'payments', 'assets', 'employees', 'company', 'users', 'vat', 'audit'];
 
 /** Areas whose nav link stays highlighted on their sub-pages and detail pages. */
-const PARENT_AREAS: readonly AreaKey[] = ['customerOrders', 'challans', 'invoices', 'vendorOrders', 'bills', 'products', 'receipts', 'adjust', 'customers', 'suppliers', 'payments'];
+const PARENT_AREAS: readonly AreaKey[] = ['customerOrders', 'challans', 'invoices', 'vendorOrders', 'bills', 'products', 'receipts', 'adjust', 'customers', 'suppliers', 'payments', 'assets'];
 
 function item(key: AreaKey, label?: string): NavItem {
   const area: Area = AREAS[key];

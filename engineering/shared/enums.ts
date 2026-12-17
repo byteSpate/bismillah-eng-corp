@@ -125,3 +125,22 @@ export type PaymentDirection = (typeof PAYMENT_DIRECTIONS)[number];
 /** What an Engineering payment is allocated to. OPENING is the party's opening due or payable (docId = the party). */
 export const PAYMENT_DOC_TYPES = ['ENG_INVOICE', 'BILL', 'OPENING'] as const;
 export type PaymentDocType = (typeof PAYMENT_DOC_TYPES)[number];
+
+/** Employees (schema.md §10). */
+export const WORK_UNITS = ['OFFICE', 'SHOWROOM', 'ENGINEERING'] as const;
+export type WorkUnit = (typeof WORK_UNITS)[number];
+export const WORK_UNIT_LABELS: Record<WorkUnit, string> = { OFFICE: 'Office', SHOWROOM: 'Showroom', ENGINEERING: 'Engineering' };
+export const EMPLOYMENT_TYPES = ['PERMANENT', 'PROBATION', 'CONTRACT'] as const;
+export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
+export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = { PERMANENT: 'Permanent', PROBATION: 'Probation', CONTRACT: 'Contract' };
+export const GENDERS = ['MALE', 'FEMALE', 'OTHER'] as const;
+export type Gender = (typeof GENDERS)[number];
+export const GENDER_LABELS: Record<Gender, string> = { MALE: 'Male', FEMALE: 'Female', OTHER: 'Other' };
+
+/** Assets (prd.md FR-B3-02, schema.md §9 assets). */
+export const ASSET_TYPES = ['MACHINE', 'TOOL', 'VEHICLE', 'COMPUTER', 'OTHER'] as const;
+export type AssetType = (typeof ASSET_TYPES)[number];
+export const ASSET_TYPE_LABELS: Record<AssetType, string> = { MACHINE: 'Machine', TOOL: 'Tool', VEHICLE: 'Vehicle', COMPUTER: 'Computer', OTHER: 'Other' };
+export const ASSET_STATUSES = ['IN_USE', 'IN_STORE', 'IN_REPAIR', 'SOLD', 'LOST'] as const;
+export type AssetStatus = (typeof ASSET_STATUSES)[number];
+export const ASSET_STATUS_LABELS: Record<AssetStatus, string> = { IN_USE: 'In use', IN_STORE: 'In store', IN_REPAIR: 'In repair', SOLD: 'Sold', LOST: 'Lost' };

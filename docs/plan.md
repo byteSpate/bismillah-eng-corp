@@ -6,6 +6,32 @@
 
 ---
 
+## 2026-12-17: M4 Engineering assets (and employees) built
+
+**Decided**
+1. **Employees came forward from M5 to M4** (owner's choice): assets need someone to give them to. Built minimal and Admin only (`attendance.all`): HR → Employees list, add and edit, activate and deactivate, `EMP-` codes, manager, machine PIN. The Manager's team read, user links, attendance and leave stay in M5. schema.md §10 and trd.md HR updated.
+2. **Built** on `feat/m4-assets`, cut from `engineering` at `37ba435` (PR #29 merged): the asset register (FR-B3-01…06), Admin only (`assets.manage`).
+   - Add (In store), edit details, give to an active employee from a date (In use), take back into the store or into repair, mark In store / In repair / Sold / Lost by hand while nobody holds it. The full holder history shows on the asset's page.
+   - Search by tag, name or serial; filter by type, status and holder; Excel import (preview, then commit; a known tag updates details) and export.
+   - Deactivating an employee who holds assets warns and lists them (app-flow.md §5.3); it is not blocked.
+3. **Decisions where the docs were silent or disagreed** (schema.md, trd.md updated):
+   - The asset field is **`status`**, not schema.md's `state` (owner's choice), matching the API.
+   - **Assign only from In store.** "Already held" is `409 DUPLICATE` (the copied `errors.ts` has no closer 409 code); In repair, Sold or Lost is `422`.
+   - The assign date can't be before the last return; the return date can't be before it was given; neither in the future.
+   - Assign and return are audited as `UPDATE` with `event: ASSIGN | RETURN` (the audit action list is a copied enum).
+4. **Also:** `eng-invoice.spec.ts` now picks VAT 15% itself; the shell spec changes the default rate, so a second run on the same database failed.
+5. **Verified:**
+   - server: typecheck, lint, 28 files / 206 tests;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry about 238,900 B gzip, under NFR-8);
+   - Playwright: full run 22 of 23 (the new asset spec passing; the invoice spec failed on the VAT default the earlier shell run left behind), then the invoice spec passed on its own after the fix;
+   - `check-shared-copies`: 35 match.
+
+**Next**
+- PR `feat/m4-assets` → `engineering`.
+- Then the M4 gate.
+
+---
+
 ## 2026-12-17: M4 Engineering payments built
 
 **Decided**

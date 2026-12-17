@@ -482,17 +482,18 @@ Supplier return rules (M2, FR-A6-02/03):
 | Method | Path | Notes |
 |---|---|---|
 | GET/POST | `/assets` | `?q&type&status&holderId` · `{ tagNo, name, type, serialNo?, notes? }` |
-| PATCH | `/assets/:id` | details, or status IN_REPAIR / SOLD / LOST |
-| POST | `/assets/:id/assign` | `{ employeeId, date, note? }` (409 if already held) |
-| POST | `/assets/:id/return` | `{ date, toStatus:"IN_STORE"\|"IN_REPAIR" }` |
-| POST | `/assets/import` · GET `/assets/export` | xlsx |
+| GET | `/assets/:id` | `{ id, tagNo, name, type, serialNo, status, holder{id,code,name}?, heldSince, notes, history[{ employee{id,code,name}, from, to, note }] (newest first), createdAt }`; the list rows have no `notes` or `history`. `q` matches the tag or serial (prefix) or the name |
+| PATCH | `/assets/:id` | details, or `status` IN_STORE / IN_REPAIR / SOLD / LOST; changing the status while someone holds it → `422` "Return it first"; a tag already used → `409 DUPLICATE` |
+| POST | `/assets/:id/assign` | `{ employeeId, date, note? }`: only from In store. Already held → `409 DUPLICATE` "Return it first"; In repair, Sold or Lost → `422`; an inactive employee → `400` on `employeeId`; a future date, or one before the last return → `400` on `date` |
+| POST | `/assets/:id/return` | `{ date, toStatus:"IN_STORE"\|"IN_REPAIR", note? }`: only from In use (else `422`); the date from `heldSince` to today (else `400`) |
+| POST | `/assets/import` · GET `/assets/export` | xlsx, columns Tag no, Name, Type, Serial no, Notes (the export adds Status, Holder, Since). A row whose tag exists updates its details; status and holders never come from a sheet |
 
 #### HR [Engineering]
 Showroom staff use the Engineering app as **E** (Employee) here; the showroom Manager is **M**.
 
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| CRUD | `/employees` | A (M: read team) | incl. `managerId`, `selfCheckInAllowed`, `deviceUserId` |
+| CRUD | `/employees` | A (M: read team) | incl. `managerId`, `selfCheckInAllowed`, `deviceUserId`. *(2026-12-17, M4)* Built Admin only (`attendance.all`): GET `?q&workUnit&active`, GET `/:id`, POST, PATCH (incl. `isActive`); no delete. View: `{ id, code, name, phone, email, designation, workUnit, manager{id,code,name}?, employmentType, gender, joinDate, exitDate, isActive, selfCheckInAllowed, deviceUserId, assets[{id,tagNo,name}], createdAt }` (`assets` = held now). A PIN already used → `409 DUPLICATE` on `deviceUserId`; a bad manager → `400` on `managerId`. The Manager's team read comes in M5 |
 | GET | `/attendance/me/today` | linked employee | `{ status, checkInAt, checkOutAt, approval, canCheckIn, canCheckOut }` |
 | POST | `/attendance/check-in`, `/attendance/check-out` | linked employee | server time; 422 if not allowed or already done |
 | GET | `/attendance` | A all · M team · S/E self | `?date` or `?from&to&employeeId&status&approval` |

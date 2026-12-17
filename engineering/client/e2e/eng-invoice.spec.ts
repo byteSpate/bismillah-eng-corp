@@ -51,6 +51,9 @@ test('FR-B1-05 Admin invoices a challan and a service with VAT, sees it on the l
   await expect(page.getByLabel('Service 1: description')).toHaveValue('Fan fitting');
   await expect(page.getByLabel('Service 1: quantity')).toHaveValue('1.000');
   await page.getByLabel('Discount').fill('100');
+  // The shell spec changes the default rate, so pick 15% here.
+  await page.getByRole('combobox', { name: 'VAT rate' }).click();
+  await page.getByRole('option', { name: '15%', exact: true }).click();
   // 10 × 500 + 3,000 = 8,000; − 100 = 7,900; VAT 15% = 1,185; total 9,085
   await expect(page.getByText('৳ 9,085.00')).toBeVisible();
   await page.getByRole('button', { name: 'Save invoice' }).click();

@@ -73,6 +73,14 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/stock-adjustments/pages'),
     (m) => m.StockAdjustmentsPage,
   ),
+  assets: page(
+    () => import('../features/assets/pages/assets-page'),
+    (m) => m.AssetsPage,
+  ),
+  employees: page(
+    () => import('../features/employees/pages/employees-page'),
+    (m) => m.EmployeesPage,
+  ),
   customers: page(
     () => import('../features/customers/pages/customers-page'),
     (m) => m.CustomersPage,
@@ -279,6 +287,15 @@ const DETAILS: readonly { path: string; title: string; permission: Permission; P
     Page: page(
       () => import('../features/stock-adjustments/pages'),
       (m) => m.StockAdjustmentPage,
+    ),
+  },
+  {
+    path: '/assets/:id',
+    title: 'Asset',
+    permission: 'assets.manage',
+    Page: page(
+      () => import('../features/assets/pages/asset-page'),
+      (m) => m.AssetPage,
     ),
   },
   {
