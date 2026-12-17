@@ -216,9 +216,9 @@ openingDue: Money = 0
 creditLimit: Money?
 balance: Money = 0     (cache) Σ ledger; >0 they owe us, <0 customer credit
 isActive: Boolean = true
-indexes: { code:1 } unique, { nameLower:1 }, { phone:1 } unique where phone is a string (Inventory), { type:1, isActive:1 }
+indexes: { code:1 } unique, { nameLower:1 }, { phone:1 } unique where phone is a string (Inventory) / { phone:1 } (Engineering), { type:1, isActive:1 }
 ```
-Codes come from the `CUS` counter. In Inventory a phone identifies one customer (POS search, dues, imports); customers without a phone are allowed. Walk-in sales have no customer. Walk-in customers can't carry dues or credit. `creditLimit` is Inventory only. A party used by both businesses is entered in each app separately.
+Codes come from the `CUS` counter (Engineering: `ECUS`). In Inventory a phone identifies one customer (POS search, dues, imports); customers without a phone are allowed. Engineering customers are mostly companies and may share a phone. Walk-in sales have no customer. Walk-in customers can't carry dues or credit. `creditLimit` is Inventory only. A party used by both businesses is entered in each app separately.
 
 ### suppliers
 ```
@@ -230,7 +230,7 @@ balance: Money = 0     (cache) >0 we owe them
 isActive: Boolean = true
 indexes: { code:1 } unique, { nameLower:1 }, { phone:1 }
 ```
-Codes come from the `SUP` counter. Suppliers may share a phone.
+Codes come from the `SUP` counter (Engineering: `ESUP`). Suppliers may share a phone.
 
 ### ledgerEntries  (APPEND-ONLY; written only by LedgerService)
 ```

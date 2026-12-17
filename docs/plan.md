@@ -6,6 +6,33 @@
 
 ---
 
+## 2026-12-15: M4 Engineering parties built
+
+**Decided**
+1. **Built** on `feat/m4-parties`, cut from `engineering` at `36785f2`. Inventory's customers, suppliers, LedgerService (with statement and PDF) and their tests are copied into `engineering/` and cut down to Engineering (FR-B7-01):
+   - **Admin only:** every party route is `parties.manage`; no POS quick-add and no separate opening-due permission check;
+   - **customers** are `CORPORATE` or `INDIVIDUAL`, coded `ECUS-`, with no credit limit;
+   - **suppliers** carry `isSubcontractor` (form checkbox, list filter, Yes/No import column), coded `ESUP-`;
+   - **ledger kinds** are Engineering's: OPENING, OPENING_ADJ, ENG_INVOICE, BILL, PAYMENT_IN, PAYMENT_OUT, VOID_REVERSAL.
+   - **Opening dues are back in the opening balance** (FR-B8-02): totals in the view, OPENING ledger entries on lock, and `CUSTOMER` / `SUPPLIER` changes with a reason after lock.
+   - Client: Customers and Suppliers lists, customer and supplier pages with their ledgers, and the opening due dialog.
+2. **Decisions where the docs were silent** (trd.md and schema.md updated):
+   - **An Engineering customer's phone need not be unique.** They are mostly companies; a phone matches in an import only when one customer has it, as for suppliers.
+   - **Supplier ledger PDF** is not added; trd.md lists the customer statement PDF only.
+   - **Lowering an opening payable** has no "not below what is already paid" check yet: Engineering payments don't exist. It must be added with payments out.
+   - **Customer and supplier pickers** are left out until POs need them.
+3. **Verified:**
+   - server: typecheck, lint, 21 files / 170 tests;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 236,150 B gzip, under NFR-8's 250 KB);
+   - Playwright: 16/16, including the new parties spec;
+   - `check-shared-copies`: 35 files match.
+
+**Next**
+- PR `feat/m4-parties` → `engineering`.
+- M4 continues: jobs (PO received, challans, invoices), purchasing (PO issued, bills), payments and assets.
+
+---
+
 ## 2026-12-15: M4 Engineering products and stock built
 
 **Decided**
