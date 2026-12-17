@@ -6,6 +6,33 @@
 
 ---
 
+## 2026-12-17: M4 Engineering payments built
+
+**Decided**
+1. **Built** on `feat/m4-payments`, cut from `engineering` at `e7367ef` (PR #28 merged), mirroring Inventory's payments.
+   - **Money in** (FR-B1-06): `/payments` IN gives a money receipt `EMR-…` against engineering invoices and the customer's opening due (after lock); the rest is customer credit. Money paid posts `PAYMENT_IN` through LedgerService.
+   - **Money out** (FR-B2-03): OUT gives a payment voucher `EPV-…` against bills and the opening payable; the rest is a supplier advance. It posts `PAYMENT_OUT`.
+   - `CREDIT_BALANCE` uses credit or advance: fully allocated, no ledger entry. Void (`records.void`) makes documents due again and reverses the entry; blocked once its credit or advance is used.
+   - **Paid job** (FR-B1-07): fully invoiced and every active invoice paid. Invoices, challans, payments and their voids re-derive it.
+   - The opening payable can't be changed below what is allocated to it (schema.md rule, now in Engineering too).
+   - Client: Money → Payments (in/out list, Receive money, Pay supplier, page with Print and Void); "Receive payment" on an invoice, "Pay" on a bill. One form serves both directions.
+2. **Decisions where the docs were silent** (trd.md, schema.md updated):
+   - **Both directions are Admin only**, through `payments.in` and `payments.out` (both Admin in Engineering's role map), as trd.md §6.4 says.
+   - **The list defaults to money in** (Inventory's defaults to out, its supplier screen being first).
+   - **A zero-total invoice counts as paid** for the job's Paid state (nothing is owed on it).
+   - The customer opening due has no "not below received" check, as in Inventory; only the supplier payable has one (schema.md).
+3. **Verified:**
+   - server: typecheck, lint, 27 files / 202 tests;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry about 240,400 B gzip, under NFR-8);
+   - Playwright: 22, the new payment spec passing; `parties.spec.ts` failed once on a search-box timing race in the full run and passed twice on its own;
+   - `check-shared-copies`: 35 match.
+
+**Next**
+- PR `feat/m4-payments` → `engineering`.
+- M4 continues: assets; then the M4 gate.
+
+---
+
 ## 2026-12-17: M4 Engineering purchasing built
 
 **Decided**

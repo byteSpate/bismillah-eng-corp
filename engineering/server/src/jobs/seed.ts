@@ -8,6 +8,7 @@ import { Category } from '../modules/categories/category.model';
 import { Challan } from '../modules/challans/challan.model';
 import { CustomerOrder } from '../modules/customer-orders/customer-order.model';
 import { Bill } from '../modules/bills/bill.model';
+import { Payment } from '../modules/payments/payment.model';
 import { EngInvoice } from '../modules/eng-invoices/eng-invoice.model';
 import { Customer } from '../modules/customers/customer.model';
 import { StoredFile } from '../modules/files/file.model';
@@ -52,6 +53,7 @@ export async function seed(): Promise<void> {
     EngInvoice.syncIndexes(),
     VendorOrder.syncIndexes(),
     Bill.syncIndexes(),
+    Payment.syncIndexes(),
     StoredFile.syncIndexes(),
   ]);
   await ensureDefaults();

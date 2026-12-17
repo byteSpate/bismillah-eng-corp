@@ -143,8 +143,8 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | [FR-B1-03](prd.md#b1-po-received--challan--invoice--payment) | PO lines are goods (Engineering's own product) or service (free text). *(changed 2026-12-09)* | M4 | `engineering/server/test/customer-orders.e2e.test.ts` (FR-B1-01…03) |
 | [FR-B1-04](prd.md#b1-po-received--challan--invoice--payment) | One PO has many challans; challan goods leave Engineering's own stock (blocked if short; void restores); ordered / delivered / remaining per line. *(changed 2026-12-09)* | M4 | `engineering/server/test/challans.e2e.test.ts` (FR-B1-04), `engineering/client/e2e/challan.spec.ts` (FR-B1-04) |
 | [FR-B1-05](prd.md#b1-po-received--challan--invoice--payment) | Invoice built from one or more challans and/or service lines, with VAT (no income tax or AIT). | M4 | `engineering/server/test/eng-invoices.e2e.test.ts` (FR-B1-05), `engineering/client/e2e/eng-invoice.spec.ts` (FR-B1-05) |
-| [FR-B1-06](prd.md#b1-po-received--challan--invoice--payment) | Engineering payments are full or part, with method and date; the amount owed updates. | M4 | — |
-| [FR-B1-07](prd.md#b1-po-received--challan--invoice--payment) | PO states: Received → Partly delivered → Delivered → Invoiced → Paid. | M4 | `engineering/server/test/order-state.test.ts` (FR-B1-07); delivery states through challans in `challans.e2e.test.ts` (FR-B1-04); Invoiced in `eng-invoices.e2e.test.ts` (FR-B1-05); Paid when payments are built |
+| [FR-B1-06](prd.md#b1-po-received--challan--invoice--payment) | Engineering payments are full or part, with method and date; the amount owed updates. | M4 | `engineering/server/test/payments.e2e.test.ts` (FR-B1-06); `engineering/client/e2e/payment.spec.ts` |
+| [FR-B1-07](prd.md#b1-po-received--challan--invoice--payment) | PO states: Received → Partly delivered → Delivered → Invoiced → Paid. | M4 | `engineering/server/test/order-state.test.ts` (FR-B1-07); delivery states through challans in `challans.e2e.test.ts` (FR-B1-04); Invoiced in `eng-invoices.e2e.test.ts` (FR-B1-05); Paid in `payments.e2e.test.ts` (FR-B1-06) and `e2e/payment.spec.ts` |
 | [FR-B1-08](prd.md#b1-po-received--challan--invoice--payment) | The PO summary, challan and invoice print or download as PDFs with name and logo. | M4 | `customer-orders.e2e.test.ts` (PO summary), `challans.e2e.test.ts` (challan), `eng-invoices.e2e.test.ts` (invoice) |
 | [FR-B1-09](prd.md#b1-po-received--challan--invoice--payment) | ~~Challan waits as "stock not confirmed" if Inventory is unreachable.~~ **Withdrawn 2026-12-09** (ADR-0007) | — | — |
 
@@ -154,7 +154,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 |---|---|---|---|
 | [FR-B2-01](prd.md#b2-po-issued--supplier-bill--payment) | The firm creates POs issued to its own suppliers and subcontractors. | M4 | `engineering/server/test/purchasing.e2e.test.ts` (FR-B2-01), `engineering/client/e2e/purchasing.spec.ts` (FR-B2-01) |
 | [FR-B2-02](prd.md#b2-po-issued--supplier-bill--payment) | A supplier bill records what we must pay. | M4 | `purchasing.e2e.test.ts` (FR-B2-02), `engineering/client/e2e/purchasing.spec.ts` (FR-B2-02) |
-| [FR-B2-03](prd.md#b2-po-issued--supplier-bill--payment) | Bills paid in full or part, in the Engineering app's own supplier ledger. *(changed 2026-12-08)* | M4 | `purchasing.e2e.test.ts` (bill on the supplier ledger); paying bills when payments are built |
+| [FR-B2-03](prd.md#b2-po-issued--supplier-bill--payment) | Bills paid in full or part, in the Engineering app's own supplier ledger. *(changed 2026-12-08)* | M4 | `purchasing.e2e.test.ts` (bill on the supplier ledger); paying bills in `payments.e2e.test.ts` (FR-B2-03) and `e2e/payment.spec.ts` |
 | [FR-B2-04](prd.md#b2-po-issued--supplier-bill--payment) | The PO issued and the bill print as PDFs. | M4 | `purchasing.e2e.test.ts` (PO and bill PDFs) |
 
 #### B3. Assets (simple register, Admin only)
@@ -202,7 +202,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
 | [FR-B7-01](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | The Engineering app keeps its own customers (mostly companies) and suppliers/subcontractors, each with a ledger. *(added 2026-12-08)* | M4 | `engineering/server/test/parties.e2e.test.ts`, `ledger.e2e.test.ts`, `ledger.test.ts` "FR-B7-01 …"; `engineering/client/e2e/parties.spec.ts` |
-| [FR-B7-02](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Payments in (against engineering invoices) and out (against bills) are recorded in the Engineering app, with money receipts and … *(added 2026-12-08)* | M4 | — |
+| [FR-B7-02](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Payments in (against engineering invoices) and out (against bills) are recorded in the Engineering app, with money receipts and … *(added 2026-12-08)* | M4 | `engineering/server/test/payments.e2e.test.ts` (FR-B7-02 Admin only, PDFs); `engineering/client/e2e/payment.spec.ts` |
 | [FR-B7-03](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Engineering expenses, dashboard and reports (receivables, payables, challan cost, P&L) with Excel/PDF. *(added 2026-12-08)* | M6 | — |
 
 #### B8. Engineering stock

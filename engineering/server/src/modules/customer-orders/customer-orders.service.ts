@@ -24,6 +24,7 @@ import { nextDocNumber } from '../../lib/sequence';
 import type { Actor } from '../../middlewares/authenticate';
 import * as audit from '../audit/audit.service';
 import { Customer } from '../customers/customer.model';
+import { EngInvoice } from '../eng-invoices/eng-invoice.model';
 import { StoredFile } from '../files/file.model';
 import * as files from '../files/files.service';
 import { Product } from '../products/product.model';
@@ -52,6 +53,18 @@ export async function moveLineQty(
     if (delta.has(String(l._id))) $set[`lines.${String(i)}.${field}`] = l[field];
   });
   await CustomerOrder.updateOne({ _id: order._id }, { $set }, { session });
+}
+
+/**
+ * Re-derives the order's state with its invoices' payments (FR-B1-07 Paid: fully invoiced and every
+ * active invoice paid in full). Invoices and payments call it inside their transaction.
+ */
+export async function refreshSettled(orderId: Types.ObjectId, session: ClientSession): Promise<void> {
+  const order = await CustomerOrder.findById(orderId, { lines: 1 }).session(session).lean();
+  if (!order) return;
+  const invoices = await EngInvoice.find({ order: orderId, status: 'ACTIVE' }, { total: 1, paidAmount: 1 }).session(session).lean();
+  const settled = invoices.length > 0 && invoices.every((i) => i.paidAmount >= i.total);
+  await CustomerOrder.updateOne({ _id: orderId }, { $set: { state: orderState(order.lines, settled) } }, { session });
 }
 
 const invalid = (path: string, message: string): AppError =>

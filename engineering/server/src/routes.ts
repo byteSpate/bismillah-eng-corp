@@ -4,6 +4,7 @@ import { authRouter } from './modules/auth/auth.routes';
 import { categoriesRouter } from './modules/categories/categories.routes';
 import { challansRouter } from './modules/challans/challans.routes';
 import { billsRouter } from './modules/bills/bills.routes';
+import { paymentsRouter } from './modules/payments/payments.routes';
 import { engInvoicesRouter } from './modules/eng-invoices/eng-invoices.routes';
 import { customerOrdersRouter } from './modules/customer-orders/customer-orders.routes';
 import { customersRouter } from './modules/customers/customers.routes';
@@ -40,6 +41,7 @@ export function apiRouter(): Router {
   router.use('/eng-invoices', engInvoicesRouter);
   router.use('/vendor-orders', vendorOrdersRouter);
   router.use('/bills', billsRouter);
+  router.use('/payments', paymentsRouter);
   router.use('/files', filesRouter);
   return router;
 }

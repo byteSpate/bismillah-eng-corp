@@ -1,10 +1,10 @@
-import { RiCloseLine, RiFilePdf2Line } from '@remixicon/react';
+import { RiCloseLine, RiFilePdf2Line, RiHandCoinLine } from '@remixicon/react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { formatBizDate } from '@shared/dates';
 import type { EngInvoiceLineView } from '@shared/schemas/eng-invoices';
 import { toPaisa } from '@shared/units';
-import { Button, ConfirmDialog, DataTable, EmptyState, Facts, Money, PageHeader, Skeleton, StatusBadge, linkClass, toast, type Column } from '@ui';
+import { Button, ConfirmDialog, DataTable, EmptyState, Facts, Money, PageHeader, Skeleton, StatusBadge, buttonVariants, linkClass, toast, type Column } from '@ui';
 import { formatDateTime } from '../../../lib/dates';
 import { showError } from '../../../lib/errors';
 import { useAuth } from '../../auth/auth-provider';
@@ -48,6 +48,7 @@ export function EngInvoicePage() {
   if (!inv) return <Skeleton className="h-64 w-full" />;
 
   const canVoid = inv.status === 'ACTIVE' && inv.paidAmount === '0.00' && can('records.void');
+  const canReceive = inv.status === 'ACTIVE' && inv.due !== '0.00' && can('payments.in');
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -55,6 +56,12 @@ export function EngInvoicePage() {
         meta={<StatusBadge status={inv.status === 'VOIDED' ? 'VOIDED' : inv.paymentStatus} />}
         actions={
           <>
+            {canReceive ? (
+              <Link to={`/payments/receive?customerId=${inv.customer.id}&invoiceId=${inv.id}`} className={buttonVariants()}>
+                <RiHandCoinLine size={18} />
+                Receive payment
+              </Link>
+            ) : null}
             <Button
               variant="outline"
               onClick={() => {

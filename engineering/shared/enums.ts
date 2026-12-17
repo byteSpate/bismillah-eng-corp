@@ -106,3 +106,22 @@ export const VENDOR_ORDER_STATE_LABELS: Record<VendorOrderState, string> = {
   BILLED: 'Billed',
   CANCELLED: 'Cancelled',
 };
+
+/** How money moved (schema.md §6 payments). CREDIT_BALANCE uses a party's advance or credit instead of new money. */
+export const PAYMENT_METHODS = ['CASH', 'BANK', 'BKASH', 'NAGAD', 'ROCKET', 'OTHER_MOBILE', 'CHEQUE', 'CREDIT_BALANCE'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  CASH: 'Cash',
+  BANK: 'Bank',
+  BKASH: 'bKash',
+  NAGAD: 'Nagad',
+  ROCKET: 'Rocket',
+  OTHER_MOBILE: 'Other mobile wallet',
+  CHEQUE: 'Cheque',
+  CREDIT_BALANCE: 'Credit balance',
+};
+export const PAYMENT_DIRECTIONS = ['IN', 'OUT'] as const;
+export type PaymentDirection = (typeof PAYMENT_DIRECTIONS)[number];
+/** What an Engineering payment is allocated to. OPENING is the party's opening due or payable (docId = the party). */
+export const PAYMENT_DOC_TYPES = ['ENG_INVOICE', 'BILL', 'OPENING'] as const;
+export type PaymentDocType = (typeof PAYMENT_DOC_TYPES)[number];
