@@ -72,7 +72,7 @@ _id: String               // Inventory: 'company' | 'vat' · Engineering: 'compa
 value: Mixed!
 updatedBy: → User?   updatedAt: Date
 // company    { name, address, phone, email, binNo, logoFile }
-// attendance { officeStart:'09:00', officeEnd:'18:00', graceMinutes:15, weekendDays:[5], requireSelfApproval:true }
+// attendance { officeStart:'09:00', officeEnd:'18:00', graceMinutes:15, weekendDays:[5], requireSelfApproval:true }   // built M5; weekendDays 0=Sunday…6=Saturday
 // vat        { defaultRate:1500, allowedRates:[0,500,750,1000,1500] }
 // payroll    { absenceDeduction:'PER_DAY_OF_GROSS'|'NONE' }
 ```
@@ -543,6 +543,7 @@ indexes: { manager:1, isActive:1 }, { workUnit:1, isActive:1 }
 ```
 date: BizDate! unique   name: String!
 ```
+*(2026-12-17)* Built in M5 with `createdBy → User?` and timestamps. A holiday has no stock or money effect, so Admin may delete one (audited).
 
 ### attendance  (one doc per employee per day)
 ```

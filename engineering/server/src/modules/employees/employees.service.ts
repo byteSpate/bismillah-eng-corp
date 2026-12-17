@@ -13,6 +13,7 @@ import { Asset } from '../assets/asset.model';
 import * as audit from '../audit/audit.service';
 import { searchFilter } from '../customers/customers.service';
 import { Employee, type EmployeeDoc } from './employee.model';
+import { visibleEmployeeIds } from './team';
 
 const ENTITY = 'Employee';
 type Row = EmployeeDoc & { _id: Types.ObjectId };
@@ -46,8 +47,11 @@ async function views(rows: readonly Row[], withAssets: boolean): Promise<Employe
   }));
 }
 
-export async function list(q: EmployeeListQuery): Promise<{ rows: EmployeeView[]; total: number }> {
+/** Admin: everyone. A Manager reads their team and themself (M5); never the assets they hold (SC-4). */
+export async function list(q: EmployeeListQuery, actor: Actor): Promise<{ rows: EmployeeView[]; total: number }> {
   const filter: Record<string, unknown> = {};
+  const visible = await visibleEmployeeIds(actor);
+  if (visible) filter._id = { $in: visible };
   if (q.active) filter.isActive = q.active === 'true';
   if (q.workUnit) filter.workUnit = q.workUnit;
   if (q.q) Object.assign(filter, searchFilter(q.q));
@@ -56,10 +60,12 @@ export async function list(q: EmployeeListQuery): Promise<{ rows: EmployeeView[]
   return { rows: await views(rows, false), total };
 }
 
-export async function getById(id: string): Promise<EmployeeView> {
+export async function getById(id: string, actor: Actor | null = null): Promise<EmployeeView> {
   const row = await Employee.findById(id).lean();
   if (!row) throw notFound('Employee');
-  const [view] = await views([row], true);
+  const visible = actor ? await visibleEmployeeIds(actor) : null;
+  if (visible && !visible.some((v) => String(v) === String(row._id))) throw notFound('Employee');
+  const [view] = await views([row], visible === null);
   if (!view) throw notFound('Employee');
   return view;
 }

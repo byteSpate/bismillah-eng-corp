@@ -13,12 +13,12 @@ export const updateInput = { params: idParamsSchema, body: updateEmployeeSchema 
 
 export async function list(req: Request, res: Response): Promise<void> {
   const { query } = inputOf(req, listInput);
-  const { rows, total } = await employees.list(query);
+  const { rows, total } = await employees.list(query, actorOf(res));
   sendList(res, rows, { page: query.page, limit: query.limit, total });
 }
 export async function get(req: Request, res: Response): Promise<void> {
   const { params } = inputOf(req, getInput);
-  sendOk(res, await employees.getById(params.id));
+  sendOk(res, await employees.getById(params.id, actorOf(res)));
 }
 export async function create(req: Request, res: Response): Promise<void> {
   const { body } = inputOf(req, createInput);

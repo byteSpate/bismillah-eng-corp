@@ -11,6 +11,7 @@ import { Bill } from '../modules/bills/bill.model';
 import { Payment } from '../modules/payments/payment.model';
 import { Asset } from '../modules/assets/asset.model';
 import { Employee } from '../modules/employees/employee.model';
+import { Holiday } from '../modules/holidays/holiday.model';
 import { EngInvoice } from '../modules/eng-invoices/eng-invoice.model';
 import { Customer } from '../modules/customers/customer.model';
 import { StoredFile } from '../modules/files/file.model';
@@ -58,6 +59,7 @@ export async function seed(): Promise<void> {
     Payment.syncIndexes(),
     Employee.syncIndexes(),
     Asset.syncIndexes(),
+    Holiday.syncIndexes(),
     StoredFile.syncIndexes(),
   ]);
   await ensureDefaults();

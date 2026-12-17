@@ -1,4 +1,5 @@
 import {
+  attendanceSettingSchema,
   companySettingSchema,
   vatSettingSchema,
   type SettingKey,
@@ -20,5 +21,9 @@ export const settingsApi: { [K in SettingKey]: SettingApi<K> } = {
   vat: {
     get: () => api.get('/settings/vat', vatSettingSchema),
     put: (value) => api.send('PUT', '/settings/vat', vatSettingSchema, { value }),
+  },
+  attendance: {
+    get: () => api.get('/settings/attendance', attendanceSettingSchema),
+    put: (value) => api.send('PUT', '/settings/attendance', attendanceSettingSchema, { value }),
   },
 };
