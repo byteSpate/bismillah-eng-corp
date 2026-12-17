@@ -6,6 +6,30 @@
 
 ---
 
+## 2026-12-17: M4 Engineering challans built
+
+**Decided**
+1. **Built** on `feat/m4-challans`, cut from `engineering` at `f4a6084` (PR #25 merged). Second of the three jobs pieces.
+   - **Challans** (FR-B1-04): `/challans` with `CH-` numbers, made from an order's GOODS lines. One `withTx` checks the remaining quantity (`409 OVER_DELIVERY`), takes the stock out through StockService (`CHALLAN_OUT` at avgCost; short → `409 INSUFFICIENT_STOCK`, nothing saved), and updates the order's delivered quantities and state.
+   - **Void** (`records.void`) puts the goods back (`VOID_REVERSAL`) and takes them off the order; a challan on an invoice can't be voided (`422`).
+   - **Challan PDF** is a delivery note without prices, with received-by and signature lines.
+   - Client: Jobs → Challans list, New challan (from an order, remaining pre-filled, short-stock and over-delivery messages on the line), challan page with Print and Void, and Make challan plus a Challans list on the order page.
+2. **Decisions where the docs were silent** (trd.md and schema.md updated):
+   - **No "New challan" without an order**: the list points to the orders, since every challan belongs to one.
+   - **Delivery address** is pre-filled from the order's site address.
+   - **The challan page shows the cost of the goods** (Admin only, like all Engineering stock values) for the cost-of-challan-goods report; the printed challan shows none.
+   - **The `CH-` year** is the challan date's year.
+3. **Verified:**
+   - server: typecheck, lint, 24 files / 184 tests, including the SC-2 race (two challans for the last stock: one saved, one refused);
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 236,940 B gzip);
+   - Playwright: 19/19, including the new challan spec.
+
+**Next**
+- PR `feat/m4-challans` → `engineering`.
+- Jobs piece 3: invoices (INV, VAT, ENG_INVOICE ledger post), which set `invoicedQty`, the challans' `invoice`, and the Invoiced state.
+
+---
+
 ## 2026-12-17: M4 Engineering PO received and direct jobs built
 
 **Decided**

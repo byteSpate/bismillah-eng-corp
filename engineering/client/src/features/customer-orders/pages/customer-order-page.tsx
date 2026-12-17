@@ -1,4 +1,4 @@
-import { RiAttachment2, RiEditLine, RiFilePdf2Line, RiStickyNoteLine } from '@remixicon/react';
+import { RiAttachment2, RiEditLine, RiFilePdf2Line, RiStickyNoteLine, RiTruckLine } from '@remixicon/react';
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { formatBizDate } from '@shared/dates';
@@ -27,6 +27,7 @@ import {
   type Column,
 } from '@ui';
 import { formatDateTime } from '../../../lib/dates';
+import { useChallans } from '../../challans/queries';
 import { showError } from '../../../lib/errors';
 import { customerOrdersApi } from '../api';
 import { useAttachToOrder, useCustomerOrder, useUpdateCustomerOrder } from '../queries';
@@ -60,10 +61,12 @@ export function CustomerOrderPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [editingNote, setEditingNote] = useState(false);
   const [note, setNote] = useState('');
+  const challans = useChallans({ page: 1, limit: 100, q: '', orderId: id }, id !== '');
   const o = found.data;
   if (!o) return <Skeleton className="h-64 w-full" />;
 
   const canAttach = o.attachments.length < MAX_ORDER_ATTACHMENTS;
+  const toDeliver = o.status === 'ACTIVE' && o.lines.some((l) => l.lineType === 'GOODS' && Number(l.remainingQty) > 0);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -72,6 +75,12 @@ export function CustomerOrderPage() {
         description={o.title}
         actions={
           <>
+            {toDeliver ? (
+              <Link to={`/jobs/challans/new?orderId=${o.id}`} className={buttonVariants()}>
+                <RiTruckLine size={18} />
+                Make challan
+              </Link>
+            ) : null}
             <Button
               variant="outline"
               onClick={() => {
@@ -123,6 +132,27 @@ export function CustomerOrderPage() {
       <section className="flex flex-col gap-2">
         <h2 className="text-base font-semibold">Lines</h2>
         <DataTable columns={COLUMNS} rows={o.lines} rowKey={(l) => l.id} empty={<EmptyState title="No lines on this order" />} />
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-base font-semibold">Challans</h2>
+        {challans.data?.rows.length ? (
+          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+            {challans.data.rows.map((c) => (
+              <li key={c.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
+                <span className="flex items-center gap-3">
+                  <Link to={`/jobs/challans/${c.id}`} className={linkClass}>
+                    {c.challanNo}
+                  </Link>
+                  <span className="text-muted-foreground tabular-nums">{formatBizDate(c.date)}</span>
+                </span>
+                <StatusBadge status={c.status === 'ACTIVE' && c.invoiced ? 'INVOICED' : c.status} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">Nothing delivered yet.</p>
+        )}
       </section>
 
       <section className="flex flex-col gap-2">

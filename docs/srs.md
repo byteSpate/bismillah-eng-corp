@@ -141,11 +141,11 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | [FR-B1-01](prd.md#b1-po-received--challan--invoice--payment) | Admin records a PO received (number, date, customer, lines, delivery date) and attaches the customer's PO file. | M4 | `engineering/server/test/customer-orders.e2e.test.ts` (FR-B1-01…03), `engineering/client/e2e/customer-order.spec.ts` (FR-B1-01) |
 | [FR-B1-02](prd.md#b1-po-received--challan--invoice--payment) | A direct job without a PO follows the same challan and invoice steps. | M4 | `engineering/server/test/customer-orders.e2e.test.ts` (FR-B1-01…03); challan and invoice steps pending |
 | [FR-B1-03](prd.md#b1-po-received--challan--invoice--payment) | PO lines are goods (Engineering's own product) or service (free text). *(changed 2026-12-09)* | M4 | `engineering/server/test/customer-orders.e2e.test.ts` (FR-B1-01…03) |
-| [FR-B1-04](prd.md#b1-po-received--challan--invoice--payment) | One PO has many challans; challan goods leave Engineering's own stock (blocked if short; void restores); ordered / delivered / remaining per line. *(changed 2026-12-09)* | M4 | — |
+| [FR-B1-04](prd.md#b1-po-received--challan--invoice--payment) | One PO has many challans; challan goods leave Engineering's own stock (blocked if short; void restores); ordered / delivered / remaining per line. *(changed 2026-12-09)* | M4 | `engineering/server/test/challans.e2e.test.ts` (FR-B1-04), `engineering/client/e2e/challan.spec.ts` (FR-B1-04) |
 | [FR-B1-05](prd.md#b1-po-received--challan--invoice--payment) | Invoice built from one or more challans and/or service lines, with VAT (no income tax or AIT). | M4 | — |
 | [FR-B1-06](prd.md#b1-po-received--challan--invoice--payment) | Engineering payments are full or part, with method and date; the amount owed updates. | M4 | — |
-| [FR-B1-07](prd.md#b1-po-received--challan--invoice--payment) | PO states: Received → Partly delivered → Delivered → Invoiced → Paid. | M4 | `engineering/server/test/order-state.test.ts` (FR-B1-07); wired to challans and invoices when they are built |
-| [FR-B1-08](prd.md#b1-po-received--challan--invoice--payment) | The PO summary, challan and invoice print or download as PDFs with name and logo. | M4 | — |
+| [FR-B1-07](prd.md#b1-po-received--challan--invoice--payment) | PO states: Received → Partly delivered → Delivered → Invoiced → Paid. | M4 | `engineering/server/test/order-state.test.ts` (FR-B1-07); delivery states through challans in `challans.e2e.test.ts` (FR-B1-04); invoiced and paid when invoices and payments are built |
+| [FR-B1-08](prd.md#b1-po-received--challan--invoice--payment) | The PO summary, challan and invoice print or download as PDFs with name and logo. | M4 | `customer-orders.e2e.test.ts` (PO summary), `challans.e2e.test.ts` (challan); invoice pending |
 | [FR-B1-09](prd.md#b1-po-received--challan--invoice--payment) | ~~Challan waits as "stock not confirmed" if Inventory is unreachable.~~ **Withdrawn 2026-12-09** (ADR-0007) | — | — |
 
 #### B2. PO issued → supplier bill → payment
@@ -220,7 +220,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | ID | Criterion (summary) | Checked in | Verified by |
 |---|---|---|---|
 | [SC-1](prd.md#8-success-criteria-acceptance-at-the-product-level) | In each app, stock on screen equals the sum of the product's movements, for every product, always. *(changed 2026-12-09)* | M7 | `server/test/stock-ledger.test.ts` "SC-1 …" (the `stock:integrity` job finds drift and notifies Admin); `server/test/m1-gate.test.ts` "SC-1 / FR-A3-05 …" (no drift after every M1 document); full check at M7 |
-| [SC-2](prd.md#8-success-criteria-acceptance-at-the-product-level) | No sale (Inventory) or challan (Engineering) can push that app's stock below zero, even under a same-second race. *(changed 2026-12-09)* | M7 | — |
+| [SC-2](prd.md#8-success-criteria-acceptance-at-the-product-level) | No sale (Inventory) or challan (Engineering) can push that app's stock below zero, even under a same-second race. *(changed 2026-12-09)* | M7 | Engineering challans: `engineering/server/test/challans.e2e.test.ts` (SC-2); Inventory sales pending the M7 gate |
 | [SC-3](prd.md#8-success-criteria-acceptance-at-the-product-level) | Every customer and supplier balance can be reproduced from their ledger lines. | M7 | `server/test/stock-ledger.test.ts` "SC-3 …" (cached balance = Σ ledger); full check at M7 |
 | [SC-4](prd.md#8-success-criteria-acceptance-at-the-product-level) | A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly. | M7 | — |
 | [SC-5](prd.md#8-success-criteria-acceptance-at-the-product-level) | All listed documents print as A4 PDFs with logo. | M7 | — |

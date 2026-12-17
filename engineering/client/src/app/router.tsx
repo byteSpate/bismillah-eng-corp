@@ -29,6 +29,10 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/customer-orders/pages'),
     (m) => m.CustomerOrdersPage,
   ),
+  challans: page(
+    () => import('../features/challans/pages'),
+    (m) => m.ChallansPage,
+  ),
   products: page(
     () => import('../features/catalog/pages/products-page'),
     (m) => m.ProductsPage,
@@ -81,6 +85,24 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
 
 /** Pages under an area: a record, or a form for a new one. `new` routes come before `:id`. */
 const DETAILS: readonly { path: string; title: string; permission: Permission; Page: ComponentType }[] = [
+  {
+    path: '/jobs/challans/new',
+    title: 'New challan',
+    permission: 'eng.manage',
+    Page: page(
+      () => import('../features/challans/pages'),
+      (m) => m.NewChallanPage,
+    ),
+  },
+  {
+    path: '/jobs/challans/:id',
+    title: 'Challan',
+    permission: 'eng.manage',
+    Page: page(
+      () => import('../features/challans/pages'),
+      (m) => m.ChallanPage,
+    ),
+  },
   {
     path: '/jobs/orders/new',
     title: 'New order',
