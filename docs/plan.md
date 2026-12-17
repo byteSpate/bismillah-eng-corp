@@ -6,6 +6,35 @@
 
 ---
 
+## 2026-12-17: M4 Engineering PO received and direct jobs built
+
+**Decided**
+1. **Built** on `feat/m4-jobs`, cut from `engineering` at `d2465a4` (PR #24 merged). This is the first of three jobs pieces: orders now, then challans, then invoices.
+   - **Orders** (FR-B1-01…03): `/customer-orders` with `JOB-` numbers, Customer PO or Direct job, GOODS lines (Engineering product, name and code snapshot) and SERVICE lines (free text), order summary PDF, all `eng.manage`.
+   - **Files**: a `files` module (`StoredFile`) and `GET /files/:id`, checked through the owning record. Uploads accept pdf, jpg and png as well as xlsx; the type is decided by extension.
+   - **State** (FR-B1-07): derived in `order-state.ts` from delivered and invoiced quantities. Challans and invoices will set those.
+   - Client: Jobs → PO received (list with kind and status filters), new and edit form, and an order page with delivered/remaining, PO files and the summary PDF. The customer picker is back for this.
+2. **Decisions where the docs were silent** (trd.md and schema.md updated):
+   - **The `JOB-` year is the year the order is recorded**, since an order has no date of its own.
+   - **Inactive customers and products** can't be used on a new or edited order.
+   - **A GOODS line's description defaults to the product name** and its unit to the product's unit; both may be overridden in the description.
+   - **Editing after a delivery or invoice** is refused with `422 BUSINESS_RULE`, except the note.
+   - **At most 10 PO files per order**; no endpoint removes a file or voids an order, as none is listed. An order with nothing delivered can simply be edited.
+   - **A DIRECT job drops** any PO number and date sent with it.
+3. **Verified:**
+   - server: typecheck, lint, 23 files / 178 tests;
+   - client: typecheck, lint, `lint:ds`, 13 unit tests, build (entry 236,861 B gzip, under NFR-8's 250 KB);
+   - Playwright: 18/18, including the new order spec.
+
+**Next**
+- PR `feat/m4-jobs` → `engineering`.
+- Jobs piece 2: challans (CH, CHALLAN_OUT, OVER_DELIVERY, void), which set `deliveredQty` and the order state. Then piece 3: invoices.
+
+**Open**
+- Should an order with nothing delivered be voidable (or deletable) rather than only edited? The docs list no endpoint for it.
+
+---
+
 ## 2026-12-15: M4 Engineering parties built
 
 **Decided**

@@ -454,10 +454,10 @@ Supplier return rules (M2, FR-A6-02/03):
 #### Engineering (Admin) [Engineering]
 | Method | Path | Notes |
 |---|---|---|
-| GET/POST | `/customer-orders` | `{ kind:"PO"\|"DIRECT", customerPoNo?, poDate?, customerId, title, siteAddress?, deliveryDate?, lines:[{ lineType:"GOODS"\|"SERVICE", productId?, description, unitLabel, qty, rate }] }` |
-| GET/PATCH | `/customer-orders/:id` | PATCH only before the first delivery or invoice |
-| POST | `/customer-orders/:id/attachments` | PO file |
-| GET | `/customer-orders/:id/pdf` | PO summary with delivered/remaining |
+| GET/POST | `/customer-orders` | `{ kind:"PO"\|"DIRECT", customerPoNo?, poDate?, customerId, title, siteAddress?, deliveryDate?, note?, lines:[{ lineType:"GOODS"\|"SERVICE", productId?, description?, unitLabel?, qty, rate }] }` (1–200 lines). POST needs Idempotency-Key → 201. A PO needs `customerPoNo` and `poDate`; a DIRECT job drops them. GOODS lines need an active `productId` (description defaults to the product name, unit to the product's unit; whole units unless the unit allows decimals); SERVICE lines need `description` and `unitLabel`. The customer must be active. `409 DUPLICATE` (`customerPoNo`) when the customer already has that PO number. GET `?q&customerId&state&kind`, newest first; `q` matches the start of the order or PO number, or any part of the title |
+| GET/PATCH | `/customer-orders/:id` | GET adds `lines[].deliveredQty/remainingQty/invoicedQty`, `attachments[]` and `editable`. PATCH takes any create field. Once anything is delivered or invoiced only `note` may change, else `422 BUSINESS_RULE` |
+| POST | `/customer-orders/:id/attachments` | multipart `file`: pdf, jpg or png by extension, ≤ 10 MB, at most 10 per order → 201 with the order |
+| GET | `/customer-orders/:id/pdf` | PO / direct job summary with delivered/remaining |
 | POST | `/challans` | `{ orderId, date, deliveryAddress?, receivedByName?, vehicleNo?, lines:[{ orderLineId, qty }] }` Idempotency-Key → 201; `409 INSUFFICIENT_STOCK` (with available qty) or `OVER_DELIVERY` (see §5.10) |
 | POST | `/challans/:id/void` (`{ reason }`) | puts the goods back in Engineering stock; blocked while on an active invoice |
 | GET | `/challans`, `/challans/:id/pdf` | `?status` |
@@ -508,7 +508,7 @@ Showroom staff use the Engineering app as **E** (Employee) here; the showroom Ma
 | GET | `/payroll-runs/:id/pay-sheet.pdf`, `/payroll-runs/:id/payslips.pdf`, `/payroll-runs/:id/export.xlsx` | |
 
 #### Files and health [Both]
-| GET | `/files/:id` | permission checked through the owning record |
+| GET | `/files/:id` | permission checked through the owning record (`CUSTOMER_ORDER` → `eng.manage`; other owners → 403 until built). Sent inline under its uploaded name with `nosniff`; stored as a random name in `APP_DATA_DIR/uploads` |
 |---|---|---|
 | GET | `/health` | public → `{ status, db, version }` |
 
