@@ -49,6 +49,8 @@ export const challanListQuerySchema = listQuerySchema
     from: bizDateSchema.optional(),
     to: bizDateSchema.optional(),
     status: z.enum(DOC_STATUSES).optional(),
+    /** `false`: only challans not yet on an invoice (what an invoice can still take). */
+    invoiced: z.enum(['true', 'false']).optional(),
   })
   .refine((q) => !q.from || !q.to || q.from <= q.to, { error: 'The start date is after the end date', path: ['to'] });
 export type ChallanListQuery = z.infer<typeof challanListQuerySchema>;

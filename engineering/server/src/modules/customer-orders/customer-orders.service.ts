@@ -35,6 +35,25 @@ import { isEditable, orderState } from './order-state';
 
 const ENTITY = 'CustomerOrder';
 
+/**
+ * Adds `delta` (milli-units, by order line id) to the lines' delivered or invoiced quantity and
+ * re-derives the state. Called by challans and invoices inside their transaction, with the order
+ * they read in it, so concurrent writers of one order conflict and retry.
+ */
+export async function moveLineQty(
+  order: { _id: Types.ObjectId; lines: readonly CustomerOrderLine[] },
+  field: 'deliveredQty' | 'invoicedQty',
+  delta: ReadonlyMap<string, number>,
+  session: ClientSession,
+): Promise<void> {
+  const next = order.lines.map((l) => ({ ...l, [field]: l[field] + (delta.get(String(l._id)) ?? 0) }));
+  const $set: Record<string, unknown> = { state: orderState(next) };
+  next.forEach((l, i) => {
+    if (delta.has(String(l._id))) $set[`lines.${String(i)}.${field}`] = l[field];
+  });
+  await CustomerOrder.updateOne({ _id: order._id }, { $set }, { session });
+}
+
 const invalid = (path: string, message: string): AppError =>
   new AppError('VALIDATION_FAILED', 'Some fields need attention.', [{ path, message }]);
 const duplicatePo = (): AppError =>
