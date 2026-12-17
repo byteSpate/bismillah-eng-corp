@@ -152,10 +152,10 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B2-01](prd.md#b2-po-issued--supplier-bill--payment) | The firm creates POs issued to its own suppliers and subcontractors. | M4 | — |
-| [FR-B2-02](prd.md#b2-po-issued--supplier-bill--payment) | A supplier bill records what we must pay. | M4 | — |
-| [FR-B2-03](prd.md#b2-po-issued--supplier-bill--payment) | Bills paid in full or part, in the Engineering app's own supplier ledger. *(changed 2026-12-08)* | M4 | — |
-| [FR-B2-04](prd.md#b2-po-issued--supplier-bill--payment) | The PO issued and the bill print as PDFs. | M4 | — |
+| [FR-B2-01](prd.md#b2-po-issued--supplier-bill--payment) | The firm creates POs issued to its own suppliers and subcontractors. | M4 | `engineering/server/test/purchasing.e2e.test.ts` (FR-B2-01), `engineering/client/e2e/purchasing.spec.ts` (FR-B2-01) |
+| [FR-B2-02](prd.md#b2-po-issued--supplier-bill--payment) | A supplier bill records what we must pay. | M4 | `purchasing.e2e.test.ts` (FR-B2-02), `engineering/client/e2e/purchasing.spec.ts` (FR-B2-02) |
+| [FR-B2-03](prd.md#b2-po-issued--supplier-bill--payment) | Bills paid in full or part, in the Engineering app's own supplier ledger. *(changed 2026-12-08)* | M4 | `purchasing.e2e.test.ts` (bill on the supplier ledger); paying bills when payments are built |
+| [FR-B2-04](prd.md#b2-po-issued--supplier-bill--payment) | The PO issued and the bill print as PDFs. | M4 | `purchasing.e2e.test.ts` (PO and bill PDFs) |
 
 #### B3. Assets (simple register, Admin only)
 

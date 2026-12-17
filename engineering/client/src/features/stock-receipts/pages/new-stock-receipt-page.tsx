@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch, type Path } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { costValue } from '@shared/calc';
 import { todayBizDate } from '@shared/dates';
 import {
@@ -10,11 +10,13 @@ import {
   type CreateStockReceiptFormInput,
   type CreateStockReceiptInput,
 } from '@shared/schemas/stock-receipts';
-import { toCost, toMilli } from '@shared/units';
-import { Button, DatePicker, Field, Input, LineItems, Money, PageHeader, Textarea, buttonVariants, toast, type LineColumn } from '@ui';
+import type { VendorOrderView } from '@shared/schemas/vendor-orders';
+import { fromMilli, toCost, toMilli } from '@shared/units';
+import { Button, DatePicker, Facts, Field, Input, LineItems, Money, PageHeader, Skeleton, Textarea, buttonVariants, linkClass, toast, type LineColumn } from '@ui';
 import { showError } from '../../../lib/errors';
 import { newRequestKey } from '../../../lib/request-key';
 import { ProductPicker, type PickedProduct } from '../../catalog/components/product-picker';
+import { useVendorOrder } from '../../vendor-orders/queries';
 import { useCreateStockReceipt } from '../queries';
 
 type FormInput = CreateStockReceiptFormInput;
@@ -29,17 +31,42 @@ function lineValue(qty: string | undefined, unitCost: string | undefined): numbe
   }
 }
 
-/** New stock receipt (app-flow.md §5.2 step 4, standalone): products, qty and unit cost. */
+/** What is left to receive on each stocked goods line of a PO issued, as receipt rows. */
+function fromPo(po: VendorOrderView): { products: Map<string, PickedProduct>; lines: FormInput['lines'] } {
+  const products = new Map<string, PickedProduct>();
+  const lines: FormInput['lines'] = [];
+  for (const l of po.lines) {
+    if (!l.product || products.has(l.product.id)) continue;
+    const left = toMilli(l.qty) - toMilli(l.receivedQty);
+    if (left <= 0) continue;
+    products.set(l.product.id, { id: l.product.id, code: l.product.code, name: l.product.name, unit: { shortName: l.unitLabel, allowDecimals: l.product.allowDecimals } });
+    lines.push({ productId: l.product.id, qty: fromMilli(left), unitCost: l.rate });
+  }
+  return { products, lines };
+}
+
+/**
+ * New stock receipt (app-flow.md §5.2 step 4): standalone, or from a PO issued (`?vendorOrderId=`),
+ * which fills in what is left to receive of its products at the PO rate.
+ */
 export function NewStockReceiptPage() {
+  const vendorOrderId = useSearchParams()[0].get('vendorOrderId') ?? '';
+  const po = useVendorOrder(vendorOrderId);
+  if (vendorOrderId && !po.data) return <Skeleton className="h-64 w-full" />;
+  return <ReceiptForm key={po.data?.id ?? 'standalone'} po={po.data ?? null} />;
+}
+
+function ReceiptForm({ po }: { po: VendorOrderView | null }) {
   const navigate = useNavigate();
   const create = useCreateStockReceipt();
   const [key] = useState(newRequestKey);
-  const [products, setProducts] = useState<ReadonlyMap<string, PickedProduct>>(new Map());
-  const [picking, setPicking] = useState(true);
+  const [start] = useState(() => (po ? fromPo(po) : { products: new Map<string, PickedProduct>(), lines: [] }));
+  const [products, setProducts] = useState<ReadonlyMap<string, PickedProduct>>(start.products);
+  const [picking, setPicking] = useState(start.lines.length === 0);
 
   const form = useForm<FormInput, unknown, CreateStockReceiptInput>({
     resolver: zodResolver(createStockReceiptSchema),
-    defaultValues: { date: todayBizDate(), note: '', lines: [] },
+    defaultValues: { date: todayBizDate(), note: '', vendorOrderId: po?.id ?? null, lines: start.lines },
   });
   // Rows follow `products` (a Map keeps insertion order); form `lines` holds the same order (no useFieldArray, NFR-8).
   const rows = [...products.values()];
@@ -117,12 +144,27 @@ export function NewStockReceiptPage() {
         title="New stock receipt"
         description="Goods that arrived: each line adds stock at its unit cost and moves the average cost. A saved receipt is voided, never edited."
         actions={
-          <Link to="/stock/receipts" className={buttonVariants({ variant: 'outline' })}>
+          <Link to={po ? `/purchasing/orders/${po.id}` : '/stock/receipts'} className={buttonVariants({ variant: 'outline' })}>
             Cancel
           </Link>
         }
       />
 
+      {po ? (
+        <Facts
+          items={[
+            {
+              label: 'PO issued',
+              value: (
+                <Link to={`/purchasing/orders/${po.id}`} className={linkClass}>
+                  {po.poNo}
+                </Link>
+              ),
+            },
+            { label: 'Supplier', value: po.supplier.name },
+          ]}
+        />
+      ) : null}
       <section className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-3">
         <Field label="Date" htmlFor="rcv-date" error={errors.date?.message}>
           <DatePicker id="rcv-date" value={date} aria-invalid={Boolean(errors.date)} onValueChange={(v) => form.setValue('date', v)} />

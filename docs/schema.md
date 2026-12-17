@@ -489,6 +489,7 @@ subtotal: Money!   vatAmount: Money = 0   total: Money!   terms: String?
 state: String = 'DRAFT'   // DRAFT | ISSUED | PARTLY_BILLED | BILLED | CANCELLED
 indexes: { supplier:1, date:-1 }, { state:1 }
 ```
+*(2026-12-17)* Also `issuedAt: Date?`, `cancel?: { reason!, by → User!, at! }`, `createdBy → User?`; indexes `poNo` unique, `{ order:1 }`. Editable only as a DRAFT. The ISSUED / PARTLY_BILLED / BILLED state follows the lines' `billedQty` (bills keep it); `receivedQty` (stock receipts keep it) does not move the state. Cancelling needs nothing billed or received. A GOODS line without a product is site material that never enters stock.
 
 ### bills  (supplier bills we must pay)
 ```
@@ -501,6 +502,7 @@ paidAmount: Money = 0   paymentStatus: PaymentStatus   (cache)
 attachments: [→ File]   status: DocStatus = ACTIVE
 indexes: { supplier:1, date:-1 }, { paymentStatus:1 }
 ```
+*(2026-12-17)* Also `billNo` unique, `void?: { reason!, by → User!, at! }`, `createdBy → User?`; indexes `{ vendorOrder:1 }`, `{ order:1 }`. A line with `vendorOrderLineId` counts toward that PO line's `billedQty` (never above its qty); `total` = subtotal + `vatAmount`, posted as a `BILL` credit to the supplier. Voiding reverses both.
 
 ### assets  (no purchase date, price or supplier, by client decision)
 ```

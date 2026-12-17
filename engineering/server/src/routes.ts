@@ -3,6 +3,7 @@ import { auditRouter } from './modules/audit/audit.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { categoriesRouter } from './modules/categories/categories.routes';
 import { challansRouter } from './modules/challans/challans.routes';
+import { billsRouter } from './modules/bills/bills.routes';
 import { engInvoicesRouter } from './modules/eng-invoices/eng-invoices.routes';
 import { customerOrdersRouter } from './modules/customer-orders/customer-orders.routes';
 import { customersRouter } from './modules/customers/customers.routes';
@@ -16,6 +17,7 @@ import { stockReceiptsRouter } from './modules/stock-receipts/stock-receipts.rou
 import { suppliersRouter } from './modules/suppliers/suppliers.routes';
 import { unitsRouter } from './modules/units/units.routes';
 import { usersRouter } from './modules/users/users.routes';
+import { vendorOrdersRouter } from './modules/vendor-orders/vendor-orders.routes';
 
 /** Mounts every module router, one line each. */
 export function apiRouter(): Router {
@@ -36,6 +38,8 @@ export function apiRouter(): Router {
   router.use('/customer-orders', customerOrdersRouter);
   router.use('/challans', challansRouter);
   router.use('/eng-invoices', engInvoicesRouter);
+  router.use('/vendor-orders', vendorOrdersRouter);
+  router.use('/bills', billsRouter);
   router.use('/files', filesRouter);
   return router;
 }

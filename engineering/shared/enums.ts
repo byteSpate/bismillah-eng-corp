@@ -95,3 +95,14 @@ export type FileOwnerType = (typeof FILE_OWNER_TYPES)[number];
 /** Engineering invoices (schema.md §0 PaymentStatus): a cache of what has been paid against the total. */
 export const PAYMENT_STATUSES = ['DUE', 'PARTIAL', 'PAID'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+/** PO issued to a supplier or subcontractor (schema.md §9 vendorOrders). BILLED states are derived from billed quantities. */
+export const VENDOR_ORDER_STATES = ['DRAFT', 'ISSUED', 'PARTLY_BILLED', 'BILLED', 'CANCELLED'] as const;
+export type VendorOrderState = (typeof VENDOR_ORDER_STATES)[number];
+export const VENDOR_ORDER_STATE_LABELS: Record<VendorOrderState, string> = {
+  DRAFT: 'Draft',
+  ISSUED: 'Issued',
+  PARTLY_BILLED: 'Partly billed',
+  BILLED: 'Billed',
+  CANCELLED: 'Cancelled',
+};

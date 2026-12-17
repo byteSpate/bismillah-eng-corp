@@ -1,4 +1,4 @@
-import { RiAttachment2, RiEditLine, RiFileList3Line, RiFilePdf2Line, RiStickyNoteLine, RiTruckLine } from '@remixicon/react';
+import { RiAttachment2, RiEditLine, RiFileList3Line, RiFilePdf2Line, RiShoppingBag3Line, RiStickyNoteLine, RiTruckLine } from '@remixicon/react';
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { formatBizDate } from '@shared/dates';
@@ -29,6 +29,7 @@ import {
 import { formatDateTime } from '../../../lib/dates';
 import { useChallans } from '../../challans/queries';
 import { useEngInvoices } from '../../eng-invoices/queries';
+import { useVendorOrders } from '../../vendor-orders/queries';
 import { showError } from '../../../lib/errors';
 import { customerOrdersApi } from '../api';
 import { useAttachToOrder, useCustomerOrder, useUpdateCustomerOrder } from '../queries';
@@ -64,6 +65,7 @@ export function CustomerOrderPage() {
   const [note, setNote] = useState('');
   const challans = useChallans({ page: 1, limit: 100, q: '', orderId: id }, id !== '');
   const invoices = useEngInvoices({ page: 1, limit: 100, q: '', orderId: id }, id !== '');
+  const purchases = useVendorOrders({ page: 1, limit: 100, q: '', orderId: id }, id !== '');
   const o = found.data;
   if (!o) return <Skeleton className="h-64 w-full" />;
 
@@ -185,6 +187,36 @@ export function CustomerOrderPage() {
           </ul>
         ) : (
           <p className="text-sm text-muted-foreground">Nothing billed yet.</p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-base font-semibold">PO issued for this job</h2>
+          {o.status === 'ACTIVE' ? (
+            <Link to={`/purchasing/orders/new?orderId=${o.id}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              <RiShoppingBag3Line size={18} />
+              Issue PO
+            </Link>
+          ) : null}
+        </div>
+        {purchases.data?.rows.length ? (
+          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+            {purchases.data.rows.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
+                <span className="flex items-center gap-3">
+                  <Link to={`/purchasing/orders/${p.id}`} className={linkClass}>
+                    {p.poNo}
+                  </Link>
+                  <span className="text-muted-foreground">{p.supplier.name}</span>
+                  <Money paisa={toPaisa(p.total)} />
+                </span>
+                <StatusBadge status={p.state} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">Nothing ordered from suppliers for this job.</p>
         )}
       </section>
 

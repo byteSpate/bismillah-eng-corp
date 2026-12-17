@@ -18,6 +18,7 @@ import { StoredFile, type FileDoc } from './file.model';
 /** Who may read a file, by what it belongs to. Owners without an entry here are never served. */
 const READ_PERMISSION: Partial<Record<FileOwnerType, Permission>> = {
   CUSTOMER_ORDER: 'eng.manage',
+  BILL: 'eng.manage',
 };
 
 export interface Upload {

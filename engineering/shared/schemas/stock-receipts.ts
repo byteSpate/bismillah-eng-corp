@@ -2,7 +2,7 @@
  * Stock receipts: goods into Engineering stock (schema.md §2 stockReceipts, trd.md §6.4
  * `/stock-receipts`). Saving writes RECEIPT_IN movements; money owed goes through bills, not here.
  * A void takes the goods back out and is blocked once they have gone out (INSUFFICIENT_STOCK).
- * Supplier and PO-issued links join when those features are built (M4).
+ * A receipt can name its supplier and the PO issued it fills (its `receivedQty`).
  */
 import { z } from 'zod';
 import { bizDateSchema } from '../dates';
@@ -27,6 +27,10 @@ export const receiptLineInputSchema = z.object({
 
 export const createStockReceiptSchema = z.object({
   date: bizDateSchema,
+  /** Who the goods came from (optional; taken from the PO issued when there is one). */
+  supplierId: objectIdSchema.nullish(),
+  /** A PO issued: each product must be a goods line of it with that much left to receive. */
+  vendorOrderId: objectIdSchema.nullish(),
   note: optionalNote,
   lines: z
     .array(receiptLineInputSchema)
@@ -41,7 +45,13 @@ export const stockReceiptVoidSchema = z.object({ reason: z.string().trim().min(3
 export type StockReceiptVoidInput = z.infer<typeof stockReceiptVoidSchema>;
 
 export const stockReceiptListQuerySchema = listQuerySchema
-  .extend({ from: bizDateSchema.optional(), to: bizDateSchema.optional(), status: z.enum(DOC_STATUSES).optional() })
+  .extend({
+    from: bizDateSchema.optional(),
+    to: bizDateSchema.optional(),
+    status: z.enum(DOC_STATUSES).optional(),
+    supplierId: objectIdSchema.optional(),
+    vendorOrderId: objectIdSchema.optional(),
+  })
   .refine((q) => !q.from || !q.to || q.from <= q.to, { error: 'The start date is after the end date', path: ['to'] });
 export type StockReceiptListQuery = z.infer<typeof stockReceiptListQuerySchema>;
 
@@ -59,6 +69,8 @@ export type StockReceiptListItem = z.infer<typeof stockReceiptListItemSchema>;
 
 export const stockReceiptViewSchema = stockReceiptListItemSchema.extend({
   note: z.string().nullable(),
+  supplier: z.object({ id: z.string(), code: z.string(), name: z.string() }).nullable(),
+  vendorOrder: z.object({ id: z.string(), poNo: z.string() }).nullable(),
   lines: z.array(
     z.object({
       product: z.object({
