@@ -362,14 +362,14 @@ partyType: String!                // CUSTOMER | SUPPLIER
 party: ObjectId?                  // null only for walk-in sale payments
 date: BizDate!   method: PaymentMethod!   amount: Money!   reference: String?   note: String?
 allocations: [{
-  docType: String!                // Inventory: SALE | EXCHANGE | PURCHASE | REFUND | OPENING · Engineering: ENG_INVOICE | BILL
+  docType: String!                // Inventory: SALE | EXCHANGE | PURCHASE | REFUND | OPENING · Engineering: ENG_INVOICE | BILL | OPENING
   docId: ObjectId!                // OPENING: the party itself (its opening due / payable)
   amount: Money!
 }]
 status: DocStatus = ACTIVE   void?: {…}
 indexes: { partyType:1, party:1, date:-1 }, { date:-1, direction:1 }, { 'allocations.docType':1, 'allocations.docId':1 }
 ```
-Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ paymentNo:1 } unique`. Purchases create `PV-…` rows for the amount paid now; supplier payments (M1) create the rest. Sales create `MR-…` rows for what is paid at the till; customer payments (M2) create the rest, and the unallocated remainder is customer credit. Exchanges create `MR-…` rows allocated to `EXCHANGE` for money paid now; an approved refund creates a `PV-…` row with `partyType: CUSTOMER` allocated to `REFUND`.
+Also `createdBy: → User?`, `createdAt, updatedAt`; indexes add `{ paymentNo:1 } unique`. Purchases create `PV-…` rows for the amount paid now; supplier payments (M1) create the rest. Sales create `MR-…` rows for what is paid at the till; customer payments (M2) create the rest, and the unallocated remainder is customer credit. Exchanges create `MR-…` rows allocated to `EXCHANGE` for money paid now; an approved refund creates a `PV-…` row with `partyType: CUSTOMER` allocated to `REFUND`. **Engineering** (M4): `EMR-…` from customers allocated to `ENG_INVOICE`/`OPENING`, `EPV-…` to suppliers allocated to `BILL`/`OPENING`; `party` is always set; the same advance and credit rules apply, with bills and engineering invoices in place of purchases and sales (customer credit = Σ money received − Σ allocated to `OPENING` − Σ `paidAmount` of active engineering invoices). A job is Paid when it is fully invoiced and every active invoice of it has `paidAmount = total`; a payment or its void re-derives that.
 Rules:
 - Σ allocations ≤ amount, and the unallocated remainder becomes an advance or credit on the party.
 - Per document, Σ allocations ≤ total. For `OPENING`, Σ allocations ≤ the party's opening due/payable, and only after the opening balance is locked (owner's choice, 2026-12-12). A locked opening payable can't be changed to less than what is allocated to it.

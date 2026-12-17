@@ -128,6 +128,7 @@ export async function create(input: CreateEngInvoiceInput, actor: Actor): Promis
       if (claimed.modifiedCount !== challanIds.length) throw new AppError('BUSINESS_RULE', 'A challan was invoiced or voided meanwhile. Reload and try again.');
     }
     await orders.moveLineQty(order, 'invoicedQty', invoicedDelta, session);
+    await orders.refreshSettled(order._id, session);
     const ref: DocRef = { type: REF_TYPE, id: _id, no: invoiceNo };
     if (totals.total > 0) {
       await ledger.post([{ partyType: 'CUSTOMER', party: order.customer, kind: 'ENG_INVOICE', debit: totals.total, date: input.date, ref }], session, actor.id);
@@ -163,6 +164,7 @@ export async function voidInvoice(id: string, input: EngInvoiceVoidInput, actor:
       if (l.orderLineId) delta.set(String(l.orderLineId), (delta.get(String(l.orderLineId)) ?? 0) - l.qty);
     }
     await orders.moveLineQty(order, 'invoicedQty', delta, session);
+    await orders.refreshSettled(order._id, session);
     await audit.record(
       { actor: actor.id, action: 'VOID', entity: ENTITY, entityId: inv._id, reason: input.reason, before: { invoiceNo: inv.invoiceNo, total: fromPaisa(inv.total) } },
       session,

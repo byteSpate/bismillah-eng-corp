@@ -84,6 +84,7 @@ export async function create(input: CreateChallanInput, actor: Actor): Promise<C
       { session },
     );
     await orders.moveLineQty(order, 'deliveredQty', new Map(lines.map((l) => [String(l.orderLineId), l.qty])), session);
+    await orders.refreshSettled(order._id, session);
     await audit.record(
       { actor: actor.id, action: 'CREATE', entity: ENTITY, entityId: _id, after: { challanNo, orderNo: order.orderNo, lines: lines.length } },
       session,
@@ -112,6 +113,7 @@ export async function voidChallan(id: string, input: ChallanVoidInput, actor: Ac
     const delta = new Map<string, number>();
     for (const l of c.lines) delta.set(String(l.orderLineId), (delta.get(String(l.orderLineId)) ?? 0) - l.qty);
     await orders.moveLineQty(order, 'deliveredQty', delta, session);
+    await orders.refreshSettled(order._id, session);
     await audit.record(
       { actor: actor.id, action: 'VOID', entity: ENTITY, entityId: c._id, reason: input.reason, before: { challanNo: c.challanNo, lines: c.lines.length } },
       session,

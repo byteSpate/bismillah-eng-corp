@@ -1,10 +1,10 @@
-import { RiAttachment2, RiCloseLine, RiFilePdf2Line } from '@remixicon/react';
+import { RiAttachment2, RiCloseLine, RiFilePdf2Line, RiHandCoinLine } from '@remixicon/react';
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { formatBizDate } from '@shared/dates';
 import { MAX_BILL_ATTACHMENTS, type BillView } from '@shared/schemas/bills';
 import { toPaisa } from '@shared/units';
-import { Button, ConfirmDialog, DataTable, EmptyState, Facts, Money, PageHeader, Skeleton, StatusBadge, linkClass, toast, type Column } from '@ui';
+import { Button, ConfirmDialog, DataTable, EmptyState, Facts, Money, PageHeader, Skeleton, StatusBadge, buttonVariants, linkClass, toast, type Column } from '@ui';
 import { formatDateTime } from '../../../lib/dates';
 import { showError } from '../../../lib/errors';
 import { useAuth } from '../../auth/auth-provider';
@@ -42,6 +42,7 @@ export function BillPage() {
   if (!bill) return <Skeleton className="h-64 w-full" />;
 
   const canVoid = bill.status === 'ACTIVE' && bill.paidAmount === '0.00' && can('records.void');
+  const canPay = bill.status === 'ACTIVE' && bill.due !== '0.00' && can('payments.out');
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -50,6 +51,12 @@ export function BillPage() {
         description={bill.supplier.name}
         actions={
           <>
+            {canPay ? (
+              <Link to={`/payments/pay?supplierId=${bill.supplier.id}&billId=${bill.id}`} className={buttonVariants()}>
+                <RiHandCoinLine size={18} />
+                Pay
+              </Link>
+            ) : null}
             <Button
               variant="outline"
               onClick={() => {

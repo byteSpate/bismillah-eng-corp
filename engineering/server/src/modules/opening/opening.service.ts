@@ -18,6 +18,7 @@ import type { Actor } from '../../middlewares/authenticate';
 import * as audit from '../audit/audit.service';
 import { Customer } from '../customers/customer.model';
 import * as ledger from '../ledger/ledger.service';
+import { openingPaidOf } from '../payments/payments.service';
 import { Product } from '../products/product.model';
 import { isWhole, wholeQtyError } from '../products/products.service';
 import * as stock from '../stock/stock.service';
@@ -271,7 +272,10 @@ export async function change(input: OpeningChangeInput, actor: Actor): Promise<O
       if (!supplier) throw notFound('Supplier');
       const diff = input.amount - supplier.openingPayable;
       if (diff === 0) throw nothingChanged();
-      // Engineering payments (M4, later) must add Inventory's "not below what is already paid" check here.
+      const paid = await openingPaidOf(supplier._id, session);
+      if (input.amount < paid) {
+        throw new AppError('BUSINESS_RULE', `${fromPaisa(paid)} has already been paid against this opening payable. Enter at least that, or void those payments first.`);
+      }
       await ledger.post([{ partyType: 'SUPPLIER', party: supplier._id, kind: 'OPENING_ADJ', ...(diff > 0 ? { credit: diff } : { debit: -diff }), date, ref, note: input.reason }], session, actor.id);
       await Supplier.updateOne({ _id: supplier._id }, { $set: { openingPayable: input.amount } }, { session });
       await audit.record(
