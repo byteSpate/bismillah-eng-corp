@@ -105,6 +105,7 @@ indexes: { entity:1, entityId:1 }, { actor:1, createdAt:-1 }, { createdAt:-1 }, 
 ```
 user: → User!   kind: String!   title: String!   body: String?   link: String?   readAt: Date?
 // Inventory kinds so far: REFUND_REQUESTED (to each active Admin) · REFUND_DECIDED (to the requester)
+// Engineering kinds so far: ATTENDANCE_REJECTED · LEAVE_REQUESTED (to the manager's login, else each active Admin) · LEAVE_DECIDED (to the employee)
 indexes: { user:1, readAt:1, createdAt:-1 }
 ```
 
@@ -574,6 +575,8 @@ indexes: { employee:1, at:1, source:1 } unique, { at:1 }
 ```
 serialNo: String! unique   name: String!   isActive: Boolean = true   lastSeenAt: Date?
 ```
+
+*(2026-12-19)* Leave built in M5. Seeded once (insert only, Admin's edits kept): Casual 10 pro-rated · Sick 14 pro-rated, back-dating · Earned 1 day per 18 days worked (Present or Late), whole days, holidays count, 12 months' service, carries 100% up to 60 · Maternity 112 upfront, women, 6 months' service, holidays count, whole days · Unpaid, no limit. `PRO_RATED` = quota × months employed in the year (join month counts) ÷ 12, down to the half day. `leaveBalances.accrued` is computed on read; `used` and `carriedIn` are stored. `leaveRequests` also has `createdBy → User?` and timestamps.
 
 ### leaveTypes  (seeded per the Bangladesh Labour Act; rules ported from HRMS)
 ```

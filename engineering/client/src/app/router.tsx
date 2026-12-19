@@ -89,6 +89,22 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/attendance/pages/my-attendance-page'),
     (m) => m.MyAttendancePage,
   ),
+  leave: page(
+    () => import('../features/leave/pages/leave-page'),
+    (m) => m.LeavePage,
+  ),
+  teamLeave: page(
+    () => import('../features/leave/pages/leave-page'),
+    (m) => m.TeamLeavePage,
+  ),
+  myLeave: page(
+    () => import('../features/leave/pages/my-leave-page'),
+    (m) => m.MyLeavePage,
+  ),
+  leaveTypes: page(
+    () => import('../features/leave/pages/leave-types-page'),
+    (m) => m.LeaveTypesPage,
+  ),
   holidays: page(
     () => import('../features/holidays/pages/holidays-page'),
     (m) => m.HolidaysPage,

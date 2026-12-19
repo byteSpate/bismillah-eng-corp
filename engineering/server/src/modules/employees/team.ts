@@ -15,12 +15,15 @@ export async function linkedEmployeeOf(userId: string): Promise<Types.ObjectId |
   return user?.employee ?? null;
 }
 
-/** null = everyone (Admin); otherwise the employees this actor may see: their team and themself. */
-export async function visibleEmployeeIds(actor: Actor): Promise<Types.ObjectId[] | null> {
-  if (can(actor.role, 'attendance.all')) return null;
+/**
+ * null = everyone (Admin); otherwise the employees this actor may see in that area: their team and
+ * themself, or only themself.
+ */
+export async function visibleEmployeeIds(actor: Actor, area: 'attendance' | 'leave' = 'attendance'): Promise<Types.ObjectId[] | null> {
+  if (can(actor.role, `${area}.all`)) return null;
   const me = await linkedEmployeeOf(actor.id);
   if (!me) return [];
-  if (!can(actor.role, 'attendance.team')) return [me];
+  if (!can(actor.role, `${area}.team`)) return [me];
   const team = await Employee.find({ manager: me }, { _id: 1 }).lean();
   return [me, ...team.map((e) => e._id)];
 }

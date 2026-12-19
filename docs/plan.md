@@ -6,6 +6,31 @@
 
 ---
 
+## 2026-12-19: M5 leave built
+
+**Decided**
+1. **Leave types are seeded with the Bangladesh Labour Act defaults** until the client sends their policy; Admin edits them in Settings → Leave types. *(owner, 2026-12-19)*
+2. **Earned leave builds up at 1 day per 18 days worked** (Present or Late), up to 60 days held. *(owner, 2026-12-19)*
+3. **Casual and Sick are pro-rated by month for joiners** (the join month counts). *(owner, 2026-12-19)*
+4. **Only Earned leave carries over**, by the `leave:year-rollover` job on 1 January. Casual and Sick reset. *(owner, 2026-12-19)*
+5. **An Admin's own leave needs no approval**, as with attendance.
+6. **Built:**
+   - Me → Leave (balances, apply with a live charged-days preview, cancel while pending) and balance cards on `/me`.
+   - Team → Leave approvals (Manager) and HR → Leave (Admin): approve, reject with a reason, Admin cancels approved leave; a month calendar.
+   - Settings → Leave types.
+   - Approval marks the charged days On leave in attendance; the employee and manager get in-app notes.
+   - `GET /leave-requests/preview` (new) and `leave:year-rollover [YYYY]`.
+7. **FR-B5-04's month report is the attendance month report**, whose On leave column counts approved leave. No separate leave report.
+
+**Next**
+- Payroll PR: structures, month run from attendance and leave, adjust, approve, mark paid, pay sheet and slips.
+
+**Open**
+- Payroll: "Mark paid posts a salary expense", but expenses are M6. Ask the owner when the payroll PR starts.
+- The client's own leave policy (still listed as needed): the seeded types change to match it.
+
+---
+
 ## 2026-12-19: M5 attendance built
 
 **Decided**
