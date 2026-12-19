@@ -1,6 +1,7 @@
 import type TestAgent from 'supertest/lib/agent';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { todayBizDate } from '@shared/dates';
+import type { LeaveCode } from '@shared/schemas/leave';
 import { Attendance } from '../src/modules/attendance/attendance.model';
 import { LeaveBalance, LeaveType, ensureLeaveTypes } from '../src/modules/leave/leave.model';
 import { accruedDays, chargedDates, monthsBetween, sumWeights } from '../src/modules/leave/leave-rules';
@@ -39,7 +40,7 @@ const employee = async (admin: TestAgent, name: string, extra: object = {}): Pro
 const link = async (admin: TestAgent, userId: string, employeeId: string) => {
   expect((await admin.patch(`/api/users/${userId}`).set(CSRF).send({ employeeId })).status).toBe(200);
 };
-const typeId = async (code: string): Promise<string> =>
+const typeId = async (code: LeaveCode): Promise<string> =>
   String((await LeaveType.findOne({ code }).lean())?._id);
 const linkedEmployee = async (
   admin: TestAgent,
