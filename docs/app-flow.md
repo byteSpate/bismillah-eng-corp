@@ -249,6 +249,9 @@ Showroom staff and the Manager do this in the **Engineering app**, with their En
 | Weekend/holiday | Shown as Weekend/Holiday. Check-in is still possible (recorded as present). |
 | Phone clock wrong | Irrelevant, because the server time is used |
 | Day already on approved leave | Check-in allowed; the leave stays and the attendance shows Present (Admin decides on a refund of leave) |
+| Rejected check-in *(owner, 2026-12-19)* | The day counts as Absent; the times stay for the record, and the employee sees the note |
+| Admin's own check-in *(owner, 2026-12-19)* | No approval needed (nobody approves their own day) |
+| Login not linked to an employee | `/me` says "Your login isn't linked to an employee yet; ask Admin" and shows no button |
 
 ### 6.2 Attendance via machine (later)
 The device pushes punches → the system matches the PIN to an employee → the day is built automatically, with no approval needed. Unknown PINs are listed for Admin to map.

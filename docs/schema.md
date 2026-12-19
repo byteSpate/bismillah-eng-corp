@@ -561,6 +561,8 @@ corrections: [{ by: → User!, at: Date!, before: Mixed!, after: Mixed!, reason:
 indexes: { employee:1, date:1 } unique, { date:1, status:1 }, { approval:1, date:1 }
 ```
 
+*(2026-12-19)* Built in M5. Self check-in and check-out set the day directly (one IN and one OUT punch per day are also saved). A rejected self check-in keeps its times with `status: ABSENT`. `attendance:close-day` upserts Absent / Weekend / Holiday (`source: SYSTEM`) for every active employee on the books that day and sets `missingCheckOut`. `corrections[].before/after` hold `{ checkInAt, checkOutAt, status }`.
+
 ### attendancePunches  (raw punches; the day doc is derived from these)
 ```
 employee: → Employee!   at: Date!   kind: String  // IN | OUT | UNKNOWN

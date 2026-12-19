@@ -73,6 +73,22 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/stock-adjustments/pages'),
     (m) => m.StockAdjustmentsPage,
   ),
+  attendance: page(
+    () => import('../features/attendance/pages/attendance-page'),
+    (m) => m.AttendancePage,
+  ),
+  teamAttendance: page(
+    () => import('../features/attendance/pages/attendance-page'),
+    (m) => m.TeamAttendancePage,
+  ),
+  me: page(
+    () => import('../features/attendance/pages/me-page'),
+    (m) => m.MePage,
+  ),
+  myAttendance: page(
+    () => import('../features/attendance/pages/my-attendance-page'),
+    (m) => m.MyAttendancePage,
+  ),
   holidays: page(
     () => import('../features/holidays/pages/holidays-page'),
     (m) => m.HolidaysPage,

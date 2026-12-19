@@ -8,6 +8,7 @@ import { paymentsRouter } from './modules/payments/payments.routes';
 import { assetsRouter } from './modules/assets/assets.routes';
 import { employeesRouter } from './modules/employees/employees.routes';
 import { holidaysRouter } from './modules/holidays/holidays.routes';
+import { attendanceRouter } from './modules/attendance/attendance.routes';
 import { engInvoicesRouter } from './modules/eng-invoices/eng-invoices.routes';
 import { customerOrdersRouter } from './modules/customer-orders/customer-orders.routes';
 import { customersRouter } from './modules/customers/customers.routes';
@@ -48,6 +49,7 @@ export function apiRouter(): Router {
   router.use('/employees', employeesRouter);
   router.use('/assets', assetsRouter);
   router.use('/holidays', holidaysRouter);
+  router.use('/attendance', attendanceRouter);
   router.use('/files', filesRouter);
   return router;
 }

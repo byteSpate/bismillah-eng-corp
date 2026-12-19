@@ -6,6 +6,28 @@
 
 ---
 
+## 2026-12-19: M5 attendance built
+
+**Decided**
+1. **Self check-in is open; the IP is recorded** (prd §10 Q2 answered). *(owner, 2026-12-19)*
+2. **A rejected self check-in counts as Absent.** The times stay for the record, and the employee gets an in-app note. *(owner, 2026-12-19)*
+3. **close-day covers every active employee on the books**, self check-in or not. Admin enters or corrects the days of staff without self check-in. *(owner, 2026-12-19)*
+4. **A second Check in or Check out tap returns 200 and changes nothing** (app-flow.md §6.1 wins over trd's "422 if already done"; trd updated). *(owner, 2026-12-19)*
+5. **An Admin's own self check-in needs no approval.** *(owner, 2026-12-19)*
+6. **Built:**
+   - `/me` today card (with the unlinked warning) and Me → Attendance.
+   - HR → Attendance (Admin) and Team → Attendance (Manager): daily list with filters, approve, reject with a note, bulk approve, and the month report with Excel (grid) and PDF (totals).
+   - Admin enters a day (`POST /attendance`, new) or corrects one, always with a reason.
+   - `attendance:close-day [date]`.
+   - The machine routes `/api/iclock/*` answer 501 in plain text. They're public, mounted before the CSRF check, since a device has no login or cookies.
+7. **The month report PDF shows totals only.** A 31-day grid doesn't fit A4 portrait; the Excel file has the full grid.
+
+**Next**
+- Leave PR: leave types seeded from the BD Labour Act, balances, apply/approve/reject/cancel, calendar. An approved leave marks the days On leave.
+
+**Open**
+- Payroll: "Mark paid posts a salary expense", but expenses are M6. Ask the owner when the payroll PR starts.
+
 ## 2026-12-17: M5 HR setup built
 
 **Decided**

@@ -207,7 +207,7 @@ The binding stack, its reasoning and the directory layout are in [trd.md §1–3
 
 ## 10. Open questions (to confirm with the client)
 1. **Self check-in approval.** Should every self check-in need Manager approval, or only late or edited ones? (Current assumption: every one.)
-2. **Check-in restriction.** Should check-in be limited to office Wi-Fi/IP or a GPS radius, or is it open? (Current assumption: open, with the IP address recorded.)
+2. **Check-in restriction.** Should check-in be limited to office Wi-Fi/IP or a GPS radius, or is it open? (Current assumption: open, with the IP address recorded.) **Answered 2026-12-19:** open, with the IP recorded on the day; a limit can come later.
 3. **Payroll deductions.** Is absent or unpaid-leave pay deducted automatically (per-day = gross ÷ days in month), or does Admin enter deductions by hand?
 4. **PO issued → stock.** When materials bought on a PO issued arrive, should they always be received into Engineering's stock, or are some consumed on site without a stock receipt? (The design allows both: a stock receipt is optional per PO issued.)
 5. **Thermal receipts.** Do they need 80 mm receipt printing at the counter, or A4/A5 only? **Answered 2026-12-13:** A4 PDF only for now; 80 mm can come later.
