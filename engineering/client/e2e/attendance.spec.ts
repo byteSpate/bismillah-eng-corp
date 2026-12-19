@@ -6,6 +6,8 @@ import { ADMIN_LOGIN, ADMIN_PASSWORD, CSRF, RUN, login, requireAdmin } from './h
  * Manager approves it on Team → Attendance, and Admin corrects it with a reason and sees the month.
  */
 test.beforeAll(requireAdmin);
+// Two staff logins with password changes plus three UI logins: bcrypt queues under parallel workers.
+test.slow();
 
 const digits = () => String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 

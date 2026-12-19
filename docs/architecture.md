@@ -92,7 +92,7 @@ Cron (cPanel or system) runs `node dist/cli.js <job>` in each app's server folde
 | Inventory | `stock:integrity` | daily 02:00 | Checks `product.stockQty == Σ movements`; notifies Admin on drift |
 | Inventory | `keep-warm` | every 5 min, 08:00–21:00 | Pings `/api/health` so the first sale of the morning isn't a cold start (only needed on hosts that idle the process) |
 | Engineering | `attendance:close-day` | daily 23:55 | Absent for workdays with no punch/leave; flags missing check-outs. *(2026-12-19)* Every active employee on the books that day, self check-in or not; Weekend/Holiday days get a record too. Takes an optional `YYYY-MM-DD` to close a past day |
-| Engineering | `leave:year-rollover` | 1 Jan 00:10 | New-year balances + carry-forward |
+| Engineering | `leave:year-rollover` | 1 Jan 00:10 | New-year balances + carry-forward. *(2026-12-19)* Built: `leave:year-rollover [YYYY]` sets `carriedIn` from last year's unused days for types that carry forward (Earned), capped by `maxAccrual`; other balances need no row, since accrual is computed. Safe to rerun |
 | Engineering | `stock:integrity` | daily 02:00 | As in Inventory, for Engineering's own stock |
 | Engineering | `keep-warm` | every 5 min, 08:00–21:00 | As above |
 | Engineering | `seed`, `logs:prune` | as in Inventory | As above (its seed also adds the leave types) |

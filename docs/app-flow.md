@@ -268,6 +268,8 @@ HR → Attendance → date picker → everyone's status, with filters (Late, Abs
 
 *Edge cases:* overlapping request → blocked. Insufficient balance → blocked ("You have 2.5 days of Casual left"). Back-dated casual leave → blocked; back-dated sick leave is allowed. Maternity for an ineligible gender or service length → blocked. A manager with no manager of their own → their requests go to Admin.
 
+*(2026-12-19)* Also: a pending request holds its days, so the balance shown is what's left after it. An Admin's own leave is recorded as approved. A request that crosses 31 December is split into two. When an approved leave is cancelled, past days go back to what close-day would give them and future days are cleared.
+
 ### 6.5 Payroll (Admin only)
 1. Payroll → salary structures (once per employee; edit when pay changes).
 2. Payroll → **Open month** (e.g. Dec 2026) → the system pulls attendance + leave → a draft list with each line: basic, allowances, deductions, present/absent/leave days, absence deduction, net.
