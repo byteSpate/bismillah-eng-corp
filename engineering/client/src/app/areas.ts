@@ -94,7 +94,7 @@ export const AREAS = {
 export type AreaKey = keyof typeof AREAS;
 
 /** Areas that have a real page; the rest show an empty page until their milestone. */
-export const BUILT_AREAS: readonly AreaKey[] = ['customerOrders', 'challans', 'invoices', 'vendorOrders', 'bills', 'products', 'categories', 'units', 'opening', 'receipts', 'adjust', 'customers', 'suppliers', 'payments', 'assets', 'employees', 'holidays', 'company', 'users', 'vat', 'attendanceRules', 'audit'];
+export const BUILT_AREAS: readonly AreaKey[] = ['customerOrders', 'challans', 'invoices', 'vendorOrders', 'bills', 'products', 'categories', 'units', 'opening', 'receipts', 'adjust', 'customers', 'suppliers', 'payments', 'assets', 'employees', 'holidays', 'attendance', 'me', 'myAttendance', 'teamAttendance', 'company', 'users', 'vat', 'attendanceRules', 'audit'];
 
 /** Areas whose nav link stays highlighted on their sub-pages and detail pages. */
 const PARENT_AREAS: readonly AreaKey[] = ['customerOrders', 'challans', 'invoices', 'vendorOrders', 'bills', 'products', 'receipts', 'adjust', 'customers', 'suppliers', 'payments', 'assets'];

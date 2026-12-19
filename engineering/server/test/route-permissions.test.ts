@@ -61,8 +61,8 @@ describe('route-permission check (default deny, trd.md §5.5)', () => {
     expect(unguarded).toEqual([]);
   });
 
-  it('only login, refresh and health are public', () => {
+  it('only login, refresh, health and the attendance machine push (501 until built) are public', () => {
     const publicRoutes = routes.filter((r) => r.isPublic).map((r) => `${r.method} ${r.path}`);
-    expect(publicRoutes.sort()).toEqual(['GET /*/*/', 'POST /*/*/login', 'POST /*/*/refresh'].sort());
+    expect(publicRoutes.sort()).toEqual(['GET /*/*/', 'POST /*/*/login', 'POST /*/*/refresh', '_ALL /*/cdata', '_ALL /*/getrequest'].sort());
   });
 });
