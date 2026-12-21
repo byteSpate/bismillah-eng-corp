@@ -1,6 +1,8 @@
 import type TestAgent from 'supertest/lib/agent';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { todayBizDate } from '@shared/dates';
+import { runViewSchema, type RunLineView } from '@shared/schemas/payroll';
 import { Attendance } from '../src/modules/attendance/attendance.model';
 import { Expense, ExpenseCategory } from '../src/modules/expenses/expense.model';
 import { LeaveRequest, LeaveType, ensureLeaveTypes } from '../src/modules/leave/leave.model';
@@ -56,19 +58,11 @@ const structure = {
     { kind: 'DEDUCTION', name: 'Advance', amount: '1000' },
   ],
 };
-interface Line {
-  employee: { id: string; name: string };
-  employedDays: number;
-  absentDays: number;
-  unpaidLeaveDays: number;
-  lateDays: number;
-  gross: string;
-  absenceDeduction: string;
-  adjustment: string;
-  net: string;
-}
-const lineOf = (body: { data: { lines: Line[] } }, id: string): Line | undefined =>
-  body.data.lines.find((l) => l.employee.id === id);
+/** A run as the API answers it: checked, so the test never reads an untyped body. */
+const runBody = z.object({ data: runViewSchema });
+type Line = RunLineView;
+const lineOf = (body: unknown, id: string): Line | undefined =>
+  runBody.parse(body).data.lines.find((l) => l.employee.id === id);
 
 describe('M5 payroll calc', () => {
   it('FR-B6-03 pro-rates part months and deducts absent and unpaid days from gross', () => {
