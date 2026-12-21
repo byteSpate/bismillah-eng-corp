@@ -2,6 +2,7 @@ import { RiMore2Line } from '@remixicon/react';
 import { ROLE_LABELS } from '@shared/enums';
 import type { UserView } from '@shared/schemas/users';
 import {
+  Badge,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -36,6 +37,20 @@ export function userColumns(meId: string | undefined, onAction: (action: UserAct
     },
     { key: 'phone', header: 'Phone', cell: (u) => <span className="tabular-nums">{u.phone}</span> },
     { key: 'role', header: 'Role', cell: (u) => ROLE_LABELS[u.role] },
+    {
+      key: 'employee',
+      header: 'Employee',
+      cell: (u) =>
+        u.employee ? (
+          <span>
+            {u.employee.name} <span className="font-mono text-xs text-muted-foreground">{u.employee.code}</span>
+          </span>
+        ) : u.role === 'ADMIN' ? (
+          '—'
+        ) : (
+          <Badge tone="warning">Not linked</Badge>
+        ),
+    },
     {
       key: 'status',
       header: 'Status',

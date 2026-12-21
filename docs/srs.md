@@ -172,30 +172,30 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B4-01](prd.md#b4-attendance-two-sources-self-check-in-first) | Primary, built now: self check-in/out. | M5 | — |
-| [FR-B4-02](prd.md#b4-attendance-two-sources-self-check-in-first) | Secondary, designed now and built later: attendance machine. | M5 | — |
-| [FR-B4-03](prd.md#b4-attendance-two-sources-self-check-in-first) | Each day is marked Present, Late, Absent or On leave (plus Holiday or Weekend). | M5 | — |
-| [FR-B4-04](prd.md#b4-attendance-two-sources-self-check-in-first) | Staff cannot change their own times. | M5 | — |
-| [FR-B4-05](prd.md#b4-attendance-two-sources-self-check-in-first) | The daily list shows everyone to Admin and the team to a Manager. | M5 | — |
+| [FR-B4-01](prd.md#b4-attendance-two-sources-self-check-in-first) | Primary, built now: self check-in/out. | M5 | `engineering/server/test/attendance.e2e.test.ts` (FR-B4-01) and `engineering/client/e2e/attendance.spec.ts` |
+| [FR-B4-02](prd.md#b4-attendance-two-sources-self-check-in-first) | Secondary, designed now and built later: attendance machine. | M5 | Reserved routes (501): `engineering/server/test/attendance.e2e.test.ts` (FR-B4-02); the integration is later |
+| [FR-B4-03](prd.md#b4-attendance-two-sources-self-check-in-first) | Each day is marked Present, Late, Absent or On leave (plus Holiday or Weekend). | M5 | `engineering/server/test/hr-setup.e2e.test.ts` and `engineering/client/e2e/hr-setup.spec.ts` (rules, holidays); `engineering/server/test/attendance.e2e.test.ts` (FR-B4-03: Late, Absent, Weekend, Holiday); On leave comes with leave |
+| [FR-B4-04](prd.md#b4-attendance-two-sources-self-check-in-first) | Staff cannot change their own times. | M5 | `engineering/server/test/attendance.e2e.test.ts` (FR-B4-04, and the 403s in FR-B4-01) and `engineering/client/e2e/attendance.spec.ts` |
+| [FR-B4-05](prd.md#b4-attendance-two-sources-self-check-in-first) | The daily list shows everyone to Admin and the team to a Manager. | M5 | `engineering/server/test/attendance.e2e.test.ts` (FR-B4-05 daily list, approvals, month report and export) and `engineering/client/e2e/attendance.spec.ts` |
 | [FR-B4-06](prd.md#b4-attendance-two-sources-self-check-in-first) | HR for all staff (showroom included) lives in the Engineering app. *(added 2026-12-08)* | M5 | — |
 
 #### B5. Leave (same behaviour as our HRMS)
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B5-01](prd.md#b5-leave-same-behaviour-as-our-hrms) | Admin sets leave types and yearly days per the Bangladesh Labour Act; HRMS leave rules are reused. | M5 | — |
-| [FR-B5-02](prd.md#b5-leave-same-behaviour-as-our-hrms) | An employee picks a type and dates and sends the request. | M5 | — |
-| [FR-B5-03](prd.md#b5-leave-same-behaviour-as-our-hrms) | On approval, the balance updates and attendance for those days shows Leave. | M5 | — |
-| [FR-B5-04](prd.md#b5-leave-same-behaviour-as-our-hrms) | Admin sees all leave in a calendar and has a month report. | M5 | — |
+| [FR-B5-01](prd.md#b5-leave-same-behaviour-as-our-hrms) | Admin sets leave types and yearly days per the Bangladesh Labour Act; HRMS leave rules are reused. | M5 | `engineering/server/test/leave.e2e.test.ts` (FR-B5-01) |
+| [FR-B5-02](prd.md#b5-leave-same-behaviour-as-our-hrms) | An employee picks a type and dates and sends the request. | M5 | `engineering/server/test/leave.e2e.test.ts` (FR-B5-02), `engineering/client/e2e/leave.spec.ts` |
+| [FR-B5-03](prd.md#b5-leave-same-behaviour-as-our-hrms) | On approval, the balance updates and attendance for those days shows Leave. | M5 | `engineering/server/test/leave.e2e.test.ts` (FR-B5-03), `engineering/client/e2e/leave.spec.ts` |
+| [FR-B5-04](prd.md#b5-leave-same-behaviour-as-our-hrms) | Admin sees all leave in a calendar and has a month report. | M5 | `engineering/server/test/leave.e2e.test.ts` (FR-B5-04), `engineering/client/e2e/leave.spec.ts`; the month report is the attendance month report's On leave column (`attendance.e2e.test.ts`) |
 
 #### B6. Payroll (Admin only, invisible to everyone else)
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B6-01](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Only Admin can see or touch salary. | M5 | — |
-| [FR-B6-02](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Admin sets each person's salary: basic, allowances and deductions. | M5 | — |
-| [FR-B6-03](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Monthly payroll run: open month → generate → check → approve → mark Paid → print pay sheet and slips. | M5 | — |
-| [FR-B6-04](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Admin views past months; paid salaries post as a salary expense in Engineering. | M5 | — |
+| [FR-B6-01](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Only Admin can see or touch salary. | M5 | `engineering/server/test/payroll.e2e.test.ts` (FR-B6-01: 403 sweep, no notifications), `engineering/server/test/m5-gate.test.ts` (no notification mentions pay; SC-4 sweep), `engineering/client/e2e/payroll.spec.ts` |
+| [FR-B6-02](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Admin sets each person's salary: basic, allowances and deductions. | M5 | `engineering/server/test/payroll.e2e.test.ts` (FR-B6-02), `engineering/client/e2e/payroll.spec.ts` |
+| [FR-B6-03](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Monthly payroll run: open month → generate → check → approve → mark Paid → print pay sheet and slips. | M5 | `engineering/server/test/payroll.e2e.test.ts` (FR-B6-03), `engineering/server/test/m5-gate.test.ts` (a month from attendance and leave; totals add up), `engineering/client/e2e/payroll.spec.ts` |
+| [FR-B6-04](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Admin views past months; paid salaries post as a salary expense in Engineering. | M5 | `engineering/server/test/payroll.e2e.test.ts` (FR-B6-04), `engineering/client/e2e/payroll.spec.ts` |
 
 #### B7. Parties, payments, expenses and reports (Engineering app)
 
@@ -222,6 +222,6 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | [SC-1](prd.md#8-success-criteria-acceptance-at-the-product-level) | In each app, stock on screen equals the sum of the product's movements, for every product, always. *(changed 2026-12-09)* | M7 | `server/test/stock-ledger.test.ts` "SC-1 …" (the `stock:integrity` job finds drift and notifies Admin); `server/test/m1-gate.test.ts` "SC-1 / FR-A3-05 …" (no drift after every M1 document); Engineering: `engineering/server/test/m4-gate.test.ts` "SC-1 …" (no drift after every M4 document); full check at M7 |
 | [SC-2](prd.md#8-success-criteria-acceptance-at-the-product-level) | No sale (Inventory) or challan (Engineering) can push that app's stock below zero, even under a same-second race. *(changed 2026-12-09)* | M7 | Engineering challans: `engineering/server/test/challans.e2e.test.ts` (SC-2); Inventory sales pending the M7 gate |
 | [SC-3](prd.md#8-success-criteria-acceptance-at-the-product-level) | Every customer and supplier balance can be reproduced from their ledger lines. | M7 | `server/test/stock-ledger.test.ts` "SC-3 …" (cached balance = Σ ledger); Engineering: `engineering/server/test/m4-gate.test.ts` (customer and supplier balance = ledger after the mixed run); full check at M7 |
-| [SC-4](prd.md#8-success-criteria-acceptance-at-the-product-level) | A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly. | M7 | Assets: `engineering/server/test/assets.e2e.test.ts` (FR-B3-06 SC-4) and `engineering/server/test/m4-gate.test.ts` "SC-4 …" (403 on every Engineering business area); payroll at M5; full check at M7 |
+| [SC-4](prd.md#8-success-criteria-acceptance-at-the-product-level) | A Showroom staff or Employee login cannot reach any payroll or asset data, whether through the UI or by calling the API directly. | M7 | Assets: `engineering/server/test/assets.e2e.test.ts` (FR-B3-06 SC-4) and `engineering/server/test/m4-gate.test.ts` "SC-4 …" (403 on every Engineering business area); payroll: `engineering/server/test/payroll.e2e.test.ts` (FR-B6-01) and `engineering/server/test/m5-gate.test.ts` "SC-4 …" (403 on every payroll and HR-admin route, no pay in what Manager and Employee read), `engineering/client/e2e/payroll.spec.ts` (no Payroll in an Employee's menu or page); full check at M7 |
 | [SC-5](prd.md#8-success-criteria-acceptance-at-the-product-level) | All listed documents print as A4 PDFs with logo. | M7 | — |
 | [SC-6](prd.md#8-success-criteria-acceptance-at-the-product-level) | Each app runs within the NFR limits on the client's host and deploys and restarts on its own. | M7 | — |

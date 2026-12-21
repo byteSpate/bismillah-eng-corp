@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ROLES, ROLE_LABELS } from '@shared/enums';
@@ -6,6 +7,7 @@ import { emailSchema, phoneSchema } from '@shared/schemas/common';
 import type { UserView, UserWithTempPassword } from '@shared/schemas/users';
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, Field, Input, Select } from '@ui';
 import { showError } from '../../../lib/errors';
+import { EmployeePicker } from '../../employees/components/employee-picker';
 import { useCreateUser, useUpdateUser } from '../queries';
 
 export const ROLE_OPTIONS = ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }));
@@ -16,10 +18,13 @@ const userFormSchema = z.object({
   phone: phoneSchema,
   email: z.union([z.literal(''), emailSchema]),
   role: z.enum(ROLES),
+  /** Set by the picker; '' = none. */
+  employeeId: z.string(),
 });
 type UserFormInput = z.input<typeof userFormSchema>;
 type UserFormValues = z.output<typeof userFormSchema>;
-const FIELDS = ['name', 'phone', 'email', 'role'] as const;
+const FIELDS = ['name', 'phone', 'email', 'role', 'employeeId'] as const;
+type EmployeeRef = { id: string; code: string; name: string } | null;
 
 export function UserFormDialog({
   user,
@@ -36,6 +41,7 @@ export function UserFormDialog({
 }) {
   const create = useCreateUser();
   const update = useUpdateUser();
+  const [employee, setEmployee] = useState<EmployeeRef>(user?.employee ?? null);
   const form = useForm<UserFormInput, unknown, UserFormValues>({
     resolver: zodResolver(userFormSchema),
     defaultValues: {
@@ -43,6 +49,7 @@ export function UserFormDialog({
       phone: user?.phone ?? '',
       email: user?.email ?? '',
       role: user?.role ?? 'EMPLOYEE',
+      employeeId: user?.employee?.id ?? '',
     },
   });
   const { errors, isSubmitting } = form.formState;
@@ -50,11 +57,15 @@ export function UserFormDialog({
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       if (user) {
-        await update.mutateAsync({ id: user.id, input: { name: values.name, ...(isSelf ? {} : { role: values.role }) } });
+        const linkChanged = values.employeeId !== (user.employee?.id ?? '');
+        await update.mutateAsync({
+          id: user.id,
+          input: { name: values.name, ...(isSelf ? {} : { role: values.role }), ...(linkChanged ? { employeeId: values.employeeId || null } : {}) },
+        });
         onUpdated();
       } else {
-        const { email, ...rest } = values;
-        onCreated(await create.mutateAsync(email ? { ...rest, email } : rest));
+        const { email, employeeId, ...rest } = values;
+        onCreated(await create.mutateAsync({ ...rest, ...(email ? { email } : {}), employeeId: employeeId || null }));
       }
     } catch (err) {
       showError(err, { setError: form.setError, fields: FIELDS });
@@ -109,6 +120,40 @@ export function UserFormDialog({
                 />
               )}
             />
+          </Field>
+          <Field
+            label="Employee (optional)"
+            htmlFor="user-employee"
+            error={errors.employeeId?.message}
+            hint="The staff member this login belongs to. Check-in, leave and the team view need it."
+          >
+            {employee ? (
+              <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+                <span>
+                  <span className="font-semibold">{employee.name}</span>{' '}
+                  <span className="font-mono text-xs text-muted-foreground">{employee.code}</span>
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setEmployee(null);
+                    form.setValue('employeeId', '');
+                  }}
+                >
+                  Remove
+                </Button>
+              </div>
+            ) : (
+              <EmployeePicker
+                id="user-employee"
+                invalid={Boolean(errors.employeeId)}
+                onPick={(e) => {
+                  setEmployee({ id: e.id, code: e.code, name: e.name });
+                  form.setValue('employeeId', e.id);
+                }}
+              />
+            )}
           </Field>
           <DialogFooter>
             <Button variant="outline" onClick={onClose}>

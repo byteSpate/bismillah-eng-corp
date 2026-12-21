@@ -249,6 +249,9 @@ Showroom staff and the Manager do this in the **Engineering app**, with their En
 | Weekend/holiday | Shown as Weekend/Holiday. Check-in is still possible (recorded as present). |
 | Phone clock wrong | Irrelevant, because the server time is used |
 | Day already on approved leave | Check-in allowed; the leave stays and the attendance shows Present (Admin decides on a refund of leave) |
+| Rejected check-in *(owner, 2026-12-19)* | The day counts as Absent; the times stay for the record, and the employee sees the note |
+| Admin's own check-in *(owner, 2026-12-19)* | No approval needed (nobody approves their own day) |
+| Login not linked to an employee | `/me` says "Your login isn't linked to an employee yet; ask Admin" and shows no button |
 
 ### 6.2 Attendance via machine (later)
 The device pushes punches → the system matches the PIN to an employee → the day is built automatically, with no approval needed. Unknown PINs are listed for Admin to map.
@@ -265,6 +268,8 @@ HR → Attendance → date picker → everyone's status, with filters (Late, Abs
 
 *Edge cases:* overlapping request → blocked. Insufficient balance → blocked ("You have 2.5 days of Casual left"). Back-dated casual leave → blocked; back-dated sick leave is allowed. Maternity for an ineligible gender or service length → blocked. A manager with no manager of their own → their requests go to Admin.
 
+*(2026-12-19)* Also: a pending request holds its days, so the balance shown is what's left after it. An Admin's own leave is recorded as approved. A request that crosses 31 December is split into two. When an approved leave is cancelled, past days go back to what close-day would give them and future days are cleared.
+
 ### 6.5 Payroll (Admin only)
 1. Payroll → salary structures (once per employee; edit when pay changes).
 2. Payroll → **Open month** (e.g. Dec 2026) → the system pulls attendance + leave → a draft list with each line: basic, allowances, deductions, present/absent/leave days, absence deduction, net.
@@ -274,6 +279,8 @@ HR → Attendance → date picker → everyone's status, with filters (Late, Abs
 6. Past months: read-only list.
 
 *Edge cases:* opening a month twice → blocked. Unapproved attendance for that month → warning list ("12 pending check-ins"). The Admin can still proceed (pending days count as present). An employee who joined or left mid-month → pro-rated by days employed. **No notification, email or employee-visible artefact is produced at any step.**
+
+*(2026-12-21)* Also: a month can be opened from the current month back, never ahead. A workday not yet closed counts as present, so the current month can be run early and regenerated later. Anyone employed that month but with no salary set is listed as left out. Payroll → Settings holds the absence rule (deduct by default).
 
 ## 7. Cross-cutting UI behaviour and edge cases
 - **Empty states:** every list has one, with the primary action ("No purchases yet. Record a purchase").

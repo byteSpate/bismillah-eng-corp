@@ -7,6 +7,7 @@ import { logger } from './lib/logger';
 import { requireCsrfHeader } from './middlewares/csrf';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler';
 import { requestId } from './middlewares/request-id';
+import { iclockRouter } from './modules/attendance/iclock.routes';
 import { apiRouter } from './routes';
 
 export function createApp(): Express {
@@ -30,6 +31,8 @@ export function createApp(): Express {
 
   // The web server may or may not strip /api before it reaches Node (architecture.md §7).
   const router = apiRouter();
+  // The attendance machine has no cookies or login, so the browser CSRF header doesn't apply (trd.md §5.8).
+  app.use(`${e.API_PREFIX}/iclock`, iclockRouter);
   app.use(e.API_PREFIX, requireCsrfHeader, router);
   app.use(e.API_PREFIX, notFoundHandler);
   app.use(notFoundHandler);

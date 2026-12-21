@@ -6,6 +6,121 @@
 
 ---
 
+## 2026-12-21: M5 gate green
+
+**Decided**
+1. **The M5 test gate passes** on `engineering` (fb01b3d, PR #36 merged) plus a new gate test on `feat/m5-gate`. The M5 row is "as the old M4 gate":
+   - **Late, absent and missing check-out:** `engineering/server/test/m5-gate.test.ts` runs a past month. Admin enters a late day and a day with no check-out. `attendance:close-day` then flags the missing check-out and writes the absence, skips someone not yet employed, and is safe to run twice. Also `attendance.e2e.test.ts`.
+   - **Leave charged-days cases (the ported HRMS rules):** `leave.e2e.test.ts` (FR-B5-01…03). In the gate test, back-dated sick leave and unpaid leave approved by the Manager mark the days On leave; unpaid is refused back-dated until Admin allows it.
+   - **Payroll totals:** the gate test opens the month from that attendance and leave. Each line has the right late, absent, paid and unpaid days and the absence deduction; the joiner is pro-rated; the run's total is the sum of the lines. Mark paid posts one Salary expense for that total and no ledger entry. Also `payroll.e2e.test.ts` (FR-B6-01…04).
+   - **Staff and Employee get 403 on every payroll route and see no payroll UI:** the gate test's sweep, as Manager and Employee, of every payroll route plus the HR-admin writes (employees, attendance entry and correction, holidays, leave types, attendance and payroll settings, assets). An Employee also can't read the team's attendance, balances or calendar. What Manager and Employee can read carries no pay field. The UI half: `client/e2e/payroll.spec.ts` (no Payroll in an Employee's menu; the page is closed to them).
+   - **Nobody hears about salary:** the gate test checks that no notification anyone got mentions pay, while the leave notifications still go out.
+2. **The standing parts:** each feature's API tests and the Playwright suite over all three roles.
+   - The last full Playwright run, recorded in the payroll PR, was 26 of 27. The payroll spec failed there on an ambiguous Month field; it passed on its own after its fix.
+   - No client code changed since then.
+3. **Verified:**
+   - server: typecheck, lint and the full suite (34 files, 236 tests, 2 new);
+   - `check-shared-copies`: 35 match.
+
+**Next**
+- PR `feat/m5-gate` → `engineering`, then PR `engineering` → `main` (M5), then fast-forward `inventory`.
+- M6 (expenses, dashboard, reports).
+
+**Open**
+- The owner still needs to confirm two leave choices: FR-B5-04's month report is the attendance month report, and leave crossing 31 December is split.
+
+---
+
+## 2026-12-21: M5 payroll built
+
+**Decided**
+1. **The expenses models are built now, minimal** (expense categories with a system `Salary`, expenses `EXP-…`). Mark paid posts the Salary expense in the same transaction. Only payroll writes expenses until M6 adds the page and hand entries. Answers the open question in the leave and attendance entries. *(owner, 2026-12-21)*
+2. **Absence is deducted by default** (`payroll.absenceDeduction: PER_DAY_OF_GROSS`); Admin can switch it off under Payroll → Settings. *(owner, 2026-12-21)*
+3. **A month can be opened from the current month back.** Days not yet closed count as present; Regenerate refreshes the draft later. *(owner, 2026-12-21)*
+4. **A run takes everyone employed that month who has a salary set**, active or not, pro-rated by days employed. The draft lists who was left out for having no salary. *(owner, 2026-12-21)*
+5. **Built:**
+   - Payroll page (Admin only) with three tabs: Months (open a month), Salaries (set basic, allowances, deductions) and Settings.
+   - The month page: lines, ± adjustment with a note, Regenerate, Approve (confirm), Mark paid (date, method). Pay sheet and pay slips as PDF, plus Excel.
+   - New `GET /salary-structures`; settings key `payroll`.
+6. **Payroll arithmetic lives in Engineering's `payroll-calc.ts`, not `@shared/calc`.** The calc file is copied from Inventory, and payroll is Engineering only.
+
+**Next**
+- M5 gate: the HR and payroll 403 sweep, the leave and payroll checks, then `engineering` → `main`.
+
+**Open**
+- The owner still needs to confirm two leave choices: FR-B5-04's month report is the attendance month report, and leave crossing 31 December is split.
+- The client's own leave policy and employee list.
+
+---
+
+## 2026-12-19: M5 leave built
+
+**Decided**
+1. **Leave types are seeded with the Bangladesh Labour Act defaults** until the client sends their policy; Admin edits them in Settings → Leave types. *(owner, 2026-12-19)*
+2. **Earned leave builds up at 1 day per 18 days worked** (Present or Late), up to 60 days held. *(owner, 2026-12-19)*
+3. **Casual and Sick are pro-rated by month for joiners** (the join month counts). *(owner, 2026-12-19)*
+4. **Only Earned leave carries over**, by the `leave:year-rollover` job on 1 January. Casual and Sick reset. *(owner, 2026-12-19)*
+5. **An Admin's own leave needs no approval**, as with attendance.
+6. **Built:**
+   - Me → Leave (balances, apply with a live charged-days preview, cancel while pending) and balance cards on `/me`.
+   - Team → Leave approvals (Manager) and HR → Leave (Admin): approve, reject with a reason, Admin cancels approved leave; a month calendar.
+   - Settings → Leave types.
+   - Approval marks the charged days On leave in attendance; the employee and manager get in-app notes.
+   - `GET /leave-requests/preview` (new) and `leave:year-rollover [YYYY]`.
+7. **FR-B5-04's month report is the attendance month report**, whose On leave column counts approved leave. No separate leave report.
+
+**Next**
+- Payroll PR: structures, month run from attendance and leave, adjust, approve, mark paid, pay sheet and slips.
+
+**Open**
+- Payroll: "Mark paid posts a salary expense", but expenses are M6. Ask the owner when the payroll PR starts.
+- The client's own leave policy (still listed as needed): the seeded types change to match it.
+
+---
+
+## 2026-12-19: M5 attendance built
+
+**Decided**
+1. **Self check-in is open; the IP is recorded** (prd §10 Q2 answered). *(owner, 2026-12-19)*
+2. **A rejected self check-in counts as Absent.** The times stay for the record, and the employee gets an in-app note. *(owner, 2026-12-19)*
+3. **close-day covers every active employee on the books**, self check-in or not. Admin enters or corrects the days of staff without self check-in. *(owner, 2026-12-19)*
+4. **A second Check in or Check out tap returns 200 and changes nothing** (app-flow.md §6.1 wins over trd's "422 if already done"; trd updated). *(owner, 2026-12-19)*
+5. **An Admin's own self check-in needs no approval.** *(owner, 2026-12-19)*
+6. **Built:**
+   - `/me` today card (with the unlinked warning) and Me → Attendance.
+   - HR → Attendance (Admin) and Team → Attendance (Manager): daily list with filters, approve, reject with a note, bulk approve, and the month report with Excel (grid) and PDF (totals).
+   - Admin enters a day (`POST /attendance`, new) or corrects one, always with a reason.
+   - `attendance:close-day [date]`.
+   - The machine routes `/api/iclock/*` answer 501 in plain text. They're public, mounted before the CSRF check, since a device has no login or cookies.
+7. **The month report PDF shows totals only.** A 31-day grid doesn't fit A4 portrait; the Excel file has the full grid.
+
+**Next**
+- Leave PR: leave types seeded from the BD Labour Act, balances, apply/approve/reject/cancel, calendar. An approved leave marks the days On leave.
+
+**Open**
+- Payroll: "Mark paid posts a salary expense", but expenses are M6. Ask the owner when the payroll PR starts.
+
+## 2026-12-17: M5 HR setup built
+
+**Decided**
+1. **M5 is built in five PRs**, each from `engineering`:
+   1. HR setup (this one): the user ↔ employee link, a Manager's read of their team, holidays, and the attendance rules setting.
+   2. Attendance: self check-in/out, the `/me` page, approvals (single and bulk), Admin correction with a reason, the `attendance:close-day` CLI job, the month report, and the machine ingestion stub (501).
+   3. Leave: leave types seeded from the BD Labour Act with a settings page, balances, apply/approve/reject/cancel, and the calendar.
+   4. Payroll.
+   5. The M5 gate.
+2. **A login's employee can be set on create and changed or cleared later** (PATCH `/users/:id` `employeeId`). One login per employee; the employee must be active. *(owner, 2026-12-17)*
+3. **The link stays optional.** An unlinked Manager or Employee sees "Your login isn't linked to an employee yet; ask Admin" on `/me` (built with attendance), and the Users list shows "Not linked". An unlinked Manager reads no team. *(owner, 2026-12-17)*
+4. **A Manager reads their team on `/employees`** (`attendance.team`): their reports and themself, never the assets they hold (SC-4). Writes stay Admin only. The M4 gate's 403 sweep now checks a Manager's POST instead of the GET.
+5. **Holidays can be deleted** (no stock or money effect), audited. Every role reads them; Admin writes.
+6. **Settings → Attendance rules** (`attendance` key): office start and end, grace minutes, weekend days (default Friday) and whether self check-ins need approval.
+
+**Next**
+- Attendance PR (item 1.2).
+
+**Open**
+- Payroll: "Mark paid posts a salary expense", but expenses are M6. Ask the owner when the payroll PR starts.
+
 ## 2026-12-17: M4 gate green
 
 **Decided**

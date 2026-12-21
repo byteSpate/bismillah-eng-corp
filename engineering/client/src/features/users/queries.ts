@@ -1,6 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreateUserInput } from '@shared/schemas/users';
-import { usersApi, type UserListParams, type UserUpdate } from './api';
+import { usersApi, type UserCreate, type UserListParams, type UserUpdate } from './api';
 
 export const userKeys = {
   all: ['users'] as const,
@@ -22,7 +21,7 @@ function useInvalidateUsers() {
 
 export function useCreateUser() {
   const invalidate = useInvalidateUsers();
-  return useMutation({ mutationFn: (input: CreateUserInput) => usersApi.create(input), onSuccess: invalidate });
+  return useMutation({ mutationFn: (input: UserCreate) => usersApi.create(input), onSuccess: invalidate });
 }
 
 export function useUpdateUser() {

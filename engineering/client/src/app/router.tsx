@@ -73,6 +73,50 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/stock-adjustments/pages'),
     (m) => m.StockAdjustmentsPage,
   ),
+  attendance: page(
+    () => import('../features/attendance/pages/attendance-page'),
+    (m) => m.AttendancePage,
+  ),
+  teamAttendance: page(
+    () => import('../features/attendance/pages/attendance-page'),
+    (m) => m.TeamAttendancePage,
+  ),
+  me: page(
+    () => import('../features/attendance/pages/me-page'),
+    (m) => m.MePage,
+  ),
+  myAttendance: page(
+    () => import('../features/attendance/pages/my-attendance-page'),
+    (m) => m.MyAttendancePage,
+  ),
+  payroll: page(
+    () => import('../features/payroll/pages/payroll-page'),
+    (m) => m.PayrollPage,
+  ),
+  leave: page(
+    () => import('../features/leave/pages/leave-page'),
+    (m) => m.LeavePage,
+  ),
+  teamLeave: page(
+    () => import('../features/leave/pages/leave-page'),
+    (m) => m.TeamLeavePage,
+  ),
+  myLeave: page(
+    () => import('../features/leave/pages/my-leave-page'),
+    (m) => m.MyLeavePage,
+  ),
+  leaveTypes: page(
+    () => import('../features/leave/pages/leave-types-page'),
+    (m) => m.LeaveTypesPage,
+  ),
+  holidays: page(
+    () => import('../features/holidays/pages/holidays-page'),
+    (m) => m.HolidaysPage,
+  ),
+  attendanceRules: page(
+    () => import('../features/settings/pages/attendance-settings-page'),
+    (m) => m.AttendanceSettingsPage,
+  ),
   assets: page(
     () => import('../features/assets/pages/assets-page'),
     (m) => m.AssetsPage,
@@ -125,6 +169,15 @@ const DETAILS: readonly { path: string; title: string; permission: Permission; P
     Page: page(
       () => import('../features/payments/pages'),
       (m) => m.NewPaymentPage,
+    ),
+  },
+  {
+    path: '/payroll/:id',
+    title: 'Payroll month',
+    permission: 'payroll.manage',
+    Page: page(
+      () => import('../features/payroll/pages/run-page'),
+      (m) => m.RunPage,
     ),
   },
   {

@@ -72,9 +72,9 @@ _id: String               // Inventory: 'company' | 'vat' · Engineering: 'compa
 value: Mixed!
 updatedBy: → User?   updatedAt: Date
 // company    { name, address, phone, email, binNo, logoFile }
-// attendance { officeStart:'09:00', officeEnd:'18:00', graceMinutes:15, weekendDays:[5], requireSelfApproval:true }
+// attendance { officeStart:'09:00', officeEnd:'18:00', graceMinutes:15, weekendDays:[5], requireSelfApproval:true }   // built M5; weekendDays 0=Sunday…6=Saturday
 // vat        { defaultRate:1500, allowedRates:[0,500,750,1000,1500] }
-// payroll    { absenceDeduction:'PER_DAY_OF_GROSS'|'NONE' }
+// payroll    { absenceDeduction:'PER_DAY_OF_GROSS'|'NONE' }   // built M5; default PER_DAY_OF_GROSS (owner 2026-12-21)
 ```
 
 ### counters  (document numbering)
@@ -105,6 +105,7 @@ indexes: { entity:1, entityId:1 }, { actor:1, createdAt:-1 }, { createdAt:-1 }, 
 ```
 user: → User!   kind: String!   title: String!   body: String?   link: String?   readAt: Date?
 // Inventory kinds so far: REFUND_REQUESTED (to each active Admin) · REFUND_DECIDED (to the requester)
+// Engineering kinds so far: ATTENDANCE_REJECTED · LEAVE_REQUESTED (to the manager's login, else each active Admin) · LEAVE_DECIDED (to the employee)
 indexes: { user:1, readAt:1, createdAt:-1 }
 ```
 
@@ -422,6 +423,7 @@ expenses: { expenseNo: String! unique, date: BizDate!, category: → ExpenseCate
             status: DocStatus = ACTIVE }
 indexes (expenses): { date:-1, category:1 }
 ```
+*(2026-12-21)* Engineering's two collections were built early, in M5, so payroll can post its Salary expense (owner). Only payroll writes them for now; the page and hand entries come in M6. `expenses` also has `createdBy → User?` and timestamps, with `{ expenseNo:1 } unique` and `{ payrollRun:1 }` unique when set. Numbers are `EXP-YYYY-NNNNNN`. The seed inserts the system `Salary` category once.
 
 ---
 
@@ -543,6 +545,7 @@ indexes: { manager:1, isActive:1 }, { workUnit:1, isActive:1 }
 ```
 date: BizDate! unique   name: String!
 ```
+*(2026-12-17)* Built in M5 with `createdBy → User?` and timestamps. A holiday has no stock or money effect, so Admin may delete one (audited).
 
 ### attendance  (one doc per employee per day)
 ```
@@ -560,6 +563,8 @@ corrections: [{ by: → User!, at: Date!, before: Mixed!, after: Mixed!, reason:
 indexes: { employee:1, date:1 } unique, { date:1, status:1 }, { approval:1, date:1 }
 ```
 
+*(2026-12-19)* Built in M5. Self check-in and check-out set the day directly (one IN and one OUT punch per day are also saved). A rejected self check-in keeps its times with `status: ABSENT`. `attendance:close-day` upserts Absent / Weekend / Holiday (`source: SYSTEM`) for every active employee on the books that day and sets `missingCheckOut`. `corrections[].before/after` hold `{ checkInAt, checkOutAt, status }`.
+
 ### attendancePunches  (raw punches; the day doc is derived from these)
 ```
 employee: → Employee!   at: Date!   kind: String  // IN | OUT | UNKNOWN
@@ -571,6 +576,8 @@ indexes: { employee:1, at:1, source:1 } unique, { at:1 }
 ```
 serialNo: String! unique   name: String!   isActive: Boolean = true   lastSeenAt: Date?
 ```
+
+*(2026-12-19)* Leave built in M5. Seeded once (insert only, Admin's edits kept): Casual 10 pro-rated · Sick 14 pro-rated, back-dating · Earned 1 day per 18 days worked (Present or Late), whole days, holidays count, 12 months' service, carries 100% up to 60 · Maternity 112 upfront, women, 6 months' service, holidays count, whole days · Unpaid, no limit. `PRO_RATED` = quota × months employed in the year (join month counts) ÷ 12, down to the half day. `leaveBalances.accrued` is computed on read; `used` and `carriedIn` are stored. `leaveRequests` also has `createdBy → User?` and timestamps.
 
 ### leaveTypes  (seeded per the Bangladesh Labour Act; rules ported from HRMS)
 ```
@@ -638,6 +645,8 @@ approvedBy: → User?   approvedAt: Date?   paidBy: → User?   paidAt: Date?
 expense: → Expense?
 ```
 Lines are editable only while the run is DRAFT. Marking a run PAID creates one Salary expense.
+
+*(2026-12-21)* Built in M5. `salaryStructures` also has `updatedBy → User?` and timestamps. `payrollRuns` also has `daysInMonth: Number!`, `createdBy → User?`, `paidDate: BizDate?`, `paidMethod: PaymentMethod?` (not `CREDIT_BALANCE`) and timestamps; each line also has `employedDays: Number!`. Amounts on lines are already pro-rated.
 
 ---
 

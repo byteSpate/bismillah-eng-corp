@@ -165,12 +165,13 @@ describe('M4 gate', () => {
       '/api/bills',
       '/api/payments',
       '/api/assets',
-      '/api/employees',
       '/api/users',
     ];
     for (const role of ['MANAGER', 'EMPLOYEE'] as const) {
       const { agent } = await loginAs(role);
       for (const path of paths) expect((await agent.get(path)).status, `${role} GET ${path}`).toBe(403);
+      // M5: a Manager reads their team on /employees (hr-setup.e2e.test.ts); writes stay Admin only
+      expect((await agent.post('/api/employees').set(CSRF).send({})).status, `${role} POST employee`).toBe(403);
       expect((await agent.post('/api/challans').set(CSRF).set('Idempotency-Key', key()).send({})).status, `${role} POST challan`).toBe(403);
       expect((await agent.post('/api/payments').set(CSRF).set('Idempotency-Key', key()).send({})).status, `${role} POST payment`).toBe(403);
     }

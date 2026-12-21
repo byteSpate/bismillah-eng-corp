@@ -27,7 +27,7 @@ describe('settings (Admin only)', () => {
     const bad = await agent.put('/api/settings/vat').set(CSRF).send({ value: { defaultRate: 1200, allowedRates: [0, 1500] } });
     expect(bad.status).toBe(400);
     expect(bad.body.error.details[0].path).toBe('defaultRate');
-    expect((await agent.get('/api/settings/payroll')).status).toBe(400);
+    expect((await agent.get('/api/settings/no-such-key')).status).toBe(400);
   });
 
   it('403 for Manager and Employee', async () => {
