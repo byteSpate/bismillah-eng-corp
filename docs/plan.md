@@ -6,6 +6,31 @@
 
 ---
 
+## 2026-12-21: M5 gate green
+
+**Decided**
+1. **The M5 test gate passes** on `engineering` (fb01b3d, PR #36 merged) plus a new gate test on `feat/m5-gate`. The M5 row is "as the old M4 gate":
+   - **Late, absent and missing check-out:** `engineering/server/test/m5-gate.test.ts` runs a past month. Admin enters a late day and a day with no check-out. `attendance:close-day` then flags the missing check-out and writes the absence, skips someone not yet employed, and is safe to run twice. Also `attendance.e2e.test.ts`.
+   - **Leave charged-days cases (the ported HRMS rules):** `leave.e2e.test.ts` (FR-B5-01…03). In the gate test, back-dated sick leave and unpaid leave approved by the Manager mark the days On leave; unpaid is refused back-dated until Admin allows it.
+   - **Payroll totals:** the gate test opens the month from that attendance and leave. Each line has the right late, absent, paid and unpaid days and the absence deduction; the joiner is pro-rated; the run's total is the sum of the lines. Mark paid posts one Salary expense for that total and no ledger entry. Also `payroll.e2e.test.ts` (FR-B6-01…04).
+   - **Staff and Employee get 403 on every payroll route and see no payroll UI:** the gate test's sweep, as Manager and Employee, of every payroll route plus the HR-admin writes (employees, attendance entry and correction, holidays, leave types, attendance and payroll settings, assets). An Employee also can't read the team's attendance, balances or calendar. What Manager and Employee can read carries no pay field. The UI half: `client/e2e/payroll.spec.ts` (no Payroll in an Employee's menu; the page is closed to them).
+   - **Nobody hears about salary:** the gate test checks that no notification anyone got mentions pay, while the leave notifications still go out.
+2. **The standing parts:** each feature's API tests and the Playwright suite over all three roles.
+   - The last full Playwright run, recorded in the payroll PR, was 26 of 27. The payroll spec failed there on an ambiguous Month field; it passed on its own after its fix.
+   - No client code changed since then.
+3. **Verified:**
+   - server: typecheck, lint and the full suite (34 files, 236 tests, 2 new);
+   - `check-shared-copies`: 35 match.
+
+**Next**
+- PR `feat/m5-gate` → `engineering`, then PR `engineering` → `main` (M5), then fast-forward `inventory`.
+- M6 (expenses, dashboard, reports).
+
+**Open**
+- The owner still needs to confirm two leave choices: FR-B5-04's month report is the attendance month report, and leave crossing 31 December is split.
+
+---
+
 ## 2026-12-21: M5 payroll built
 
 **Decided**
