@@ -6,6 +6,36 @@
 
 ---
 
+## 2026-12-21: Engineering M6 gate
+
+**Decided**
+1. **The Engineering half of the M6 gate passes** ("each app's report totals reconcile with its seeded scenario") with a new gate test, `engineering/server/test/m6-gate.test.ts`, on `feat/m6-gate` from `engineering` (cc37b81, reports PR #41 merged). It seeds a month through the API:
+   - Opening balances and stock.
+   - Two jobs with challans and invoices, one invoice voided and invoiced again.
+   - Payments in and out, one voided.
+   - A PO with stock, site-material and service lines, billed in two parts, and a bill with no PO.
+   - Expenses, one voided.
+   - The month's payroll, marked paid.
+2. **Each report is checked against something it doesn't compute itself:**
+   - **Receivables and payables:** each party's closing balance today is its cached balance, and the totals are the dashboard's. The first half of the range closes at the second half's opening, and the halves' charged and paid add up to the whole.
+   - **Stock:** each product's closing today is its stock, and the value is stock × average cost. The halves chain.
+   - **Expenses:** the expense list for the range, payroll's salary included.
+   - **Revenue:** the active invoice list for the range.
+   - **Profit and loss:** the owner's rule on hand-worked figures (revenue 1,900; challan goods 750; bill lines not into stock 2,300). The two halves add up to the whole.
+   - **Excel:** each file's total row is the view's total.
+3. **NFR-5, Engineering:** the expenses report and its Excel on 20,000 rows each come back in under 10 s. The whole test, inserting the rows included, took 3.5 s locally. Inventory's half comes with its own reports.
+4. **Verified:** server typecheck and lint, and the gate test (2 of 2).
+   - The full server suite was still running at commit time; its result goes in the PR.
+   - No client code changed since the reports PR (Playwright 30 of 30 there).
+
+**Next**
+- PR `feat/m6-gate` → `engineering`, then PR `engineering` → `main` (M6 Engineering), then fast-forward `inventory`; then Inventory M6 (expenses, dashboard, reports, gate).
+
+**Open**
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-21: Engineering reports built
 
 **Decided**
