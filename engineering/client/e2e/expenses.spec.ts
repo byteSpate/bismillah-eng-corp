@@ -21,7 +21,7 @@ test('FR-B7-03 add a category, record an expense, find it, void it; a Manager ha
 
   await page.getByRole('tab', { name: 'Categories' }).click();
   await page.getByRole('button', { name: 'New category' }).click();
-  await page.getByLabel('Name').fill(name);
+  await page.getByRole('dialog').getByLabel('Name', { exact: true }).fill(name);
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText(`${name} added`)).toBeVisible();
   await expect(page.getByRole('row', { name: /Salary/ }).getByText('Posted by payroll')).toBeVisible();

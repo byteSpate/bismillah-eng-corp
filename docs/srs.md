@@ -203,7 +203,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 |---|---|---|---|
 | [FR-B7-01](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | The Engineering app keeps its own customers (mostly companies) and suppliers/subcontractors, each with a ledger. *(added 2026-12-08)* | M4 | `engineering/server/test/parties.e2e.test.ts`, `ledger.e2e.test.ts`, `ledger.test.ts` "FR-B7-01 …"; `engineering/client/e2e/parties.spec.ts` |
 | [FR-B7-02](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Payments in (against engineering invoices) and out (against bills) are recorded in the Engineering app, with money receipts and … *(added 2026-12-08)* | M4 | `engineering/server/test/payments.e2e.test.ts` (FR-B7-02 Admin only, PDFs); `engineering/client/e2e/payment.spec.ts` |
-| [FR-B7-03](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Engineering expenses, dashboard and reports (receivables, payables, challan cost, P&L) with Excel/PDF. *(added 2026-12-08)* | M6 | Expenses: `engineering/server/test/expenses.e2e.test.ts` (FR-B7-03), `engineering/client/e2e/expenses.spec.ts`; dashboard and reports to come |
+| [FR-B7-03](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Engineering expenses, dashboard and reports (receivables, payables, challan cost, P&L) with Excel/PDF. *(added 2026-12-08)* | M6 | Expenses: `engineering/server/test/expenses.e2e.test.ts` (FR-B7-03), `engineering/client/e2e/expenses.spec.ts`; dashboard: `engineering/server/test/dashboard.e2e.test.ts` (FR-B7-03), `engineering/client/e2e/dashboard.spec.ts`; reports to come |
 
 #### B8. Engineering stock
 
