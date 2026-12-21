@@ -18,7 +18,7 @@ Each app has its **own login, users and session**. Signing in to one doesn't sig
 
 | Role | Inventory app landing | Engineering app landing |
 |---|---|---|
-| Admin | `/dashboard` (showroom) | `/dashboard` (jobs, receivables, today's attendance) |
+| Admin | `/dashboard` (showroom) | `/dashboard` (jobs, receivables, payables, today's attendance and approvals waiting; owner 2026-12-21. Each card links to its list. A banner says "Opening balance not locked" until opening is locked) |
 | Manager | `/dashboard` (showroom) | `/me` + team widgets (pending leave and check-ins) |
 | Showroom staff | `/pos` (new sale) | `/me` (check-in/out card, leave balance, my requests) |
 | Employee | no account | `/me` |
@@ -221,7 +221,7 @@ The two apps don't talk to each other. When the firm takes goods from the showro
 4. When goods arrive: **Stock → Receipts → New** (from the PO issued, which pre-fills its goods lines, or standalone, e.g. goods bought from the showroom) → qty + unit cost → save → Engineering stock goes up. Goods consumed on site can skip the receipt.
 
 ### 5.2a Expenses and reports
-**Expenses → New** (category, amount, method) for office and job costs. Payroll's salary expense is posted here automatically when a month is marked paid. **Reports**: receivables, payables, expenses, cost of challan goods, stock and profit and loss, each with Excel/PDF export.
+**Expenses → New** (category, amount, method) for office and job costs. Payroll's salary expense is posted here automatically when a month is marked paid. *(2026-12-21, M6)* Expenses has two tabs: the list (search, category, method and date filters; void with a reason) and Categories (add, rename, switch off). `Salary` belongs to payroll: it can't be picked for a hand entry, renamed or switched off, and its expense links to its month and can't be voided here. **Reports**: receivables, payables, expenses, cost of challan goods, stock and profit and loss, each with Excel/PDF export. *(2026-12-21, M6)* Reports (Admin) → pick a report (profit and loss first) → a date range (Today, Yesterday, This month, the default, Last month, or From/To) → the table on screen → **Excel / PDF**. The report and the range stay in the address, so a link reopens it. Party names, challans and products link to their pages.
 
 ### 5.3 Assets
 Assets → Add (tag, name, type, serial) → status **In store**. **Assign** → pick an employee + date → **In use**. **Return** → date → **In store** or **In repair**. Mark **Sold/Lost** from the menu. The detail page shows the full holder history. Excel import/export is available from the list.

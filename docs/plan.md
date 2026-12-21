@@ -6,6 +6,112 @@
 
 ---
 
+## 2026-12-21: Engineering M6 gate
+
+**Decided**
+1. **The Engineering half of the M6 gate passes** ("each app's report totals reconcile with its seeded scenario") with a new gate test, `engineering/server/test/m6-gate.test.ts`, on `feat/m6-gate` from `engineering` (cc37b81, reports PR #41 merged). It seeds a month through the API:
+   - Opening balances and stock.
+   - Two jobs with challans and invoices, one invoice voided and invoiced again.
+   - Payments in and out, one voided.
+   - A PO with stock, site-material and service lines, billed in two parts, and a bill with no PO.
+   - Expenses, one voided.
+   - The month's payroll, marked paid.
+2. **Each report is checked against something it doesn't compute itself:**
+   - **Receivables and payables:** each party's closing balance today is its cached balance, and the totals are the dashboard's. The first half of the range closes at the second half's opening, and the halves' charged and paid add up to the whole.
+   - **Stock:** each product's closing today is its stock, and the value is stock × average cost. The halves chain.
+   - **Expenses:** the expense list for the range, payroll's salary included.
+   - **Revenue:** the active invoice list for the range.
+   - **Profit and loss:** the owner's rule on hand-worked figures (revenue 1,900; challan goods 750; bill lines not into stock 2,300). The two halves add up to the whole.
+   - **Excel:** each file's total row is the view's total.
+3. **NFR-5, Engineering:** the expenses report and its Excel on 20,000 rows each come back in under 10 s. The whole test, inserting the rows included, took 3.5 s locally. Inventory's half comes with its own reports.
+4. **Verified:** server typecheck and lint, and the gate test (2 of 2).
+   - The full server suite was still running at commit time; its result goes in the PR.
+   - No client code changed since the reports PR (Playwright 30 of 30 there).
+
+**Next**
+- PR `feat/m6-gate` → `engineering`, then PR `engineering` → `main` (M6 Engineering), then fast-forward `inventory`; then Inventory M6 (expenses, dashboard, reports, gate).
+
+**Open**
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
+## 2026-12-21: Engineering reports built
+
+**Decided**
+1. **What the Engineering reports show** *(owner, 2026-12-21; the docs named the reports but not their columns)*:
+   - **Receivables and payables: period movement.** Per party: the balance before the start date, invoiced (or billed) in the range, paid in it, and the balance at the end. Parties with nothing to show are left out.
+   - **Stock: movement plus today's cost.** Per product: opening, in, out and closing quantity for the range from the stock history; value = closing × the product's current average cost (past average costs aren't kept).
+   - **P&L bill lines "that didn't go into stock":** every bill line except one billed against a PO goods line with a product. So service lines, free-text lines and goods without a product count, without VAT, by bill date.
+2. **The Engineering P&L rule is written in trd.md §5.3.** It replaces the old "− bills" there with the owner's rule from the entry below (revenue without VAT − challan goods at cost − bill lines not into stock − expenses).
+3. **My calls where the docs were silent:**
+   - Every report needs `from` and `to` (`from ≤ to`); the page opens on profit and loss for this month.
+   - Voided documents never count; a void's ledger reversal counts on its own date in the dues reports.
+   - Payments are told apart from charges by their ledger reference; an opening entry dated inside the range counts as charged.
+   - The expenses report lists every expense and the totals by category; the challan cost report shows whether each challan is invoiced.
+   - Excel files are `<report>-<from>-to-<to>.xlsx`, with a total row; the PDF uses the one pdfkit kit with the period in the header.
+4. Dashboard PR #40 merged into `engineering` (1cc9f87).
+
+**Next**
+- Engineering M6 gate: NFR-5 (a report and its Excel on ≤ 20k rows in < 10 s) is checked there; then PR `engineering` → `main` (M6 Engineering), then Inventory M6.
+
+**Open**
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
+## 2026-12-21: Engineering dashboard built
+
+**Decided**
+1. **What the Engineering Admin dashboard shows** *(owner, 2026-12-21; app-flow.md only said "jobs, receivables, today's attendance")*:
+   - Jobs: open jobs by state, and challans not yet invoiced (count and value at the order's rates).
+   - Receivables: total customer dues, overdue invoices, the top 5 customers by due.
+   - Payables: total supplier dues.
+   - Today's attendance: present, late, absent, on leave, not checked in, plus check-ins and leave waiting for approval.
+   - Each card links to the list behind it.
+2. **My calls where the docs were silent:**
+   - The "Opening balance not locked" banner (app-flow.md §4.1) shows on this dashboard too, until Engineering's opening is locked.
+   - `GET /dashboard` uses `reports.all` (Admin only), like the area already did.
+   - Advances (negative balances) are left out of receivables and payables.
+3. Expenses PR #39 merged into `engineering` (cf5c7bd).
+4. `expenses.spec.ts` now finds the category Name box inside the dialog: on a database reused from an earlier run, a "Rename Fuel …" button matched too.
+
+**Next**
+- Engineering reports PR (write the P&L rule in trd.md), then the Engineering M6 gate, then Inventory M6.
+
+**Open**
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
+## 2026-12-21: M6 started: Engineering expenses built
+
+**Decided**
+1. **Engineering goes first in M6, then Inventory.** *(owner, 2026-12-21)*
+2. **Each app's M6 is four PRs from its app branch:** expenses, dashboard, reports, then the gate. *(owner, 2026-12-21)*
+3. **Engineering profit and loss for a date range** *(owner, 2026-12-21)*:
+   - Revenue: invoices without VAT.
+   - Minus the stock cost of goods sent on challans.
+   - Minus bill lines that didn't go into stock.
+   - Minus expenses, salary included.
+   - Built in the reports PR; trd.md gets the rule then.
+4. **Engineering expenses built** (the docs were silent on these points; my calls, kept small):
+   - Admin only (`expenses.manage`); void needs `records.void`.
+   - A hand entry can't use the `Salary` category, since payroll posts that one.
+   - Payroll's Salary expense links to its month and can't be voided here.
+   - Categories are renamed or switched off, never deleted.
+   - Expenses are voided with a reason, never edited or deleted.
+   - New: category `isActive` and expense `void`; trd, schema and app-flow updated.
+5. **prd.md §10 question 3 (payroll deductions) marked answered**, from the payroll entry below.
+
+**Next**
+- Engineering dashboard PR, then reports, then the Engineering M6 gate.
+
+**Open**
+- The owner still needs to confirm two leave choices: FR-B5-04's month report is the attendance month report, and leave crossing 31 December is split.
+
+---
+
 ## 2026-12-21: M5 gate green
 
 **Decided**

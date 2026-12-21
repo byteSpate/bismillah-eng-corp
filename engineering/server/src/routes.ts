@@ -10,6 +10,9 @@ import { employeesRouter } from './modules/employees/employees.routes';
 import { holidaysRouter } from './modules/holidays/holidays.routes';
 import { attendanceRouter } from './modules/attendance/attendance.routes';
 import { payrollRunsRouter, salaryStructuresRouter } from './modules/payroll/payroll.routes';
+import { dashboardRouter } from './modules/dashboard/dashboard.routes';
+import { reportsRouter } from './modules/reports/reports.routes';
+import { expenseCategoriesRouter, expensesRouter } from './modules/expenses/expenses.routes';
 import {
   leaveBalancesRouter,
   leaveCalendarRouter,
@@ -63,6 +66,10 @@ export function apiRouter(): Router {
   router.use('/leave-calendar', leaveCalendarRouter);
   router.use('/salary-structures', salaryStructuresRouter);
   router.use('/payroll-runs', payrollRunsRouter);
+  router.use('/expense-categories', expenseCategoriesRouter);
+  router.use('/expenses', expensesRouter);
+  router.use('/dashboard', dashboardRouter);
+  router.use('/reports', reportsRouter);
   router.use('/files', filesRouter);
   return router;
 }

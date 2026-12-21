@@ -47,7 +47,7 @@ A classic SRS (IEEE 830 / ISO 29148) has the chapters on the left. In this proje
 | [NFR-2](trd.md#4-non-functional-requirements) | List endpoints (≤ 50 rows), p95 < 400 ms | M1 | `server/test/m1-gate.test.ts` "NFR-2 …" (13 list endpoints × 20 runs over 4,000 products, in-memory DB; measure p95 on the host at deploy) |
 | [NFR-3](trd.md#4-non-functional-requirements) | Create sale (≤ 30 lines) incl. stock, ledger and number, p95 < 1 s | M2 | `server/test/m2-gate.test.ts` "NFR-3 sale speed" (20 sales of 30 lines, in-memory DB; measured again on the host at deploy) |
 | [NFR-4](trd.md#4-non-functional-requirements) | PDF documents < 1.5 s | M2 | `server/test/m2-gate.test.ts` "NFR-4 PDF speed" (8 documents, 5 runs each; measured again on the host at deploy) |
-| [NFR-5](trd.md#4-non-functional-requirements) | Reports and Excel (≤ 20k rows) < 10 s, streamed | M6 | — |
+| [NFR-5](trd.md#4-non-functional-requirements) | Reports and Excel (≤ 20k rows) < 10 s, streamed | M6 | Engineering: `engineering/server/test/m6-gate.test.ts` (NFR-5: the expenses report and its Excel on 20,000 rows); Inventory to come |
 | [NFR-6](trd.md#4-non-functional-requirements) | Cold start after idle < 4 s | Deploy | — |
 | [NFR-7](trd.md#4-non-functional-requirements) | API memory < 300 MB RSS | Deploy | — |
 | [NFR-8](trd.md#4-non-functional-requirements) | Initial web bundle < 250 KB gzip, feature routes lazy | M7 | — |
@@ -203,7 +203,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 |---|---|---|---|
 | [FR-B7-01](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | The Engineering app keeps its own customers (mostly companies) and suppliers/subcontractors, each with a ledger. *(added 2026-12-08)* | M4 | `engineering/server/test/parties.e2e.test.ts`, `ledger.e2e.test.ts`, `ledger.test.ts` "FR-B7-01 …"; `engineering/client/e2e/parties.spec.ts` |
 | [FR-B7-02](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Payments in (against engineering invoices) and out (against bills) are recorded in the Engineering app, with money receipts and … *(added 2026-12-08)* | M4 | `engineering/server/test/payments.e2e.test.ts` (FR-B7-02 Admin only, PDFs); `engineering/client/e2e/payment.spec.ts` |
-| [FR-B7-03](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Engineering expenses, dashboard and reports (receivables, payables, challan cost, P&L) with Excel/PDF. *(added 2026-12-08)* | M6 | — |
+| [FR-B7-03](prd.md#b7-parties-payments-expenses-and-reports-engineering-app) | Engineering expenses, dashboard and reports (receivables, payables, challan cost, P&L) with Excel/PDF. *(added 2026-12-08)* | M6 | Expenses: `engineering/server/test/expenses.e2e.test.ts` (FR-B7-03), `engineering/client/e2e/expenses.spec.ts`; dashboard: `engineering/server/test/dashboard.e2e.test.ts` (FR-B7-03), `engineering/client/e2e/dashboard.spec.ts`; reports: `engineering/server/test/reports.e2e.test.ts` (FR-B7-03), `engineering/client/e2e/reports.spec.ts`; the M6 gate reconciliation `engineering/server/test/m6-gate.test.ts` |
 
 #### B8. Engineering stock
 
@@ -213,7 +213,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | [FR-B8-02](prd.md#b8-engineering-stock-added-2026-12-09) | Engineering opening stock and opening dues: draft, lock, changes with reason. *(added 2026-12-09)* | M4 | Stock: `engineering/server/test/opening.test.ts`, `opening.e2e.test.ts` "FR-B8-02 …"; `engineering/client/e2e/opening.spec.ts`. Opening dues: `engineering/server/test/opening.test.ts` "FR-B8-02: lock posts stock and dues …", "… an opening due changes only through a change with a reason" |
 | [FR-B8-03](prd.md#b8-engineering-stock-added-2026-12-09) | Stock receipt adds stock (qty, unit cost), linked to a PO issued or standalone. *(added 2026-12-09)* | M4 | Standalone: `engineering/server/test/stock-receipts.e2e.test.ts` "FR-B8-03 …"; `engineering/client/e2e/stock-receipt.spec.ts`. From a PO issued: — (with purchasing) |
 | [FR-B8-04](prd.md#b8-engineering-stock-added-2026-12-09) | Live stock, low-stock warning, stock history, Admin adjustment with reason. *(added 2026-12-09)* | M4 | `engineering/server/test/stock.test.ts` "FR-B8-04 …", `stock-adjustments.test.ts`, `stock-adjustments.e2e.test.ts`; `engineering/client/e2e/stock-adjustment.spec.ts` |
-| [FR-B8-05](prd.md#b8-engineering-stock-added-2026-12-09) | Stock report (qty and value) with Excel/PDF. *(added 2026-12-09)* | M6 | — |
+| [FR-B8-05](prd.md#b8-engineering-stock-added-2026-12-09) | Stock report (qty and value) with Excel/PDF. *(added 2026-12-09)* | M6 | `engineering/server/test/reports.e2e.test.ts` (FR-B8-05 stock and exports), `engineering/client/e2e/reports.spec.ts`, `engineering/server/test/m6-gate.test.ts` |
 
 ### 3.3 Success criteria
 
