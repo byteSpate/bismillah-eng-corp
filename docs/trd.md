@@ -146,7 +146,7 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
 - **Payment status:** paid 0 → `DUE`; partly paid → `PARTIAL`; paid ≥ total → `PAID`.
 - **Attendance:** late if check-in > office start + grace (Asia/Dhaka).
 - **Leave charged days:** inclusive days minus weekends/holidays (unless the type counts holidays), with halves as 0.5. Ported from HRMS.
-- **Payroll:** `gross = basic + allowances`; `net = gross − deductions − absenceDeduction + adjustment`. `absenceDeduction = gross / daysInMonth × (absent + unpaid leave days)` when enabled in settings.
+- **Payroll:** `gross = basic + allowances`; `net = gross − deductions − absenceDeduction + adjustment`. `absenceDeduction = gross / daysInMonth × (absent + unpaid leave days)` when enabled in settings. *(2026-12-21)* On by default (owner). Someone employed part of the month gets basic and each component × days employed ÷ days in month. Rounded to the paisa. It lives in Engineering's `payroll-calc.ts`, since `@shared/calc` is a copied file and payroll is Engineering only.
 
 ### 5.4 Time and format
 - Server `TZ=Asia/Dhaka`. Instants are stored as UTC `Date`; business dates as a `'YYYY-MM-DD'` string (computed in Asia/Dhaka, so date ranges never shift).
@@ -514,12 +514,13 @@ Showroom staff use the Engineering app as **E** (Employee) here; the showroom Ma
 #### Payroll (Admin only; every other role gets 403) [Engineering]
 | Method | Path | Notes |
 |---|---|---|
-| GET/PUT | `/salary-structures/:employeeId` | `{ basic, effectiveFrom, components:[{ kind, name, amount }] }` |
-| GET/POST | `/payroll-runs` | `{ month:"2026-12" }` → DRAFT with lines pulled from attendance + leave |
-| GET | `/payroll-runs/:id` | |
-| PATCH | `/payroll-runs/:id/lines/:employeeId` | `{ adjustment, adjustmentNote }` (DRAFT only) |
-| POST | `/payroll-runs/:id/regenerate`, `/payroll-runs/:id/approve`, `/payroll-runs/:id/mark-paid` (`{ date, method }`) | |
-| GET | `/payroll-runs/:id/pay-sheet.pdf`, `/payroll-runs/:id/payslips.pdf`, `/payroll-runs/:id/export.xlsx` | |
+| GET | `/salary-structures` | *(2026-12-21, M5, new)* Every employee, active first: `[{ employee{id,code,name,designation,isActive}, structure: { basic, effectiveFrom, components[], gross, net, updatedAt } \| null }]` |
+| GET/PUT | `/salary-structures/:employeeId` | `{ basic, effectiveFrom, components:[{ kind, name, amount }] }`. *(2026-12-21)* Money as decimal strings; basic above 0; up to 20 components; deductions above basic + allowances → `400`. PUT upserts and audits |
+| GET/POST | `/payroll-runs` | `{ month:"2026-12" }` → DRAFT with lines pulled from attendance + leave. *(2026-12-21)* → 201. A month after the current one → `400`; already open → `409 DUPLICATE`. Lines: everyone employed some day of the month (join/exit dates) with a salary structure, pro-rated by days employed. A workday with no record yet counts as present, as do pending check-ins. GET lists `[{ id, month, state, workingDays, daysInMonth, lineCount, totalNet, approvedAt, paidAt, expenseNo }]`, newest month first |
+| GET | `/payroll-runs/:id` | *(2026-12-21)* The summary plus `lines[{ employee, employedDays, basic, allowancesTotal, deductionsTotal, presentDays, absentDays, paidLeaveDays, unpaidLeaveDays, lateDays, absenceDeduction, adjustment, adjustmentNote, gross, net, components[] }]`, `pendingApprovals` (the month's pending check-ins), `skipped[]` (employed, no structure; drafts only) and `paid{date,method}` |
+| PATCH | `/payroll-runs/:id/lines/:employeeId` | `{ adjustment, adjustmentNote }` (DRAFT only). *(2026-12-21)* Signed amount ("-500"); a non-zero one needs a note (3+ chars); a net below zero → `400`; not a draft → `422` |
+| POST | `/payroll-runs/:id/regenerate`, `/payroll-runs/:id/approve`, `/payroll-runs/:id/mark-paid` (`{ date, method }`) | *(2026-12-21)* Regenerate (draft only, else `422`) rebuilds the lines and keeps each adjustment. Approve: draft → APPROVED (again → `409 ALREADY_DECIDED`; no lines or a net below zero → `422`). Mark paid: APPROVED → PAID (a draft → `422`, paid → `409`); `date` not in the future and not before the month (`400`); `method` any but `CREDIT_BALANCE`. It posts one Salary expense `EXP-…` for `totalNet` in the same transaction. No step notifies anyone |
+| GET | `/payroll-runs/:id/pay-sheet.pdf`, `/payroll-runs/:id/payslips.pdf`, `/payroll-runs/:id/export.xlsx` | *(2026-12-21)* A4: the sheet is one row per person with the total in words; the slips are one page each. `Cache-Control: no-store`. Settings key `payroll` (`GET/PUT /settings/payroll`) holds the absence rule |
 
 #### Files and health [Both]
 | GET | `/files/:id` | permission checked through the owning record (`CUSTOMER_ORDER` → `eng.manage`; other owners → 403 until built). Sent inline under its uploaded name with `nosniff`; stored as a random name in `APP_DATA_DIR/uploads` |

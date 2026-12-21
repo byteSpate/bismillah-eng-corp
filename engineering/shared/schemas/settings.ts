@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { emailSchema } from './common';
 
-export const SETTING_KEYS = ['company', 'vat', 'attendance'] as const;
+export const SETTING_KEYS = ['company', 'vat', 'attendance', 'payroll'] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export const settingKeyParamsSchema = z.object({ key: z.enum(SETTING_KEYS) });
 
@@ -47,19 +47,27 @@ export const attendanceSettingSchema = z
   .refine((v) => v.officeEnd > v.officeStart, { path: ['officeEnd'], error: 'Office end must be after office start' });
 export type AttendanceSetting = z.infer<typeof attendanceSettingSchema>;
 
+/** Payroll (trd.md §5.3): whether absent and unpaid-leave days come off pay (owner 2026-12-21: on by default). */
+export const ABSENCE_DEDUCTIONS = ['PER_DAY_OF_GROSS', 'NONE'] as const;
+export const payrollSettingSchema = z.object({ absenceDeduction: z.enum(ABSENCE_DEDUCTIONS) });
+export type PayrollSetting = z.infer<typeof payrollSettingSchema>;
+
 export const SETTING_SCHEMAS = {
   company: companySettingSchema,
   vat: vatSettingSchema,
   attendance: attendanceSettingSchema,
+  payroll: payrollSettingSchema,
 } as const;
 export interface SettingValues {
   company: CompanySetting;
   vat: VatSetting;
   attendance: AttendanceSetting;
+  payroll: PayrollSetting;
 }
 
 export const SETTING_DEFAULTS: SettingValues = {
   company: { name: 'Bismillah Engineering Corporation', address: '', phone: '', email: '', binNo: '', logoFile: null },
   vat: { defaultRate: 1500, allowedRates: [0, 500, 750, 1000, 1500] },
   attendance: { officeStart: '09:00', officeEnd: '18:00', graceMinutes: 15, weekendDays: [5], requireSelfApproval: true },
+  payroll: { absenceDeduction: 'PER_DAY_OF_GROSS' },
 };

@@ -74,7 +74,7 @@ updatedBy: → User?   updatedAt: Date
 // company    { name, address, phone, email, binNo, logoFile }
 // attendance { officeStart:'09:00', officeEnd:'18:00', graceMinutes:15, weekendDays:[5], requireSelfApproval:true }   // built M5; weekendDays 0=Sunday…6=Saturday
 // vat        { defaultRate:1500, allowedRates:[0,500,750,1000,1500] }
-// payroll    { absenceDeduction:'PER_DAY_OF_GROSS'|'NONE' }
+// payroll    { absenceDeduction:'PER_DAY_OF_GROSS'|'NONE' }   // built M5; default PER_DAY_OF_GROSS (owner 2026-12-21)
 ```
 
 ### counters  (document numbering)
@@ -423,6 +423,7 @@ expenses: { expenseNo: String! unique, date: BizDate!, category: → ExpenseCate
             status: DocStatus = ACTIVE }
 indexes (expenses): { date:-1, category:1 }
 ```
+*(2026-12-21)* Engineering's two collections were built early, in M5, so payroll can post its Salary expense (owner). Only payroll writes them for now; the page and hand entries come in M6. `expenses` also has `createdBy → User?` and timestamps, with `{ expenseNo:1 } unique` and `{ payrollRun:1 }` unique when set. Numbers are `EXP-YYYY-NNNNNN`. The seed inserts the system `Salary` category once.
 
 ---
 
@@ -644,6 +645,8 @@ approvedBy: → User?   approvedAt: Date?   paidBy: → User?   paidAt: Date?
 expense: → Expense?
 ```
 Lines are editable only while the run is DRAFT. Marking a run PAID creates one Salary expense.
+
+*(2026-12-21)* Built in M5. `salaryStructures` also has `updatedBy → User?` and timestamps. `payrollRuns` also has `daysInMonth: Number!`, `createdBy → User?`, `paidDate: BizDate?`, `paidMethod: PaymentMethod?` (not `CREDIT_BALANCE`) and timestamps; each line also has `employedDays: Number!`. Amounts on lines are already pro-rated.
 
 ---
 

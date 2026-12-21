@@ -89,6 +89,10 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/attendance/pages/my-attendance-page'),
     (m) => m.MyAttendancePage,
   ),
+  payroll: page(
+    () => import('../features/payroll/pages/payroll-page'),
+    (m) => m.PayrollPage,
+  ),
   leave: page(
     () => import('../features/leave/pages/leave-page'),
     (m) => m.LeavePage,
@@ -165,6 +169,15 @@ const DETAILS: readonly { path: string; title: string; permission: Permission; P
     Page: page(
       () => import('../features/payments/pages'),
       (m) => m.NewPaymentPage,
+    ),
+  },
+  {
+    path: '/payroll/:id',
+    title: 'Payroll month',
+    permission: 'payroll.manage',
+    Page: page(
+      () => import('../features/payroll/pages/run-page'),
+      (m) => m.RunPage,
     ),
   },
   {
