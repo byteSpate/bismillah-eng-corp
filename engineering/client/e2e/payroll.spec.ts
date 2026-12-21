@@ -109,7 +109,7 @@ test('FR-B6-01 FR-B6-02 FR-B6-03 FR-B6-04 salary, open month, adjust, approve, m
   // Open the month → the run page
   await page.getByRole('tab', { name: 'Months' }).click();
   await page.getByRole('button', { name: 'Open month' }).click();
-  await page.getByLabel('Month').fill(MONTH);
+  await page.getByRole('dialog').getByLabel('Month').fill(MONTH);
   await page.getByRole('dialog').getByRole('button', { name: 'Open month' }).click();
   await expect(page.getByRole('heading', { name: `Payroll · ${MONTH_TEXT}` })).toBeVisible();
   const row = page.getByRole('row', { name: new RegExp(name) });
