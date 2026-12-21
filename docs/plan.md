@@ -6,6 +6,34 @@
 
 ---
 
+## 2026-12-21: M6 started: Engineering expenses built
+
+**Decided**
+1. **Engineering goes first in M6, then Inventory.** *(owner, 2026-12-21)*
+2. **Each app's M6 is four PRs from its app branch:** expenses, dashboard, reports, then the gate. *(owner, 2026-12-21)*
+3. **Engineering profit and loss for a date range** *(owner, 2026-12-21)*:
+   - Revenue: invoices without VAT.
+   - Minus the stock cost of goods sent on challans.
+   - Minus bill lines that didn't go into stock.
+   - Minus expenses, salary included.
+   - Built in the reports PR; trd.md gets the rule then.
+4. **Engineering expenses built** (the docs were silent on these points; my calls, kept small):
+   - Admin only (`expenses.manage`); void needs `records.void`.
+   - A hand entry can't use the `Salary` category, since payroll posts that one.
+   - Payroll's Salary expense links to its month and can't be voided here.
+   - Categories are renamed or switched off, never deleted.
+   - Expenses are voided with a reason, never edited or deleted.
+   - New: category `isActive` and expense `void`; trd, schema and app-flow updated.
+5. **prd.md §10 question 3 (payroll deductions) marked answered**, from the payroll entry below.
+
+**Next**
+- Engineering dashboard PR, then reports, then the Engineering M6 gate.
+
+**Open**
+- The owner still needs to confirm two leave choices: FR-B5-04's month report is the attendance month report, and leave crossing 31 December is split.
+
+---
+
 ## 2026-12-21: M5 gate green
 
 **Decided**
