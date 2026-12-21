@@ -6,6 +6,30 @@
 
 ---
 
+## 2026-12-21: Engineering reports built
+
+**Decided**
+1. **What the Engineering reports show** *(owner, 2026-12-21; the docs named the reports but not their columns)*:
+   - **Receivables and payables: period movement.** Per party: the balance before the start date, invoiced (or billed) in the range, paid in it, and the balance at the end. Parties with nothing to show are left out.
+   - **Stock: movement plus today's cost.** Per product: opening, in, out and closing quantity for the range from the stock history; value = closing × the product's current average cost (past average costs aren't kept).
+   - **P&L bill lines "that didn't go into stock":** every bill line except one billed against a PO goods line with a product. So service lines, free-text lines and goods without a product count, without VAT, by bill date.
+2. **The Engineering P&L rule is written in trd.md §5.3.** It replaces the old "− bills" there with the owner's rule from the entry below (revenue without VAT − challan goods at cost − bill lines not into stock − expenses).
+3. **My calls where the docs were silent:**
+   - Every report needs `from` and `to` (`from ≤ to`); the page opens on profit and loss for this month.
+   - Voided documents never count; a void's ledger reversal counts on its own date in the dues reports.
+   - Payments are told apart from charges by their ledger reference; an opening entry dated inside the range counts as charged.
+   - The expenses report lists every expense and the totals by category; the challan cost report shows whether each challan is invoiced.
+   - Excel files are `<report>-<from>-to-<to>.xlsx`, with a total row; the PDF uses the one pdfkit kit with the period in the header.
+4. Dashboard PR #40 merged into `engineering` (1cc9f87).
+
+**Next**
+- Engineering M6 gate: NFR-5 (a report and its Excel on ≤ 20k rows in < 10 s) is checked there; then PR `engineering` → `main` (M6 Engineering), then Inventory M6.
+
+**Open**
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-21: Engineering dashboard built
 
 **Decided**

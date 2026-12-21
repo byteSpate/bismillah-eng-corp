@@ -93,6 +93,10 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/dashboard/pages/dashboard-page'),
     (m) => m.DashboardPage,
   ),
+  reports: page(
+    () => import('../features/reports/pages/reports-page'),
+    (m) => m.ReportsPage,
+  ),
   expenses: page(
     () => import('../features/expenses/pages/expenses-page'),
     (m) => m.ExpensesPage,
