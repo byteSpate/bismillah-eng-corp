@@ -18,7 +18,7 @@ Each app has its **own login, users and session**. Signing in to one doesn't sig
 
 | Role | Inventory app landing | Engineering app landing |
 |---|---|---|
-| Admin | `/dashboard` (showroom) | `/dashboard` (jobs, receivables, today's attendance) |
+| Admin | `/dashboard` (showroom) | `/dashboard` (jobs, receivables, payables, today's attendance and approvals waiting; owner 2026-12-21. Each card links to its list. A banner says "Opening balance not locked" until opening is locked) |
 | Manager | `/dashboard` (showroom) | `/me` + team widgets (pending leave and check-ins) |
 | Showroom staff | `/pos` (new sale) | `/me` (check-in/out card, leave balance, my requests) |
 | Employee | no account | `/me` |

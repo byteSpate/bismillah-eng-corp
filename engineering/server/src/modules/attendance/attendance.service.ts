@@ -98,7 +98,7 @@ async function viewById(id: Id | string): Promise<AttendanceView> {
 }
 
 /** An employee who is on the books that day (joined, not yet left). */
-const employedOn = (date: string) => ({ joinDate: { $lte: date }, $or: [{ exitDate: null }, { exitDate: { $gte: date } }] });
+export const employedOn = (date: string) => ({ joinDate: { $lte: date }, $or: [{ exitDate: null }, { exitDate: { $gte: date } }] });
 
 // ── Self: today, check-in, check-out ────────────────────────────────────────────────────────────
 

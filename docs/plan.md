@@ -6,6 +6,30 @@
 
 ---
 
+## 2026-12-21: Engineering dashboard built
+
+**Decided**
+1. **What the Engineering Admin dashboard shows** *(owner, 2026-12-21; app-flow.md only said "jobs, receivables, today's attendance")*:
+   - Jobs: open jobs by state, and challans not yet invoiced (count and value at the order's rates).
+   - Receivables: total customer dues, overdue invoices, the top 5 customers by due.
+   - Payables: total supplier dues.
+   - Today's attendance: present, late, absent, on leave, not checked in, plus check-ins and leave waiting for approval.
+   - Each card links to the list behind it.
+2. **My calls where the docs were silent:**
+   - The "Opening balance not locked" banner (app-flow.md §4.1) shows on this dashboard too, until Engineering's opening is locked.
+   - `GET /dashboard` uses `reports.all` (Admin only), like the area already did.
+   - Advances (negative balances) are left out of receivables and payables.
+3. Expenses PR #39 merged into `engineering` (cf5c7bd).
+4. `expenses.spec.ts` now finds the category Name box inside the dialog: on a database reused from an earlier run, a "Rename Fuel …" button matched too.
+
+**Next**
+- Engineering reports PR (write the P&L rule in trd.md), then the Engineering M6 gate, then Inventory M6.
+
+**Open**
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-21: M6 started: Engineering expenses built
 
 **Decided**
