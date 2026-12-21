@@ -6,6 +6,28 @@
 
 ---
 
+## 2026-12-21: M5 payroll built
+
+**Decided**
+1. **The expenses models are built now, minimal** (expense categories with a system `Salary`, expenses `EXP-…`). Mark paid posts the Salary expense in the same transaction. Only payroll writes expenses until M6 adds the page and hand entries. Answers the open question in the leave and attendance entries. *(owner, 2026-12-21)*
+2. **Absence is deducted by default** (`payroll.absenceDeduction: PER_DAY_OF_GROSS`); Admin can switch it off under Payroll → Settings. *(owner, 2026-12-21)*
+3. **A month can be opened from the current month back.** Days not yet closed count as present; Regenerate refreshes the draft later. *(owner, 2026-12-21)*
+4. **A run takes everyone employed that month who has a salary set**, active or not, pro-rated by days employed. The draft lists who was left out for having no salary. *(owner, 2026-12-21)*
+5. **Built:**
+   - Payroll page (Admin only) with three tabs: Months (open a month), Salaries (set basic, allowances, deductions) and Settings.
+   - The month page: lines, ± adjustment with a note, Regenerate, Approve (confirm), Mark paid (date, method). Pay sheet and pay slips as PDF, plus Excel.
+   - New `GET /salary-structures`; settings key `payroll`.
+6. **Payroll arithmetic lives in Engineering's `payroll-calc.ts`, not `@shared/calc`.** The calc file is copied from Inventory, and payroll is Engineering only.
+
+**Next**
+- M5 gate: the HR and payroll 403 sweep, the leave and payroll checks, then `engineering` → `main`.
+
+**Open**
+- The owner still needs to confirm two leave choices: FR-B5-04's month report is the attendance month report, and leave crossing 31 December is split.
+- The client's own leave policy and employee list.
+
+---
+
 ## 2026-12-19: M5 leave built
 
 **Decided**

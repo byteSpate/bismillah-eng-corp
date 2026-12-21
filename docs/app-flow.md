@@ -280,6 +280,8 @@ HR → Attendance → date picker → everyone's status, with filters (Late, Abs
 
 *Edge cases:* opening a month twice → blocked. Unapproved attendance for that month → warning list ("12 pending check-ins"). The Admin can still proceed (pending days count as present). An employee who joined or left mid-month → pro-rated by days employed. **No notification, email or employee-visible artefact is produced at any step.**
 
+*(2026-12-21)* Also: a month can be opened from the current month back, never ahead. A workday not yet closed counts as present, so the current month can be run early and regenerated later. Anyone employed that month but with no salary set is listed as left out. Payroll → Settings holds the absence rule (deduct by default).
+
 ## 7. Cross-cutting UI behaviour and edge cases
 - **Empty states:** every list has one, with the primary action ("No purchases yet. Record a purchase").
 - **Loading:** skeleton rows for lists and a button spinner for actions. Never a blank screen.

@@ -192,10 +192,10 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-B6-01](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Only Admin can see or touch salary. | M5 | — |
-| [FR-B6-02](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Admin sets each person's salary: basic, allowances and deductions. | M5 | — |
-| [FR-B6-03](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Monthly payroll run: open month → generate → check → approve → mark Paid → print pay sheet and slips. | M5 | — |
-| [FR-B6-04](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Admin views past months; paid salaries post as a salary expense in Engineering. | M5 | — |
+| [FR-B6-01](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Only Admin can see or touch salary. | M5 | `engineering/server/test/payroll.e2e.test.ts` (FR-B6-01: 403 sweep, no notifications), `engineering/client/e2e/payroll.spec.ts` |
+| [FR-B6-02](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Admin sets each person's salary: basic, allowances and deductions. | M5 | `engineering/server/test/payroll.e2e.test.ts` (FR-B6-02), `engineering/client/e2e/payroll.spec.ts` |
+| [FR-B6-03](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Monthly payroll run: open month → generate → check → approve → mark Paid → print pay sheet and slips. | M5 | `engineering/server/test/payroll.e2e.test.ts` (FR-B6-03), `engineering/client/e2e/payroll.spec.ts` |
+| [FR-B6-04](prd.md#b6-payroll-admin-only-invisible-to-everyone-else) | Admin views past months; paid salaries post as a salary expense in Engineering. | M5 | `engineering/server/test/payroll.e2e.test.ts` (FR-B6-04), `engineering/client/e2e/payroll.spec.ts` |
 
 #### B7. Parties, payments, expenses and reports (Engineering app)
 

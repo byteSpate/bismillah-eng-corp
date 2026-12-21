@@ -14,6 +14,8 @@ import { Employee } from '../modules/employees/employee.model';
 import { Holiday } from '../modules/holidays/holiday.model';
 import { Attendance, AttendancePunch } from '../modules/attendance/attendance.model';
 import { LeaveBalance, LeaveRequest, LeaveType, ensureLeaveTypes } from '../modules/leave/leave.model';
+import { Expense, ExpenseCategory, ensureExpenseCategories } from '../modules/expenses/expense.model';
+import { PayrollRun, SalaryStructure } from '../modules/payroll/payroll.model';
 import { EngInvoice } from '../modules/eng-invoices/eng-invoice.model';
 import { Customer } from '../modules/customers/customer.model';
 import { StoredFile } from '../modules/files/file.model';
@@ -36,7 +38,7 @@ const seedEnvSchema = z.object({
 });
 
 /**
- * Idempotent: syncs indexes, writes default settings, units and leave types, and creates the first Admin if there is no
+ * Idempotent: syncs indexes, writes default settings, units, leave types and the Salary expense category, and creates the first Admin if there is no
  * Admin yet. The Admin must change the password at first login.
  */
 export async function seed(): Promise<void> {
@@ -67,11 +69,16 @@ export async function seed(): Promise<void> {
     LeaveType.syncIndexes(),
     LeaveBalance.syncIndexes(),
     LeaveRequest.syncIndexes(),
+    SalaryStructure.syncIndexes(),
+    PayrollRun.syncIndexes(),
+    ExpenseCategory.syncIndexes(),
+    Expense.syncIndexes(),
     StoredFile.syncIndexes(),
   ]);
   await ensureDefaults();
   await ensureDefaultUnits();
   await ensureLeaveTypes();
+  await ensureExpenseCategories();
   if (await User.exists({ role: 'ADMIN' })) {
     logger().info('seed: an Admin already exists; no user created');
     return;
