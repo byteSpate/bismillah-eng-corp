@@ -193,6 +193,8 @@ Stock → Adjust → pick products (or filter by category) → the system qty is
 ### 4.9 Reports
 Reports → pick a report → date range (presets: Today, Yesterday, This month, Last month, Custom) → view on screen → **Export Excel / PDF**. Showroom staff see only **Daily report** (today, or a picked day).
 
+*Inventory (2026-12-22, M6):* Admin and Manager open **Reports** (`/reports`): Profit and loss for this month first; the others are Sales, Sales by category, Purchases, Stock, Exchanges, Damage, Customer dues, Supplier dues and Expenses. The report and range live in the URL, and document numbers and parties link to their pages. Picking **Daily** opens the Daily report page (`/reports/daily`), which staff reach from their menu: one day (Today, Yesterday or a picked date) at the counter, the same for every role (owner): sales, money received by method, exchanges and refunds paid, with no costs or profit. It exports to Excel and PDF too.
+
 ### 4.9a Expenses (Admin, Manager)
 *(2026-12-22, M6)* **Expenses → New expense** (date, category, amount, method, note) for shop costs: rent, utilities, transport, salaries and the rest. Payroll is in the Engineering app, so showroom salaries are added here by hand. Expenses has two tabs: the list (search number or note; category, method and date filters) and Categories (add, rename, switch off). It starts with Rent, Utilities, Transport, Salary and Others, all ordinary. Only Admin voids an expense, with a reason; it stays listed and drops out of totals. Showroom staff have no Expenses.
 

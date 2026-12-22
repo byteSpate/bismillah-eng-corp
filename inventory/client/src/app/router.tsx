@@ -117,6 +117,14 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
     () => import('../features/expenses/pages/expenses-page'),
     (m) => m.ExpensesPage,
   ),
+  reports: page(
+    () => import('../features/reports/pages/reports-page'),
+    (m) => m.ReportsPage,
+  ),
+  dailyReport: page(
+    () => import('../features/reports/pages/daily-report-page'),
+    (m) => m.DailyReportPage,
+  ),
 };
 
 /** Detail pages under an area (design-system.md §6): the area's nav link stays highlighted. */

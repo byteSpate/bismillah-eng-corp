@@ -201,6 +201,8 @@ export const BUILT_AREAS: readonly AreaKey[] = [
   'audit',
   'expenses',
   'dashboard',
+  'reports',
+  'dailyReport',
 ];
 
 /** Areas whose nav link stays highlighted on their sub-pages and detail pages (Products → Categories, a product). */
