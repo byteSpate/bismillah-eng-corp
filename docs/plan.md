@@ -6,6 +6,23 @@
 
 ---
 
+## 2026-12-22: Inventory dashboard built
+
+**Decided**
+1. **Top products** *(owner, 2026-12-22)*: this month, the 1st to today, the top 5 by net sales amount. Net means each sale line's total less the part since returned on an exchange. Goods issued on an exchange are not counted.
+2. **Showroom staff and the dashboard** *(owner, 2026-12-22)*: staff have no Dashboard page (app-flow.md §2 menu). `GET /dashboard` gives them only today's sales and purchases, and the Daily report (reports PR) is their daily view. This settles FR-A8-02's "daily figures only".
+3. **Inventory dashboard built** on `feat/m6-inv-dashboard` from `inventory` (92851e4, expenses PR #44 merged), on Engineering's card layout. Cards: today's sales and purchases, customer dues, supplier dues, low stock and top products. Each card links to its list. The "Opening balance not locked" banner shows until opening is locked.
+4. **My calls** (the docs were silent):
+   - Money totals are as on the documents, VAT included.
+   - Dues count positive cached balances only, top 5 largest.
+   - Low stock is as the Low stock page (active, at or below a minimum above 0), the 5 emptiest first.
+   - Docs: trd `/dashboard` row, app-flow §1.1, srs FR-A8-02.
+
+**Next**
+- Inventory reports PR (with the Daily report), then the Inventory M6 gate; the Engineering `EEX` PR.
+
+---
+
 ## 2026-12-22: Inventory M6 started: expenses built
 
 **Decided**

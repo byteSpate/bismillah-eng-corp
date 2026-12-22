@@ -25,6 +25,10 @@ const ChangePasswordPage = page(
 );
 
 const BUILT: Partial<Record<AreaKey, ComponentType>> = {
+  dashboard: page(
+    () => import('../features/dashboard/pages/dashboard-page'),
+    (m) => m.DashboardPage,
+  ),
   pos: page(
     () => import('../features/sales/pages/pos-page'),
     (m) => m.PosPage,
