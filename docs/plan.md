@@ -6,6 +6,25 @@
 
 ---
 
+## 2026-12-22: Inventory reports built
+
+**Decided**
+1. **Inventory profit and loss** *(owner, 2026-12-22)*: active documents dated in the range, without VAT. Net sales = sales + exchange replacements − exchange returns (their VAT share taken off). Cost of goods = cost of goods sold and issued on exchanges − cost of goods returned. Then less damage written off in the range, less expenses by category. Written into trd.md §5.3.
+2. **Daily report** *(owner, 2026-12-22)*: the counter day, the same for every role: that day's sales, money received by method (sales, later payments, exchange top-ups), exchanges and cash refunds paid. No costs, purchases or expenses.
+3. **Sales by category** *(owner, 2026-12-22)*: net, returns taken off: sale lines (no VAT, before the invoice discount) less what came back on exchanges in the range, plus replacements.
+4. **Inventory reports built** on `feat/m6-inv-reports` from `inventory` (9ac173a, dashboard PR #45 merged). Ten range reports plus the Daily report, each on screen and as Excel and PDF, on Engineering's reports page. One column list drives each export's Excel sheet and PDF table.
+5. **My calls** (the docs were silent):
+   - The Reports picker lists Daily first and opens its page; Admin's and Manager's menus stay as app-flow §3 (no separate Daily link).
+   - Stock is saleable stock only; voids show as an out and its reversal in.
+   - Customer and supplier dues use Engineering's period movement (opening, charged, paid, closing from the ledger).
+   - The stock PDF leaves out average cost (Excel keeps it), as Engineering's.
+   - Docs: trd §5.3 and the `/reports` rows, app-flow §4.9, srs FR-A8-03.
+
+**Next**
+- The Inventory M6 gate (reports reconcile with a seeded month; NFR-5's Inventory half), then PR `inventory` → `main`; the Engineering `EEX` PR.
+
+---
+
 ## 2026-12-22: Inventory dashboard built
 
 **Decided**
