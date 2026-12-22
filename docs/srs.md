@@ -47,7 +47,7 @@ A classic SRS (IEEE 830 / ISO 29148) has the chapters on the left. In this proje
 | [NFR-2](trd.md#4-non-functional-requirements) | List endpoints (≤ 50 rows), p95 < 400 ms | M1 | `server/test/m1-gate.test.ts` "NFR-2 …" (13 list endpoints × 20 runs over 4,000 products, in-memory DB; measure p95 on the host at deploy) |
 | [NFR-3](trd.md#4-non-functional-requirements) | Create sale (≤ 30 lines) incl. stock, ledger and number, p95 < 1 s | M2 | `server/test/m2-gate.test.ts` "NFR-3 sale speed" (20 sales of 30 lines, in-memory DB; measured again on the host at deploy) |
 | [NFR-4](trd.md#4-non-functional-requirements) | PDF documents < 1.5 s | M2 | `server/test/m2-gate.test.ts` "NFR-4 PDF speed" (8 documents, 5 runs each; measured again on the host at deploy) |
-| [NFR-5](trd.md#4-non-functional-requirements) | Reports and Excel (≤ 20k rows) < 10 s, streamed | M6 | Engineering: `engineering/server/test/m6-gate.test.ts` (NFR-5: the expenses report and its Excel on 20,000 rows); Inventory to come |
+| [NFR-5](trd.md#4-non-functional-requirements) | Reports and Excel (≤ 20k rows) < 10 s, streamed | M6 | Engineering: `engineering/server/test/m6-gate.test.ts` (NFR-5: the expenses report and its Excel on 20,000 rows); Inventory: `inventory/server/test/m6-gate.test.ts` (NFR-5: the sales report and its Excel on 20,000 rows) |
 | [NFR-6](trd.md#4-non-functional-requirements) | Cold start after idle < 4 s | Deploy | — |
 | [NFR-7](trd.md#4-non-functional-requirements) | API memory < 300 MB RSS | Deploy | — |
 | [NFR-8](trd.md#4-non-functional-requirements) | Initial web bundle < 250 KB gzip, feature routes lazy | M7 | — |
@@ -132,7 +132,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 |---|---|---|---|
 | [FR-A8-01](prd.md#a8-expenses-dashboard-and-reports) | Shop expenses by category; showroom salaries entered by hand (payroll is in Engineering). *(changed 2026-12-08)* | M6 | `inventory/server/test/expenses.e2e.test.ts` (FR-A8-01), `inventory/client/e2e/expenses.spec.ts` |
 | [FR-A8-02](prd.md#a8-expenses-dashboard-and-reports) | The dashboard shows today's sales, today's purchases, customer dues, supplier dues, low-stock items and top products. | M6 | `inventory/server/test/dashboard.e2e.test.ts` (FR-A8-02), `inventory/client/e2e/dashboard.spec.ts` |
-| [FR-A8-03](prd.md#a8-expenses-dashboard-and-reports) | Date-range reports (daily, sales, purchases, stock, dues, expenses, P&L and more) export to Excel and PDF. | M6 | `inventory/server/test/reports.e2e.test.ts` (FR-A8-03), `inventory/client/e2e/reports.spec.ts` |
+| [FR-A8-03](prd.md#a8-expenses-dashboard-and-reports) | Date-range reports (daily, sales, purchases, stock, dues, expenses, P&L and more) export to Excel and PDF. | M6 | `inventory/server/test/reports.e2e.test.ts` (FR-A8-03), `inventory/server/test/m6-gate.test.ts` (FR-A8-03), `inventory/client/e2e/reports.spec.ts` |
 
 #### B1. PO received → challan → invoice → payment
 
