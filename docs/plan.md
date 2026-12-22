@@ -6,6 +6,33 @@
 
 ---
 
+## 2026-12-22: Inventory M6 gate
+
+**Decided**
+1. **The Inventory half of the M6 gate passes** ("each app's report totals reconcile with its seeded scenario") with a new gate test, `inventory/server/test/m6-gate.test.ts`, on `feat/m6-inv-gate` from `inventory` (92af536, reports PR #46 merged). It seeds last month through the API:
+   - An opening the day before: a customer due, a supplier payable and stock, locked.
+   - A purchase on credit; a credit sale with VAT; a cash walk-in sale; another walk-in sale, voided.
+   - A receipt against the sale and a payment to the supplier; another receipt, voided.
+   - An exchange with a top-up; a broken lamp, written off.
+   - Expenses in two categories, one voided.
+2. **Each report is checked against something it doesn't compute itself:**
+   - **Customer and supplier dues:** each party's closing today is its cached balance, and the totals are the dashboard's. The two halves of the range chain, and their charged and paid add up to the whole.
+   - **Stock:** each product's closing today is its stock, and the value is stock × average cost. The halves chain.
+   - **Sales and expenses:** the active documents in the range. Purchases, exchanges and damage on hand-worked totals.
+   - **Profit and loss:** the owner's rule on hand-worked figures (net sales 2,200; cost of goods 1,240; damage 60; expenses 1,300; net −400). The halves add up to the whole, and sales by category totals the net sales.
+   - **Daily:** one day's sales, and an exchange top-up counted as money in; a voided receipt is not.
+   - **Excel:** each file's total row is the view's total.
+3. **NFR-5, Inventory:** the sales report and its Excel on 20,000 rows each come back in under 10 s. The whole test, inserting the rows included, took 6.5 s locally. NFR-5 is now verified in both apps.
+4. **Verified:** server typecheck, lint and suite (219 of 219, 39 files); shared copies match. No client code changed since the reports PR (Playwright 34 of 34 there).
+
+**Next**
+- PR `feat/m6-inv-gate` → `inventory`, then PR `inventory` → `main` (M6 Inventory), then fast-forward `engineering`; the Engineering `EEX` PR.
+
+**Open**
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-22: Inventory reports built
 
 **Decided**
