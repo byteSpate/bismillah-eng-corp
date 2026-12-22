@@ -130,7 +130,7 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
-| [FR-A8-01](prd.md#a8-expenses-dashboard-and-reports) | Shop expenses by category; showroom salaries entered by hand (payroll is in Engineering). *(changed 2026-12-08)* | M6 | — |
+| [FR-A8-01](prd.md#a8-expenses-dashboard-and-reports) | Shop expenses by category; showroom salaries entered by hand (payroll is in Engineering). *(changed 2026-12-08)* | M6 | `inventory/server/test/expenses.e2e.test.ts` (FR-A8-01), `inventory/client/e2e/expenses.spec.ts` |
 | [FR-A8-02](prd.md#a8-expenses-dashboard-and-reports) | The dashboard shows today's sales, today's purchases, customer dues, supplier dues, low-stock items and top products. | M6 | — |
 | [FR-A8-03](prd.md#a8-expenses-dashboard-and-reports) | Date-range reports (daily, sales, purchases, stock, dues, expenses, P&L and more) export to Excel and PDF. | M6 | — |
 

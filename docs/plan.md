@@ -6,6 +6,26 @@
 
 ---
 
+## 2026-12-22: Inventory M6 started: expenses built
+
+**Decided**
+1. **Inventory's starting expense categories** *(owner, 2026-12-22)*: the seed inserts Rent, Utilities, Transport, Salary and Others (FR-A8-01) once, into an empty collection. All are ordinary: renamed or switched off like any other, so a later seed never undoes a change.
+2. **Expense numbers show their app** *(owner, 2026-12-22)*: Inventory keeps `EXP` (schema.md §1). Engineering was built with `EXP` too, though schema.md gives it `EEX`. A small PR into `engineering` will switch Engineering's new expense numbers to `EEX-YYYY-NNNNNN`; the numbers already issued stay.
+3. **Inventory expenses built** on `feat/m6-inv-expenses` from `inventory` (main c6f0390), on Engineering's pattern:
+   - Admin and Manager (`expenses.manage`); void is Admin only (`records.void`).
+   - No system category and no payroll link.
+   - Categories are never deleted; expenses are voided with a reason, never edited or deleted.
+   - Docs: schema §8, trd (expenses rows), app-flow §4.9a, srs FR-A8-01.
+
+**Next**
+- Inventory dashboard PR, then reports, then the Inventory M6 gate (with NFR-5's Inventory half).
+- The Engineering `EEX` PR into `engineering`.
+
+**Open**
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-21: Engineering M6 gate
 
 **Decided**

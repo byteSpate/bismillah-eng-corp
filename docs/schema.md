@@ -427,6 +427,8 @@ indexes (expenses): { date:-1, category:1 }
 
 *(2026-12-21, M6)* Engineering: `expenseCategories` also has `isActive: Boolean = true` (switched off, never deleted; the seed fills it in on older rows). `expenses` also has `void: { reason, by → User, at }?`, set when voided.
 
+*(2026-12-22, M6)* Inventory: the same two collections, without `payrollRun`: `expenseCategories { name unique, isSystem = false, isActive = true }` and `expenses { expenseNo unique, date, category, amount, method, note, status, void?, createdBy }` with timestamps and `{ date:-1, category:1 }`. Numbers are `EXP-YYYY-NNNNNN`. No category is a system one. The seed inserts **Rent, Utilities, Transport, Salary, Others** once, only into an empty collection, so a rename or switch-off is never undone (owner).
+
 ---
 
 ## 9. Engineering firm [Engineering]

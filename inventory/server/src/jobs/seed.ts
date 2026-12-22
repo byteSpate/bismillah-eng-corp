@@ -14,6 +14,7 @@ import { GoodsReceipt, Purchase } from '../modules/purchases/purchase.model';
 import { Sale } from '../modules/sales/sale.model';
 import { Damage } from '../modules/damages/damage.model';
 import { Exchange } from '../modules/exchanges/exchange.model';
+import { Expense, ExpenseCategory, ensureExpenseCategories } from '../modules/expenses/expense.model';
 import { Refund } from '../modules/refunds/refund.model';
 import { StockMovement } from '../modules/stock/stock-movement.model';
 import { Supplier } from '../modules/suppliers/supplier.model';
@@ -28,13 +29,14 @@ const seedEnvSchema = z.object({
 });
 
 /**
- * Idempotent: syncs indexes, writes default settings and units, and creates the first Admin if there is no
+ * Idempotent: syncs indexes, writes default settings, units and expense categories, and creates the first Admin if there is no
  * Admin yet. The Admin must change the password at first login.
  */
 export async function seed(): Promise<void> {
-  await Promise.all([User.syncIndexes(), Category.syncIndexes(), Unit.syncIndexes(), Product.syncIndexes(), Customer.syncIndexes(), Supplier.syncIndexes(), StockMovement.syncIndexes(), LedgerEntry.syncIndexes(), Notification.syncIndexes(), OpeningStockLine.syncIndexes(), Purchase.syncIndexes(), GoodsReceipt.syncIndexes(), Payment.syncIndexes(), Sale.syncIndexes(), Damage.syncIndexes(), Exchange.syncIndexes(), Refund.syncIndexes()]);
+  await Promise.all([User.syncIndexes(), Category.syncIndexes(), Unit.syncIndexes(), Product.syncIndexes(), Customer.syncIndexes(), Supplier.syncIndexes(), StockMovement.syncIndexes(), LedgerEntry.syncIndexes(), Notification.syncIndexes(), OpeningStockLine.syncIndexes(), Purchase.syncIndexes(), GoodsReceipt.syncIndexes(), Payment.syncIndexes(), Sale.syncIndexes(), Damage.syncIndexes(), Exchange.syncIndexes(), Refund.syncIndexes(), ExpenseCategory.syncIndexes(), Expense.syncIndexes()]);
   await ensureDefaults();
   await ensureDefaultUnits();
+  await ensureExpenseCategories();
   if (await User.exists({ role: 'ADMIN' })) {
     logger().info('seed: an Admin already exists; no user created');
     return;

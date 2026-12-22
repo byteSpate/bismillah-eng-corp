@@ -12,6 +12,7 @@ import { salesRouter } from './modules/sales/sales.routes';
 import { exchangesRouter } from './modules/exchanges/exchanges.routes';
 import { refundsRouter } from './modules/refunds/refunds.routes';
 import { damagesRouter } from './modules/damages/damages.routes';
+import { expenseCategoriesRouter, expensesRouter } from './modules/expenses/expenses.routes';
 import { supplierReturnsRouter } from './modules/supplier-returns/supplier-returns.routes';
 import { stockAdjustmentsRouter } from './modules/stock-adjustments/stock-adjustments.routes';
 import { settingsRouter } from './modules/settings/settings.routes';
@@ -41,5 +42,7 @@ export function apiRouter(): Router {
   router.use('/refunds', refundsRouter);
   router.use('/payments', paymentsRouter);
   router.use('/stock-adjustments', stockAdjustmentsRouter);
+  router.use('/expense-categories', expenseCategoriesRouter);
+  router.use('/expenses', expensesRouter);
   return router;
 }
