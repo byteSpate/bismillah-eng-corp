@@ -25,6 +25,10 @@ const ChangePasswordPage = page(
 );
 
 const BUILT: Partial<Record<AreaKey, ComponentType>> = {
+  dashboard: page(
+    () => import('../features/dashboard/pages/dashboard-page'),
+    (m) => m.DashboardPage,
+  ),
   pos: page(
     () => import('../features/sales/pages/pos-page'),
     (m) => m.PosPage,
@@ -108,6 +112,18 @@ const BUILT: Partial<Record<AreaKey, ComponentType>> = {
   lowStock: page(
     () => import('../features/catalog/pages/low-stock-page'),
     (m) => m.LowStockPage,
+  ),
+  expenses: page(
+    () => import('../features/expenses/pages/expenses-page'),
+    (m) => m.ExpensesPage,
+  ),
+  reports: page(
+    () => import('../features/reports/pages/reports-page'),
+    (m) => m.ReportsPage,
+  ),
+  dailyReport: page(
+    () => import('../features/reports/pages/daily-report-page'),
+    (m) => m.DailyReportPage,
   ),
 };
 

@@ -6,6 +6,89 @@
 
 ---
 
+## 2026-12-22: Inventory M6 gate
+
+**Decided**
+1. **The Inventory half of the M6 gate passes** ("each app's report totals reconcile with its seeded scenario") with a new gate test, `inventory/server/test/m6-gate.test.ts`, on `feat/m6-inv-gate` from `inventory` (92af536, reports PR #46 merged). It seeds last month through the API:
+   - An opening the day before: a customer due, a supplier payable and stock, locked.
+   - A purchase on credit; a credit sale with VAT; a cash walk-in sale; another walk-in sale, voided.
+   - A receipt against the sale and a payment to the supplier; another receipt, voided.
+   - An exchange with a top-up; a broken lamp, written off.
+   - Expenses in two categories, one voided.
+2. **Each report is checked against something it doesn't compute itself:**
+   - **Customer and supplier dues:** each party's closing today is its cached balance, and the totals are the dashboard's. The two halves of the range chain, and their charged and paid add up to the whole.
+   - **Stock:** each product's closing today is its stock, and the value is stock × average cost. The halves chain.
+   - **Sales and expenses:** the active documents in the range. Purchases, exchanges and damage on hand-worked totals.
+   - **Profit and loss:** the owner's rule on hand-worked figures (net sales 2,200; cost of goods 1,240; damage 60; expenses 1,300; net −400). The halves add up to the whole, and sales by category totals the net sales.
+   - **Daily:** one day's sales, and an exchange top-up counted as money in; a voided receipt is not.
+   - **Excel:** each file's total row is the view's total.
+3. **NFR-5, Inventory:** the sales report and its Excel on 20,000 rows each come back in under 10 s. The whole test, inserting the rows included, took 6.5 s locally. NFR-5 is now verified in both apps.
+4. **Verified:** server typecheck, lint and suite (219 of 219, 39 files); shared copies match. No client code changed since the reports PR (Playwright 34 of 34 there).
+
+**Next**
+- PR `feat/m6-inv-gate` → `inventory`, then PR `inventory` → `main` (M6 Inventory), then fast-forward `engineering`; the Engineering `EEX` PR.
+
+**Open**
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
+## 2026-12-22: Inventory reports built
+
+**Decided**
+1. **Inventory profit and loss** *(owner, 2026-12-22)*: active documents dated in the range, without VAT. Net sales = sales + exchange replacements − exchange returns (their VAT share taken off). Cost of goods = cost of goods sold and issued on exchanges − cost of goods returned. Then less damage written off in the range, less expenses by category. Written into trd.md §5.3.
+2. **Daily report** *(owner, 2026-12-22)*: the counter day, the same for every role: that day's sales, money received by method (sales, later payments, exchange top-ups), exchanges and cash refunds paid. No costs, purchases or expenses.
+3. **Sales by category** *(owner, 2026-12-22)*: net, returns taken off: sale lines (no VAT, before the invoice discount) less what came back on exchanges in the range, plus replacements.
+4. **Inventory reports built** on `feat/m6-inv-reports` from `inventory` (9ac173a, dashboard PR #45 merged). Ten range reports plus the Daily report, each on screen and as Excel and PDF, on Engineering's reports page. One column list drives each export's Excel sheet and PDF table.
+5. **My calls** (the docs were silent):
+   - The Reports picker lists Daily first and opens its page; Admin's and Manager's menus stay as app-flow §3 (no separate Daily link).
+   - Stock is saleable stock only; voids show as an out and its reversal in.
+   - Customer and supplier dues use Engineering's period movement (opening, charged, paid, closing from the ledger).
+   - The stock PDF leaves out average cost (Excel keeps it), as Engineering's.
+   - Docs: trd §5.3 and the `/reports` rows, app-flow §4.9, srs FR-A8-03.
+
+**Next**
+- The Inventory M6 gate (reports reconcile with a seeded month; NFR-5's Inventory half), then PR `inventory` → `main`; the Engineering `EEX` PR.
+
+---
+
+## 2026-12-22: Inventory dashboard built
+
+**Decided**
+1. **Top products** *(owner, 2026-12-22)*: this month, the 1st to today, the top 5 by net sales amount. Net means each sale line's total less the part since returned on an exchange. Goods issued on an exchange are not counted.
+2. **Showroom staff and the dashboard** *(owner, 2026-12-22)*: staff have no Dashboard page (app-flow.md §2 menu). `GET /dashboard` gives them only today's sales and purchases, and the Daily report (reports PR) is their daily view. This settles FR-A8-02's "daily figures only".
+3. **Inventory dashboard built** on `feat/m6-inv-dashboard` from `inventory` (92851e4, expenses PR #44 merged), on Engineering's card layout. Cards: today's sales and purchases, customer dues, supplier dues, low stock and top products. Each card links to its list. The "Opening balance not locked" banner shows until opening is locked.
+4. **My calls** (the docs were silent):
+   - Money totals are as on the documents, VAT included.
+   - Dues count positive cached balances only, top 5 largest.
+   - Low stock is as the Low stock page (active, at or below a minimum above 0), the 5 emptiest first.
+   - Docs: trd `/dashboard` row, app-flow §1.1, srs FR-A8-02.
+
+**Next**
+- Inventory reports PR (with the Daily report), then the Inventory M6 gate; the Engineering `EEX` PR.
+
+---
+
+## 2026-12-22: Inventory M6 started: expenses built
+
+**Decided**
+1. **Inventory's starting expense categories** *(owner, 2026-12-22)*: the seed inserts Rent, Utilities, Transport, Salary and Others (FR-A8-01) once, into an empty collection. All are ordinary: renamed or switched off like any other, so a later seed never undoes a change.
+2. **Expense numbers show their app** *(owner, 2026-12-22)*: Inventory keeps `EXP` (schema.md §1). Engineering was built with `EXP` too, though schema.md gives it `EEX`. A small PR into `engineering` will switch Engineering's new expense numbers to `EEX-YYYY-NNNNNN`; the numbers already issued stay.
+3. **Inventory expenses built** on `feat/m6-inv-expenses` from `inventory` (main c6f0390), on Engineering's pattern:
+   - Admin and Manager (`expenses.manage`); void is Admin only (`records.void`).
+   - No system category and no payroll link.
+   - Categories are never deleted; expenses are voided with a reason, never edited or deleted.
+   - Docs: schema §8, trd (expenses rows), app-flow §4.9a, srs FR-A8-01.
+
+**Next**
+- Inventory dashboard PR, then reports, then the Inventory M6 gate (with NFR-5's Inventory half).
+- The Engineering `EEX` PR into `engineering`.
+
+**Open**
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-21: Engineering M6 gate
 
 **Decided**
