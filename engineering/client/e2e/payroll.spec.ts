@@ -130,6 +130,9 @@ test('FR-B6-01 FR-B6-02 FR-B6-03 FR-B6-04 salary, open month, adjust, approve, m
   await expect(page.getByText(/marked paid \(EEX-/)).toBeVisible();
   await expect(page.getByText('Paid', { exact: true }).first()).toBeVisible();
 
+  // Messages show over the page's top-right buttons, and stay while the mouse is on them.
+  await page.mouse.move(0, 0);
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Pay sheet' }).click();
   expect((await download).suggestedFilename()).toBe(`pay-sheet-${MONTH}.pdf`);
