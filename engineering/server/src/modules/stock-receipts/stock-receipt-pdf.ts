@@ -10,8 +10,8 @@ const cost = (d: string): string => pdfMoney(Math.round(toCost(d) / COST_PER_PAI
 
 /** Stock receipt slip (trd.md §6.4 `/stock-receipts/:id/pdf`): what came in, at what cost. */
 export async function stockReceiptPdf(r: StockReceiptView): Promise<Buffer> {
-  const company = await settings.get('company');
-  const pdf = new PdfKit({ title: r.status === 'VOIDED' ? 'Stock receipt (VOIDED)' : 'Stock receipt', number: r.receiptNo, date: r.date, company });
+  const letterhead = await settings.letterhead();
+  const pdf = new PdfKit({ title: r.status === 'VOIDED' ? 'Stock receipt (VOIDED)' : 'Stock receipt', number: r.receiptNo, date: r.date, ...letterhead });
   pdf.facts([
     ...(r.createdBy ? [['Received by', r.createdBy] as [string, string]] : []),
     ...(r.note ? [['Note', r.note] as [string, string]] : []),

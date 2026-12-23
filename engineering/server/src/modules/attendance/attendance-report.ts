@@ -94,9 +94,9 @@ export async function sendReportXlsx(res: Response, r: AttendanceReport): Promis
 }
 
 export async function reportPdf(r: AttendanceReport): Promise<Buffer> {
-  const company = await settings.get('company');
+  const letterhead = await settings.letterhead();
   const last = r.days[r.days.length - 1]?.date ?? `${r.month}-01`;
-  const pdf = new PdfKit({ title: 'Attendance report', number: monthLabel(r.month), date: last, company });
+  const pdf = new PdfKit({ title: 'Attendance report', number: monthLabel(r.month), date: last, ...letterhead });
   const workdays = r.days.filter((d) => d.dayKind === 'WORKDAY').length;
   pdf.facts([
     ['Month', monthLabel(r.month)],

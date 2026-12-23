@@ -23,15 +23,18 @@ export function NewChallanPage() {
   const o = found.data;
   if (!orderId) {
     return (
-      <EmptyState
-        title="Make a challan from an order"
-        message="Open the order to deliver and choose Make challan."
-        action={
-          <Link to="/jobs/orders" className={buttonVariants()}>
-            Go to orders
-          </Link>
-        }
-      />
+      <>
+        <PageHeader title="New challan" />
+        <EmptyState
+          title="Make a challan from an order"
+          message="Open the order to deliver and choose Make challan."
+          action={
+            <Link to="/jobs/orders" className={buttonVariants()}>
+              Go to orders
+            </Link>
+          }
+        />
+      </>
     );
   }
   if (!o) return <Skeleton className="h-64 w-full" />;

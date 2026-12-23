@@ -11,8 +11,8 @@ const money = (d: string): string => pdfMoney(d.startsWith('-') ? -toPaisa(d.sli
 
 /** Customer statement (trd.md §6.4 `/customers/:id/ledger.pdf`): lines with the running balance. */
 export async function ledgerPdf(view: LedgerView): Promise<Buffer> {
-  const company = await settings.get('company');
-  const pdf = new PdfKit({ title: 'Customer statement', number: view.party.code, date: todayBizDate(), company });
+  const letterhead = await settings.letterhead();
+  const pdf = new PdfKit({ title: 'Customer statement', number: view.party.code, date: todayBizDate(), ...letterhead });
   const period =
     view.from && view.to
       ? `${formatBizDate(view.from)} – ${formatBizDate(view.to)}`

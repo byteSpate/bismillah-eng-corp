@@ -87,7 +87,7 @@ bismillah-eng-corp/
 │  │     employees/ attendance/ leave/ holidays/ payroll/
 │  │  jobs/                              stock-integrity, attendance-close-day, leave-year-rollover, keep-warm
 │  └─ client/                            same shape as inventory/client
-└─ tools/                                check-shared-copies (CI), lint-ds (design-system lint)
+└─ tools/                                check-shared-copies (CI), lint-ds (design-system lint), check-bundle (NFR-8, CI)
 ```
 
 - **Every feature folder** in a server has the same files: `<name>.model.ts` (Mongoose schema + indexes), `<name>.service.ts` (business logic; the only place that touches models), `<name>.controller.ts` (thin), `<name>.routes.ts` (router + middleware per route), `<name>.pdf.ts` (only if it prints).
@@ -177,6 +177,7 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
 
 ### 5.7 PDFs and Excel
 - One pdfkit kit: A4, a header (logo, company, BIN, document title, number, date), a table that repeats its header on each page, a totals block, the amount in words, and a page x/y footer. Embedded fonts: Inter + Noto Sans Bengali.
+- *(2026-12-23)* Documents take the company and logo from `settings.letterhead()`. A logo missing on disk is logged and left out; the document still prints.
 - Excel via exceljs streaming, with frozen header rows and numeric money columns.
 
 ### 5.8 Attendance machine (later; designed now)
@@ -188,7 +189,10 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
 - **Unit:** every function in `@shared/calc`, plus stock, ledger, leave and payroll services.
 - **API e2e** per module in each app: happy path, 400, 401, and 403 per role. **Race test:** two parallel sales of the last unit → exactly one succeeds; in Engineering, two parallel challans for the last unit → exactly one succeeds.
 - **UI smoke** (Playwright): Inventory: login, sale, exchange. Engineering: PO → challan → invoice → payment, leave apply/approve, payroll run.
-- **CI gate:** per project typecheck, lint, tests and the route-permission check; plus `lint-ds` and `check-shared-copies` for the repo.
+- **Role sweep** *(2026-12-23, M7)*: `server/test/m7-gate.test.ts` holds a hand-written table of every route and the roles allowed on it, and calls each one as every role, without a login and without the CSRF header. A route missing from the table fails the test, so a new endpoint adds its row there.
+- **Page sweep** *(2026-12-23, M7)*: Playwright opens every page as every role at 1366 px and 360 px. A page the role may open shows no error and no sideways scroll; any other shows "no access".
+- **Playwright stack** *(2026-12-23)*: `pnpm test:e2e` starts the API on a new in-memory database (`server/test/e2e-server.ts`) and the built client by itself. Set `E2E_BASE_URL`, `E2E_LOGIN` and `E2E_PASSWORD` to use a running stack instead.
+- **CI gate:** per project typecheck, lint, tests and the route-permission check; plus `lint-ds` and `check-shared-copies` for the repo. *(2026-12-23)* Also Playwright, and `check-bundle` holds the first load under NFR-8's limit.
 
 ### 5.10 Challan stock (Engineering)
 *(Replaced 2026-12-09, [ADR-0007](adr/0007-fully-separate-apps-own-stock.md): the cross-app flow is gone.)* A challan takes stock from **Engineering's own** products, like a sale in Inventory. `POST /challans` (with `Idempotency-Key`) runs in one `withTx`: check `OVER_DELIVERY` against the order, then Engineering's `StockService` does the conditional stock-out per line (products in `_id` order) and writes `CHALLAN_OUT` movements at the current `avgCost`, then updates the order's `deliveredQty`. A short line → `409 INSUFFICIENT_STOCK` and nothing is saved. Voiding a challan writes `VOID_REVERSAL` movements; a challan that is on an active invoice can't be voided until the invoice is voided.
@@ -248,8 +252,10 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | POST | `/auth/logout` | any | → 204 |
 | POST | `/auth/change-password` | any | `{ currentPassword, newPassword }` → the updated `me` (sessions on other devices end) |
 | GET | `/auth/me` | any | `{ id, name, role, permissions[], mustChangePassword }` (+ `employeeId` in Engineering: `null` until M5 links the user to an employee; Admin may have none) |
-| GET | `/notifications`, `/notifications/unread-count` | any | own only |
-| POST | `/notifications/:id/read`, `/notifications/read-all` | any | 204 |
+| GET | `/notifications` | any | *(2026-12-23)* own only, newest first. `?page&limit` → `{ id, kind, title, body, link, readAt, createdAt }[]` + `meta` |
+| GET | `/notifications/unread-count` | any | own only → `{ count }` |
+| POST | `/notifications/:id/read` | any | 204, also when already read. Someone else's → `404` |
+| POST | `/notifications/read-all` | any | 204, own only |
 
 #### Admin: users, settings, audit [Both]
 | Method | Path | Notes |
@@ -259,7 +265,7 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | PATCH | `/users/:id` | `name`, `role`, `isActive` (not your own role or active status: `422 BUSINESS_RULE`). *(2026-12-17, M5, Engineering)* also `employeeId` (an id links or changes it, `null` clears it). On POST and PATCH the employee must exist and be active (`400` on `employeeId`); one login per employee (`409 DUPLICATE` on `employeeId`). The user view carries `employee: { id, code, name } \| null`. Linking is optional: an unlinked Manager or Employee is warned on `/me` (owner, 2026-12-17) |
 | POST | `/users/:id/reset-password` | temporary password returned once |
 | GET/PUT | `/settings/:key` (PUT body `{ value }`) | Inventory: `company`, `vat` · Engineering: `company`, `vat` (M3), `attendance`, `payroll` (M5, with HR and payroll). *(2026-12-17)* `attendance` built: `{ officeStart, officeEnd, graceMinutes, weekendDays, requireSelfApproval }`; times are `HH:MM`, end after start; grace 0–180; weekend days are 0 (Sunday) to 6 (Saturday), no repeats, at most 6 |
-| POST | `/settings/company/logo` | multipart (Inventory: built with the first printed document, M1; Engineering: copied with settings in M3) |
+| POST | `/settings/company/logo` | multipart `file` → the company setting. *(2026-12-23, M7)* `.png` or `.jpg`, at most 1 MB and 1000 px a side (a transparent PNG is decoded again for every document: about 70 ms at 1000 px, 260 ms at 2000 px). The server draws it once before saving, so a damaged or renamed file is `400`. `logoFile` changes only here: `PUT /settings/company` keeps the stored one |
 | GET | `/audit-logs` | `?entity&entityId&actorId&from&to` |
 
 #### Catalog, opening, stock [Inventory]
@@ -532,7 +538,7 @@ Showroom staff use the Engineering app as **E** (Employee) here; the showroom Ma
 | GET | `/payroll-runs/:id/pay-sheet.pdf`, `/payroll-runs/:id/payslips.pdf`, `/payroll-runs/:id/export.xlsx` | *(2026-12-21)* A4: the sheet is one row per person with the total in words; the slips are one page each. `Cache-Control: no-store`. Settings key `payroll` (`GET/PUT /settings/payroll`) holds the absence rule |
 
 #### Files and health [Both]
-| GET | `/files/:id` | permission checked through the owning record (`CUSTOMER_ORDER` → `eng.manage`; other owners → 403 until built). Sent inline under its uploaded name with `nosniff`; stored as a random name in `APP_DATA_DIR/uploads` |
+| GET | `/files/:id` | permission checked through the owning record (`CUSTOMER_ORDER`, `BILL` → `eng.manage`; *(2026-12-23)* `COMPANY_LOGO` → `settings.manage`; other owners → 403 until built). Sent inline under its uploaded name with `nosniff`; stored as a random name in `APP_DATA_DIR/uploads` |
 |---|---|---|
 | GET | `/health` | public → `{ status, db, version }` |
 

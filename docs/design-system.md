@@ -64,6 +64,7 @@ Status tints for badges are the same color at 15% opacity (`bg-success/15`).
 **From shadcn** (copied from HRMS, same names): `Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `Label`, `Field`, `DatePicker`, `Dialog`, `AlertDialog`, `DropdownMenu`, `Popover`, `Tabs`, `Tooltip`, `Badge`, `Table`, `Skeleton`, `Sidebar`, `Toaster` (sonner).
 - `Field` is the one form-field layout: label, control, then the error (or a hint) under it.
 - `DatePicker` is a native `<input type="date">` styled like `Input`. Its value is the API's business date string (`YYYY-MM-DD`), so there is no time-zone conversion, and phones get their own picker.
+- `PopoverContent` needs a `label`, its name for screen readers. Its `align` is `center` unless set.
 - `Select` takes `options` (`{ value, label }`); its list is at least as wide as the trigger.
 
 **Button variants:** `default` (primary, one per area), `outline`, `ghost`, `destructive`. **Sizes:** `sm`, `default`, `lg` (POS and check-in), `icon` (square, for icon-only buttons; give it an `aria-label`).
@@ -71,7 +72,7 @@ Status tints for badges are the same color at 15% opacity (`bg-success/15`).
 **Our own, only these eight:**
 | Component | What it does |
 |---|---|
-| `AppShell` | Sidebar + top bar (title, notification bell, user menu) + content |
+| `AppShell` | Sidebar + top bar (title, notification bell, user menu) + content. The bell comes in through `notifications` (`NotificationBell`, notifications feature, not `@ui`). Load it with `lazy()`: its popover is 10 KB gzip of the first load (NFR-8) |
 | `PageHeader` | Page title + action buttons on the right |
 | `DataTable` | Table with search, pagination, and empty/loading states built in |
 | `LineItems` | Editable item rows for sale, purchase, PO, challan, invoice |
