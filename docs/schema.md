@@ -71,7 +71,7 @@ indexes: { user:1 }, { familyId:1 }
 _id: String               // Inventory: 'company' | 'vat' · Engineering: 'company' | 'vat' | 'attendance' | 'payroll'
 value: Mixed!
 updatedBy: → User?   updatedAt: Date
-// company    { name, address, phone, email, binNo, logoFile }
+// company    { name, address, phone, email, binNo, logoFile }   // logoFile: the files _id of the logo, or null; set only by its upload (2026-12-23, Inventory)
 // attendance { officeStart:'09:00', officeEnd:'18:00', graceMinutes:15, weekendDays:[5], requireSelfApproval:true }   // built M5; weekendDays 0=Sunday…6=Saturday
 // vat        { defaultRate:1500, allowedRates:[0,500,750,1000,1500] }
 // payroll    { absenceDeduction:'PER_DAY_OF_GROSS'|'NONE' }   // built M5; default PER_DAY_OF_GROSS (owner 2026-12-21)
@@ -116,7 +116,7 @@ ownerType: String!  // CUSTOMER_ORDER | BILL | VENDOR_ORDER | COMPANY_LOGO | IMP
 ownerId: ObjectId?   originalName: String!   storedName: String! unique   mimeType: String!   size: Number!
 indexes: { ownerType:1, ownerId:1 }
 ```
-*(2026-12-17, Engineering)* `storedName` is 32 random hex characters plus the extension, written to `APP_DATA_DIR/uploads`; the file is removed again if the owning record's write fails.
+*(2026-12-17, Engineering)* `storedName` is 32 random hex characters plus the extension, written to `APP_DATA_DIR/uploads`; the file is removed again if the owning record's write fails. *(2026-12-23)* Inventory keeps only `COMPANY_LOGO` (`ownerId` null). A replaced logo's file stays, since the audit log names it.
 
 ---
 

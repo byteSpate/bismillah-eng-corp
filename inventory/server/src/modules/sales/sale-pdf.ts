@@ -11,8 +11,8 @@ const STATUS_TEXT = { DUE: 'Due', PARTIAL: 'Part-paid', PAID: 'Paid' } as const;
 
 /** Sale invoice (FR-A4-07, trd.md §6.4 `/sales/:id/pdf`): A4 with logo, items, totals, money received. */
 export async function salePdf(s: SaleView): Promise<Buffer> {
-  const company = await settings.get('company');
-  const pdf = new PdfKit({ title: s.status === 'VOIDED' ? 'Sale invoice (VOIDED)' : 'Sale invoice', number: s.saleNo, date: s.date, company });
+  const letterhead = await settings.letterhead();
+  const pdf = new PdfKit({ title: s.status === 'VOIDED' ? 'Sale invoice (VOIDED)' : 'Sale invoice', number: s.saleNo, date: s.date, ...letterhead });
   const walkIn = [s.walkIn.name, s.walkIn.phone].filter((v) => v).join(', ');
   pdf.facts([
     ['Customer', s.customer ? `${s.customer.name} (${s.customer.code})${s.customer.phone ? `, ${s.customer.phone}` : ''}` : walkIn ? `Walk-in: ${walkIn}` : 'Walk-in'],
