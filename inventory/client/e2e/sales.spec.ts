@@ -48,6 +48,9 @@ test('FR-A4-01 / FR-A4-04 / FR-A4-05 Showroom staff sell at the POS: change, car
   await page.getByLabel(/^Quantity, line 1/).fill('2');
   await page.reload();
   await expect(page.getByLabel(/^Quantity, line 1/)).toHaveValue('2');
+  // The shell spec changes the default rate, so pick 15% here.
+  await page.getByRole('combobox', { name: 'VAT rate' }).click();
+  await page.getByRole('option', { name: '15%', exact: true }).click();
   await expect(page.getByLabel('Totals', { exact: true })).toContainText('230.00'); // 200 + 15% VAT
 
   // A walk-in can't leave a due.

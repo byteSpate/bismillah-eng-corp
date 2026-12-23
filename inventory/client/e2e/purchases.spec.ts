@@ -22,7 +22,7 @@ test('FR-A3-02 / FR-A3-03 / FR-A3-04 Admin records a pending purchase, receives 
   await api.dispose();
 
   await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
-  await page.getByRole('link', { name: 'Purchases' }).click();
+  await page.getByRole('link', { name: 'Purchases', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Purchases' })).toBeVisible();
   await page.getByRole('link', { name: 'Record purchase' }).first().click();
 

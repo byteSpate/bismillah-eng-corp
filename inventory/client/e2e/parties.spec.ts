@@ -12,7 +12,7 @@ const phone = (prefix: string) => `${prefix}${String(Math.floor(Math.random() * 
 
 test('FR-A4-01 Admin adds a distributor with an opening due and finds them', async ({ page }) => {
   await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
-  await page.getByRole('link', { name: 'Customers' }).click();
+  await page.getByRole('link', { name: 'Customers', exact: true }).click();
   await page.getByRole('button', { name: 'Add customer' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name', { exact: true }).fill(`Distributor ${RUN}`);
@@ -33,7 +33,7 @@ test('FR-A4-01 Admin adds a distributor with an opening due and finds them', asy
 
 test('FR-A3-01 Admin adds a supplier with an opening payable', async ({ page }) => {
   await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
-  await page.getByRole('link', { name: 'Suppliers' }).click();
+  await page.getByRole('link', { name: 'Suppliers', exact: true }).click();
   await page.getByRole('button', { name: 'Add supplier' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name', { exact: true }).fill(`Supplier ${RUN}`);
@@ -51,7 +51,7 @@ test('Showroom staff quick-add a customer and only read suppliers', async ({ pag
   await api.dispose();
 
   await login(page, staff.phone, staff.password);
-  await page.getByRole('link', { name: 'Customers' }).click();
+  await page.getByRole('link', { name: 'Customers', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Import' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Add customer' }).click();
   const dialog = page.getByRole('dialog');

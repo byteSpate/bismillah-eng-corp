@@ -6,6 +6,26 @@
 
 ---
 
+## 2026-12-23: M7 started; Inventory browser tests in CI
+
+**Decided**
+1. **M7 goes in four PRs, Inventory first** (my call; the plan gives only the gate): Inventory browser tests, page sweep and bundle limit (this one); Inventory server sweep (every route × role, SC-1 to SC-3, SC-5 PDFs); then the same two for Engineering.
+2. **`pnpm test:e2e` is now one command** in Inventory: it starts the API on a new in-memory database and the built client, on ports `pnpm dev` doesn't use. It can't touch a real database.
+3. **Playwright runs in CI for Inventory**, in two shards. Traces are kept for 7 days when a test fails.
+4. **Page sweep (NFR-10):** every page as Admin, Manager and Showroom staff at 1366 px and 360 px: it opens without an error or sideways scroll, or says "no access". No page needed a fix. It checks Chromium at phone width, not a real phone.
+5. **Bundle limit (NFR-8):** `tools/check-bundle.mjs` fails CI at 250,000 B gzip or more of first-load JavaScript. Inventory is at 237,724 B, Engineering at 240,636 B; its CI check comes with its PR.
+6. **Two weak tests fixed:** the POS test picks 15% VAT instead of relying on the default the shell test changes, and menu links are matched exactly (the dashboard's "See suppliers" also matched "Suppliers").
+7. **Verified:** Playwright 37 of 37 on a fresh database; server and client typecheck and lint; client unit tests. The CI job itself runs first on the PR.
+
+**Next**
+- PR `feat/m7-inv-e2e` → `inventory`, then the Inventory server sweep.
+
+**Open**
+- SC-6, NFR-6 and NFR-7 need the client's host.
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-23: Engineering expense numbers are EEX
 
 **Decided**

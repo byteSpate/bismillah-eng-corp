@@ -60,13 +60,15 @@ Engineering works the same way from `engineering/server` and `engineering/client
 
 Checks, inside each project: `pnpm typecheck`, `pnpm lint`, `pnpm test`; in each client also `pnpm lint:ds`. From the repo root: `node tools/check-shared-copies`. The server's `pnpm lint` and `pnpm test` also cover `../shared`.
 
-UI smoke (Playwright), with both dev servers running and an Admin whose password is already changed:
+UI smoke (Playwright). In Inventory it starts its own server, client and in-memory database, so nothing needs to be running:
 
 ```bash
 cd inventory/client
 pnpm exec playwright install chromium     # once
-E2E_LOGIN=01700000000 E2E_PASSWORD=… pnpm test:e2e
+pnpm test:e2e
 ```
+
+In Engineering (until its M7 PR) start both dev servers first, and pass an Admin whose password is already changed: `E2E_LOGIN=… E2E_PASSWORD=… pnpm test:e2e`.
 
 Server environment variables ([architecture.md §7](architecture.md#7-deployment-target)): `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `APP_DATA_DIR`, `TZ=Asia/Dhaka`, `API_PREFIX`, `TRUST_PROXY`, `LOG_LEVEL`, `KEEP_WARM_URL` (keep-warm job) and `SEED_ADMIN_*` (first seed), the same names in both apps with their own values. `.env.example` lists the names only.
 
