@@ -15,7 +15,7 @@ const MOUNTS = [
   'health', 'auth', 'users', 'settings', 'audit-logs', 'categories', 'units', 'products', 'opening',
   'stock-receipts', 'stock-adjustments', 'customers', 'suppliers', 'customer-orders', 'challans', 'eng-invoices', 'vendor-orders', 'bills',
   'payments', 'employees', 'assets', 'holidays', 'attendance', 'leave-types', 'leave-balances', 'leave-requests', 'leave-calendar',
-  'salary-structures', 'payroll-runs', 'expense-categories', 'expenses', 'dashboard', 'reports', 'files',
+  'salary-structures', 'payroll-runs', 'expense-categories', 'expenses', 'dashboard', 'reports', 'files', 'notifications',
 ].map((m) => `/${m}`);
 
 interface LayerLike {

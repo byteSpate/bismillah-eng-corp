@@ -24,6 +24,7 @@ import { customerOrdersRouter } from './modules/customer-orders/customer-orders.
 import { customersRouter } from './modules/customers/customers.routes';
 import { filesRouter } from './modules/files/files.routes';
 import { healthRouter } from './modules/health/health.routes';
+import { notificationsRouter } from './modules/notifications/notifications.routes';
 import { openingRouter } from './modules/opening/opening.routes';
 import { productsRouter } from './modules/products/products.routes';
 import { settingsRouter } from './modules/settings/settings.routes';
@@ -40,6 +41,7 @@ export function apiRouter(): Router {
   router.use('/health', healthRouter);
   router.use('/auth', authRouter);
   router.use('/users', usersRouter);
+  router.use('/notifications', notificationsRouter);
   router.use('/settings', settingsRouter);
   router.use('/audit-logs', auditRouter);
   router.use('/categories', categoriesRouter);

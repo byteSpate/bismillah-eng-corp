@@ -61,11 +61,24 @@ export function DropdownMenuSeparator() {
 
 export const Popover = BasePopover.Root;
 export const PopoverTrigger = BasePopover.Trigger;
-export function PopoverContent({ children, className }: { children: ReactNode; className?: string }) {
+/** `label` names the popover for screen readers. */
+export function PopoverContent({
+  children,
+  label,
+  align = 'center',
+  className,
+}: {
+  children: ReactNode;
+  label: string;
+  align?: 'start' | 'center' | 'end';
+  className?: string;
+}) {
   return (
     <BasePopover.Portal>
-      <BasePopover.Positioner sideOffset={4} className="z-50 outline-none">
-        <BasePopover.Popup className={cn(popupClass, 'w-72 p-4', className)}>{children}</BasePopover.Popup>
+      <BasePopover.Positioner sideOffset={4} align={align} className="z-50 outline-none">
+        <BasePopover.Popup aria-label={label} className={cn(popupClass, 'w-72 p-4', className)}>
+          {children}
+        </BasePopover.Popup>
       </BasePopover.Positioner>
     </BasePopover.Portal>
   );

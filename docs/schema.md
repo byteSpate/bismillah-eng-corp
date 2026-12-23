@@ -104,8 +104,9 @@ indexes: { entity:1, entityId:1 }, { actor:1, createdAt:-1 }, { createdAt:-1 }, 
 ### notifications  (in-app only; **no payroll kinds ever**)
 ```
 user: → User!   kind: String!   title: String!   body: String?   link: String?   readAt: Date?
-// Inventory kinds so far: REFUND_REQUESTED (to each active Admin) · REFUND_DECIDED (to the requester)
-// Engineering kinds so far: ATTENDANCE_REJECTED · LEAVE_REQUESTED (to the manager's login, else each active Admin) · LEAVE_DECIDED (to the employee)
+// link: a path in the same app, opened from the bell. readAt: when its user first opened it or marked all read
+// Inventory kinds so far: REFUND_REQUESTED (to each active Admin) · REFUND_DECIDED (to the requester) · STOCK_DRIFT (to each active Admin)
+// Engineering kinds so far: ATTENDANCE_REJECTED · LEAVE_REQUESTED (to the manager's login, else each active Admin) · LEAVE_DECIDED (to the employee) · STOCK_DRIFT (to each active Admin)
 indexes: { user:1, readAt:1, createdAt:-1 }
 ```
 

@@ -6,6 +6,26 @@
 
 ---
 
+## 2026-12-23: Engineering notification bell built
+
+**Decided**
+1. **Engineering has the bell that app-flow.md §3 describes**, copied from Inventory's (PR #53) on `feat/m7-eng-notifications` from `engineering` (d8aee0e). Its leave, attendance and stock drift notifications were saved but nobody could read them. Those already saved show up too, as unread.
+   - Same four routes, for every role, own only; the same rules: the latest 25, "99+", asked every 60 s, nothing deleted.
+   - It loads lazily: the first load is 242,062 B of NFR-8's 250,000 B.
+2. **A leave request sent to Admin now opens HR → Leave.** It pointed to the Manager's page (Team → Leave approvals), which is not in Admin's menu. Requests saved before this keep the old link, which Admin can still open.
+3. **`@ui`:** `PopoverContent` takes a required `label` and an optional `align`, the same change as on `inventory`, made in both apps here so the copies stay equal.
+4. The server sweep covers the four routes.
+5. **Verified:** server typecheck, lint and the full suite (270 of 270, 40 files); client typecheck, lint, design lint and unit tests; all 39 Engineering Playwright tests; Inventory client typecheck, lint and unit tests; shared copies match.
+
+**Next**
+- PR `feat/m7-eng-notifications` → `engineering`, then both app branches into `main`. Run Inventory's Playwright there: three shared fixes came from Engineering.
+
+**Open**
+- The client's logo file.
+- Unchanged: SC-6, NFR-6 and NFR-7 need the client's host; the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-23: M7 Engineering server sweep; the company logo built
 
 **Decided**

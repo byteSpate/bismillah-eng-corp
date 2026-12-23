@@ -13,6 +13,7 @@ import type {
   LeaveTypeView,
   UpdateLeaveTypeInput,
 } from '@shared/schemas/leave';
+import type { Role } from '@shared/enums';
 import { can } from '@shared/permissions';
 import { withTx } from '../../lib/db';
 import { AppError, notFound } from '../../lib/errors';
@@ -315,15 +316,15 @@ const spanText = (r: Pick<LeaveRequestDoc, 'startDate' | 'endDate'>): string =>
     : `${formatBizDate(r.startDate)} to ${formatBizDate(r.endDate)}`;
 
 /** The employee's manager's login, or every active Admin when there is none (app-flow.md §6.4). */
-async function approverLogins(employee: EmployeeRow): Promise<Id[]> {
+async function approverLogins(employee: EmployeeRow): Promise<{ _id: Id; role: Role }[]> {
   if (employee.manager) {
     const login = await User.findOne(
       { employee: employee.manager, isActive: true, role: { $in: ['MANAGER', 'ADMIN'] } },
-      { _id: 1 },
+      { _id: 1, role: 1 },
     ).lean();
-    if (login) return [login._id];
+    if (login) return [login];
   }
-  return (await User.find({ role: 'ADMIN', isActive: true }, { _id: 1 }).lean()).map((u) => u._id);
+  return User.find({ role: 'ADMIN', isActive: true }, { _id: 1, role: 1 }).lean();
 }
 
 async function tellEmployee(
@@ -466,12 +467,13 @@ export async function apply(input: LeaveRequestInput, actor: Actor): Promise<Lea
       await approveInTx(doc.toObject(), actor, session, checked.dates);
     } else if (approvers.length > 0) {
       await Notification.create(
-        approvers.map((user) => ({
-          user,
+        approvers.map((approver) => ({
+          user: approver._id,
           kind: 'LEAVE_REQUESTED',
           title: `${employee.name} asks for ${checked.type.name} leave`,
           body: `${spanText(input)} · ${days(checked.chargedDays)}`,
-          link: '/team/leave',
+          // Each role's own approvals page (app-flow.md §3).
+          link: approver.role === 'ADMIN' ? '/hr/leave' : '/team/leave',
         })),
         { session },
       );
