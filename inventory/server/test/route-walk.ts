@@ -14,7 +14,7 @@ export interface Found {
 const MOUNTS = [
   'health', 'auth', 'users', 'settings', 'audit-logs', 'categories', 'units', 'products', 'customers', 'suppliers', 'opening',
   'purchases', 'sales', 'damages', 'supplier-returns', 'exchanges', 'refunds', 'payments', 'stock-adjustments',
-  'expense-categories', 'expenses', 'dashboard', 'reports', 'files',
+  'expense-categories', 'expenses', 'dashboard', 'reports', 'files', 'notifications',
 ].map((m) => `/${m}`);
 
 interface LayerLike {

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-/** schema.md §1 notifications: in-app only, never about payroll. The bell UI comes with its milestone. */
+/** schema.md §1 notifications: in-app only, never about payroll. Shown by the top bar's bell. */
 export interface NotificationDoc {
   user: mongoose.Types.ObjectId;
   kind: string;

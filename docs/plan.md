@@ -6,6 +6,29 @@
 
 ---
 
+## 2026-12-23: Inventory notification bell built
+
+**Decided**
+1. **The bell that app-flow.md §3 describes now exists in Inventory**, on `feat/m7-inv-notifications` from `inventory` (15b693b), with the server sweep (PR #52, 71697d4) merged in. This answers the sweep entry's open item for Inventory: refund requests, refund decisions and stock drift were saved but nobody could read them. Those already saved show up too, as unread.
+   - Server: `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`. Any signed-in role, own only; someone else's is a 404, also for Admin.
+   - Client: the unread count in the top bar for every role, asked every 60 s while the tab is visible. Choosing a notification marks it read, opens its page and refreshes that page's data.
+2. **Where the docs were silent** (my call): the bell lists the latest 25 with no page for older ones, a count over 99 shows as "99+", and nothing deletes old notifications.
+3. **The bell loads lazily.** Its popover took the first load from about 238 KB to 247,960 B, close to NFR-8's limit; lazily it is 238,985 B. Engineering starts at 240,636 B, so its bell must be lazy too.
+4. **The server sweep covers the four routes** as every role, without a login and without the CSRF header.
+5. **`@ui`:** `PopoverContent` takes a required `label` and an optional `align`. Nothing used it before. Copied to Engineering.
+6. **Verified:** server typecheck, lint and suite (239 of 239, 41 files); client typecheck, lint, design lint and unit tests; all 39 Playwright tests (four timed out on a busy machine and passed when run again); Engineering client typecheck, lint and unit tests; shared copies match.
+
+**Next**
+- PR `feat/m7-inv-notifications` → `inventory`.
+- The same bell for Engineering.
+
+**Open**
+- **Engineering still has no bell:** its leave, attendance and stock drift notifications are saved, but nobody can read them.
+- The client's logo file.
+- Unchanged: SC-6, NFR-6 and NFR-7 need the client's host; the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-23: M7 Inventory server sweep; the company logo built
 
 **Decided**
