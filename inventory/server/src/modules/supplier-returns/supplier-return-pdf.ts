@@ -13,8 +13,8 @@ const money = (d: string): string => pdfMoney(toPaisa(d));
  * cost, and what we expect for each line, with the credit due (owner's choice 2026-12-15).
  */
 export async function supplierReturnPdf(r: SupplierReturnView): Promise<Buffer> {
-  const company = await settings.get('company');
-  const pdf = new PdfKit({ title: r.status === 'VOIDED' ? 'Supplier return slip (VOIDED)' : 'Supplier return slip', number: r.returnNo, date: r.date, company });
+  const letterhead = await settings.letterhead();
+  const pdf = new PdfKit({ title: r.status === 'VOIDED' ? 'Supplier return slip (VOIDED)' : 'Supplier return slip', number: r.returnNo, date: r.date, ...letterhead });
   pdf.facts([
     ['Supplier', `${r.supplier.name} (${r.supplier.code})`],
     ...(r.createdBy ? [['Prepared by', r.createdBy] as [string, string]] : []),

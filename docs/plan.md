@@ -6,6 +6,28 @@
 
 ---
 
+## 2026-12-23: M7 Inventory server sweep; the company logo built
+
+**Decided**
+1. **The Inventory server half of the M7 gate passes** with `inventory/server/test/m7-gate.test.ts`, on `feat/m7-inv-gate` from `inventory` (15b693b, M7 PR 1 merged):
+   - **Role sweep:** every route as Admin, Manager and Showroom staff, without a login (401) and without the CSRF header (403), against a table written by hand from trd.md §6.4 and app-flow.md §2. No route was open to the wrong role. Showroom staff get no money-out payment and no cost in the pages they sell from.
+   - **SC-2:** five counters selling 12 pieces at once sell exactly 12. A sale, a damage report and an exchange for the same last piece: one gets it.
+   - **SC-1, SC-3:** 160 mixed steps (sales, purchases, payments, damage, exchanges, stock counts, voids) in a repeatable random order. Every 20 steps, stock equals its movements, balances equal their ledgers, and nothing is below zero.
+   - **SC-5:** every PDF route and report is A4 on every page and has the logo.
+2. **SC-5 found a gap: no document could print a logo.** The upload was put off to M1 (entry of M0) and never built, while the PDF kit was ready for it. Built now in Inventory: `POST /settings/company/logo`, `GET /files/:id` for the preview, the Logo field on Settings → Company, and the logo on every PDF.
+3. **Logo limits** (my call): PNG or JPG, 1 MB, 1000 px a side. It prints about 2 cm wide, and a larger one slows every document. An uploaded logo can be replaced, not removed.
+4. **Verified:** server typecheck, lint and suite (233 of 233, 40 files); client typecheck, lint and design lint; all 38 Playwright tests (over several local runs; CI runs them together); shared copies match.
+
+**Next**
+- PR `feat/m7-inv-gate` → `inventory`, then the same two pieces for Engineering. Engineering has the same logo gap, on all its PDFs.
+
+**Open**
+- **The notification bell is documented but not built in either app** (app-flow.md §3; `/notifications` in trd.md §6.4). Refund requests, leave requests and decisions, and stock drift are saved, but nobody can read them. Waiting for the owner to say whether it goes into M7.
+- The client's logo file.
+- Unchanged: SC-6, NFR-6 and NFR-7 need the client's host; the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-23: M7 started; Inventory browser tests in CI
 
 **Decided**

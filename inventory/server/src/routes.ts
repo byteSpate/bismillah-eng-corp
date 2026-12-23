@@ -13,6 +13,7 @@ import { exchangesRouter } from './modules/exchanges/exchanges.routes';
 import { refundsRouter } from './modules/refunds/refunds.routes';
 import { damagesRouter } from './modules/damages/damages.routes';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes';
+import { filesRouter } from './modules/files/files.routes';
 import { reportsRouter } from './modules/reports/reports.routes';
 import { expenseCategoriesRouter, expensesRouter } from './modules/expenses/expenses.routes';
 import { supplierReturnsRouter } from './modules/supplier-returns/supplier-returns.routes';
@@ -48,5 +49,6 @@ export function apiRouter(): Router {
   router.use('/expenses', expensesRouter);
   router.use('/dashboard', dashboardRouter);
   router.use('/reports', reportsRouter);
+  router.use('/files', filesRouter);
   return router;
 }

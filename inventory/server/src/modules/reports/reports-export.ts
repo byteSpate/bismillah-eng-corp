@@ -328,8 +328,8 @@ async function send(
     res.end();
     return;
   }
-  const company = await settings.get('company');
-  const kit = new PdfKit({ title: meta.title, number: meta.period, date: meta.date, company });
+  const letterhead = await settings.letterhead();
+  const kit = new PdfKit({ title: meta.title, number: meta.period, date: meta.date, ...letterhead });
   kit.facts([['Period', meta.period]]);
   for (const t of layout.tables) {
     const columns = t.columns.filter((c) => !c.excelOnly);
