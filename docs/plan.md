@@ -6,6 +6,22 @@
 
 ---
 
+## 2026-12-23: Engineering expense numbers are EEX
+
+**Decided**
+1. **New Engineering expenses are numbered `EEX-YYYY-NNNNNN`**, as schema.md §1 lists, so a number shows which app it came from *(owner, 2026-12-22)*. This covers expenses entered by hand and the Salary expense payroll posts. Built on `feat/m6-eng-eex` from `engineering` (10d63e6, M6 on `main`).
+2. **Numbers already issued as `EXP-…` stay**, and search still finds them. There is no migration. `EEX` has its own counter, so it starts at 000001. Inventory keeps `EXP`.
+3. Docs: schema.md §8 note, trd.md `/expenses` and mark-paid rows.
+4. **Verified:** server typecheck, lint and suite (250 of 250, 38 files); client typecheck and lint; the expenses and payroll Playwright specs; shared copies match.
+
+**Next**
+- PR `feat/m6-eng-eex` → `engineering`, then `engineering` → `main`.
+
+**Open**
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-22: Inventory M6 gate
 
 **Decided**
