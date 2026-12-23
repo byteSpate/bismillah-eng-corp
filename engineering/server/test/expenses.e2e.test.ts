@@ -117,7 +117,7 @@ describe('M6 Engineering expenses', () => {
       payrollRun: null,
       category: { name: 'Fuel', isSystem: false },
     });
-    expect(made.body.data.expenseNo).toMatch(new RegExp(`^EXP-${today.slice(0, 4)}-\\d{6}$`));
+    expect(made.body.data.expenseNo).toMatch(new RegExp(`^EEX-${today.slice(0, 4)}-\\d{6}$`));
     const second = await post(admin, { ...base, amount: '200', method: 'BKASH', note: undefined });
     expect(second.status).toBe(201);
 
@@ -142,6 +142,23 @@ describe('M6 Engineering expenses', () => {
     ).toBe(422);
     expect((await admin.get('/api/expenses?status=ACTIVE')).body.meta.total).toBe(1);
     expect(await AuditLog.countDocuments({ entity: 'Expense' })).toBe(3);
+  });
+
+  it('FR-B7-03 new numbers are EEX; an expense issued as EXP keeps its number', async () => {
+    const { agent: admin } = await loginAs('ADMIN');
+    const fuel = await category(admin, 'Fuel');
+    const today = todayBizDate();
+    const year = today.slice(0, 4);
+    const old = `EXP-${year}-000007`;
+    await Expense.create({ expenseNo: old, date: today, category: fuel, amount: 5000, method: 'CASH' });
+
+    const made = await post(admin, { date: today, categoryId: fuel, amount: '80', method: 'CASH' });
+    expect(made.status).toBe(201);
+    expect(made.body.data.expenseNo).toBe(`EEX-${year}-000001`);
+
+    const found = await admin.get(`/api/expenses?q=${old}`);
+    expect(found.body.data).toHaveLength(1);
+    expect(found.body.data[0]).toMatchObject({ expenseNo: old, amount: '50.00' });
   });
 
   it('FR-B6-04 a paid payroll month shows as its Salary expense and can’t be voided here', async () => {

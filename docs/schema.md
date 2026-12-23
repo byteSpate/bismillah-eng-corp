@@ -423,7 +423,7 @@ expenses: { expenseNo: String! unique, date: BizDate!, category: → ExpenseCate
             status: DocStatus = ACTIVE }
 indexes (expenses): { date:-1, category:1 }
 ```
-*(2026-12-21)* Engineering's two collections were built early, in M5, so payroll can post its Salary expense (owner). Only payroll writes them for now; the page and hand entries come in M6. `expenses` also has `createdBy → User?` and timestamps, with `{ expenseNo:1 } unique` and `{ payrollRun:1 }` unique when set. Numbers are `EXP-YYYY-NNNNNN`. The seed inserts the system `Salary` category once.
+*(2026-12-21)* Engineering's two collections were built early, in M5, so payroll can post its Salary expense (owner). Only payroll writes them for now; the page and hand entries come in M6. `expenses` also has `createdBy → User?` and timestamps, with `{ expenseNo:1 } unique` and `{ payrollRun:1 }` unique when set. Numbers are `EEX-YYYY-NNNNNN` *(2026-12-23; the ones issued before then as `EXP-…` stay)*. The seed inserts the system `Salary` category once.
 
 *(2026-12-21, M6)* Engineering: `expenseCategories` also has `isActive: Boolean = true` (switched off, never deleted; the seed fills it in on older rows). `expenses` also has `void: { reason, by → User, at }?`, set when voided.
 

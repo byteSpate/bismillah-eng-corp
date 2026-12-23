@@ -35,16 +35,16 @@ test('FR-B7-03 add a category, record an expense, find it, void it; a Manager ha
   await choose(page, 'Category', name);
   await dialog.getByLabel('Note').fill(note);
   await dialog.getByRole('button', { name: 'Save expense' }).click();
-  await expect(page.getByText(/^EXP-\d{4}-\d{6} saved$/)).toBeVisible();
+  await expect(page.getByText(/^EEX-\d{4}-\d{6} saved$/)).toBeVisible();
 
   await page.getByPlaceholder('Search number or note').fill(note);
   const row = page.getByRole('row', { name: new RegExp(note) });
   await expect(row.getByText('৳ 1,500.50')).toBeVisible();
-  await row.getByRole('button', { name: /^Void EXP-/ }).click();
+  await row.getByRole('button', { name: /^Void EEX-/ }).click();
   await page.getByRole('alertdialog').getByRole('textbox').fill('Entered twice');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Void expense' }).click();
   await expect(row.getByText('Voided')).toBeVisible();
-  await expect(row.getByRole('button', { name: /^Void EXP-/ })).toHaveCount(0);
+  await expect(row.getByRole('button', { name: /^Void EEX-/ })).toHaveCount(0);
 
   // A Manager: no Expenses in the menu, and the page is closed to them
   const api = await request.newContext({ baseURL: baseURL ?? '' });

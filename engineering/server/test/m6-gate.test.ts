@@ -443,7 +443,7 @@ describe('M6 gate', () => {
     const ROWS = 20_000;
     await Expense.insertMany(
       Array.from({ length: ROWS }, (_, i) => ({
-        expenseNo: `EXP-NFR-${String(i).padStart(6, '0')}`,
+        expenseNo: `EEX-NFR-${String(i).padStart(6, '0')}`,
         date: day((i % 28) + 1),
         category: fuel,
         amount: 100 + (i % 500),
