@@ -10,8 +10,8 @@ const money = (d: string): string => pdfMoney(toPaisa(d));
 
 /** PO summary (FR-B1-08, trd.md §6.4 `/customer-orders/:id/pdf`): the lines with delivered and remaining. */
 export async function customerOrderPdf(o: CustomerOrderView): Promise<Buffer> {
-  const company = await settings.get('company');
-  const pdf = new PdfKit({ title: `${ORDER_KIND_LABELS[o.kind]} summary`, number: o.orderNo, date: o.createdAt.slice(0, 10), company });
+  const letterhead = await settings.letterhead();
+  const pdf = new PdfKit({ title: `${ORDER_KIND_LABELS[o.kind]} summary`, number: o.orderNo, date: o.createdAt.slice(0, 10), ...letterhead });
   pdf.facts([
     ['Customer', `${o.customer.name} (${o.customer.code})`],
     ...(o.customerPoNo ? [['Customer PO', `${o.customerPoNo}${o.poDate ? `, ${formatBizDate(o.poDate)}` : ''}`] as [string, string]] : []),
