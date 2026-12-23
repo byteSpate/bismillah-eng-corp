@@ -56,7 +56,7 @@ test('FR-A7-01 Manager opens Low stock from the nav and sees only active product
   await api.dispose();
 
   await login(page, manager.phone, manager.password);
-  await page.getByRole('link', { name: 'Low stock' }).click();
+  await page.getByRole('link', { name: 'Low stock', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Low stock' })).toBeVisible();
   await choose(page, 'Filter by category', categoryName);
 

@@ -50,9 +50,9 @@ A classic SRS (IEEE 830 / ISO 29148) has the chapters on the left. In this proje
 | [NFR-5](trd.md#4-non-functional-requirements) | Reports and Excel (≤ 20k rows) < 10 s, streamed | M6 | Engineering: `engineering/server/test/m6-gate.test.ts` (NFR-5: the expenses report and its Excel on 20,000 rows); Inventory: `inventory/server/test/m6-gate.test.ts` (NFR-5: the sales report and its Excel on 20,000 rows) |
 | [NFR-6](trd.md#4-non-functional-requirements) | Cold start after idle < 4 s | Deploy | — |
 | [NFR-7](trd.md#4-non-functional-requirements) | API memory < 300 MB RSS | Deploy | — |
-| [NFR-8](trd.md#4-non-functional-requirements) | Initial web bundle < 250 KB gzip, feature routes lazy | M7 | — |
+| [NFR-8](trd.md#4-non-functional-requirements) | Initial web bundle < 250 KB gzip, feature routes lazy | M7 | Inventory: `tools/check-bundle.mjs` in CI after the client build; Engineering pending |
 | [NFR-9](trd.md#4-non-functional-requirements) | 2–5 counters at once, zero oversell (race test) | M2 | `server/test/sales.test.ts` "NFR-9 / FR-A4-03 …" (two sales of the last unit at once: exactly one succeeds, no drift) |
-| [NFR-10](trd.md#4-non-functional-requirements) | Chrome/Edge at 1366 px; Android Chrome ≥ 360 px | M7 | — |
+| [NFR-10](trd.md#4-non-functional-requirements) | Chrome/Edge at 1366 px; Android Chrome ≥ 360 px | M7 | Inventory: `inventory/client/e2e/screens.spec.ts` (NFR-10, every page as every role, in Chromium at both widths); Engineering pending |
 
 ### 3.2 Functional
 
