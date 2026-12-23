@@ -6,6 +6,28 @@
 
 ---
 
+## 2026-12-23: M7 Engineering browser tests in CI
+
+**Decided**
+1. **Engineering gets the same browser setup as Inventory** (M7 PR 3 of 4), on `feat/m7-eng-e2e` from `main` (8e88529): `pnpm test:e2e` starts its own API, in-memory database and built client, on ports of its own so both apps can be tested at once. CI runs it in two shards, and `tools/check-bundle.mjs` holds Engineering to the first-load limit (NFR-8).
+2. **Page sweep (NFR-10):** every page as Admin, Manager and Employee at 1366 px and 360 px, with records that have long names. It found two problems, both fixed:
+   - **The PO edit page scrolled sideways on a phone.** The hidden "Remove" column title widened the page. Fixed in the shared `Table`, in both apps.
+   - **New challan and New invoice had no page title** when opened without an order.
+3. **The sweep checks the page's real scroll width**, and does not count the inside of a table that scrolls in its own box.
+4. **Two timing bugs found by the full runs, fixed in both apps:**
+   - **A list could keep showing a record as it was before a save** (an expense just voided still said "Active") when the list was loading for the first time as the save finished. Every query now goes through `client/src/lib/query-client.ts`, which starts such a load again.
+   - **Opening a row right after typing in a search** could add the search to the new page's address. `useListParams` now changes the address only of its own page.
+5. **Two tests fixed:** the holiday test uses next year instead of a fixed 2027, and the stock receipt test checks the product's history instead of text left from the page before.
+6. **Verified:** all 37 Engineering Playwright tests: 36 in one full run on a fresh database, and the receipt test on a rerun after its fix. Both clients: typecheck, lint, design lint and unit tests; first load 240,707 B (Engineering) and 237,824 B (Inventory). Engineering server typecheck and lint; shared copies match. Inventory's own Playwright run comes when this meets the `inventory` branch.
+
+**Next**
+- PR `feat/m7-eng-e2e` → `engineering`, then Engineering's server sweep and company logo.
+
+**Open**
+- The notification bell in Engineering is not planned into a PR yet.
+
+---
+
 ## 2026-12-23: Engineering expense numbers are EEX
 
 **Decided**

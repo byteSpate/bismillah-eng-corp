@@ -87,7 +87,7 @@ bismillah-eng-corp/
 │  │     employees/ attendance/ leave/ holidays/ payroll/
 │  │  jobs/                              stock-integrity, attendance-close-day, leave-year-rollover, keep-warm
 │  └─ client/                            same shape as inventory/client
-└─ tools/                                check-shared-copies (CI), lint-ds (design-system lint)
+└─ tools/                                check-shared-copies (CI), lint-ds (design-system lint), check-bundle (NFR-8, CI)
 ```
 
 - **Every feature folder** in a server has the same files: `<name>.model.ts` (Mongoose schema + indexes), `<name>.service.ts` (business logic; the only place that touches models), `<name>.controller.ts` (thin), `<name>.routes.ts` (router + middleware per route), `<name>.pdf.ts` (only if it prints).
@@ -188,7 +188,9 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
 - **Unit:** every function in `@shared/calc`, plus stock, ledger, leave and payroll services.
 - **API e2e** per module in each app: happy path, 400, 401, and 403 per role. **Race test:** two parallel sales of the last unit → exactly one succeeds; in Engineering, two parallel challans for the last unit → exactly one succeeds.
 - **UI smoke** (Playwright): Inventory: login, sale, exchange. Engineering: PO → challan → invoice → payment, leave apply/approve, payroll run.
-- **CI gate:** per project typecheck, lint, tests and the route-permission check; plus `lint-ds` and `check-shared-copies` for the repo.
+- **Page sweep** *(2026-12-23, M7)*: Playwright opens every page as every role at 1366 px and 360 px. A page the role may open shows no error and no sideways scroll; any other shows "no access".
+- **Playwright stack** *(2026-12-23)*: `pnpm test:e2e` starts the API on a new in-memory database (`server/test/e2e-server.ts`) and the built client by itself. Set `E2E_BASE_URL`, `E2E_LOGIN` and `E2E_PASSWORD` to use a running stack instead.
+- **CI gate:** per project typecheck, lint, tests and the route-permission check; plus `lint-ds` and `check-shared-copies` for the repo. *(2026-12-23)* Also Playwright, and `check-bundle` holds the first load under NFR-8's limit.
 
 ### 5.10 Challan stock (Engineering)
 *(Replaced 2026-12-09, [ADR-0007](adr/0007-fully-separate-apps-own-stock.md): the cross-app flow is gone.)* A challan takes stock from **Engineering's own** products, like a sale in Inventory. `POST /challans` (with `Idempotency-Key`) runs in one `withTx`: check `OVER_DELIVERY` against the order, then Engineering's `StockService` does the conditional stock-out per line (products in `_id` order) and writes `CHALLAN_OUT` movements at the current `avgCost`, then updates the order's `deliveredQty`. A short line → `409 INSUFFICIENT_STOCK` and nothing is saved. Voiding a challan writes `VOID_REVERSAL` movements; a challan that is on an active invoice can't be voided until the invoice is voided.

@@ -12,7 +12,7 @@ const phone = (prefix: string) => `${prefix}${String(Math.floor(Math.random() * 
 
 test('FR-B7-01 Admin adds a corporate customer with an opening due and opens their ledger', async ({ page }) => {
   await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
-  await page.getByRole('link', { name: 'Customers' }).click();
+  await page.getByRole('link', { name: 'Customers', exact: true }).click();
   await page.getByRole('button', { name: 'Add customer' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name', { exact: true }).fill(`Company ${RUN}`);
@@ -36,12 +36,12 @@ test('FR-B7-01 Admin adds a corporate customer with an opening due and opens the
   await expect(page.getByRole('heading', { name: `Company ${RUN}` })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ledger' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Download statement' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Customers' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Customers', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('FR-B7-01 Admin adds a subcontractor and filters suppliers by kind', async ({ page }) => {
   await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
-  await page.getByRole('link', { name: 'Suppliers' }).click();
+  await page.getByRole('link', { name: 'Suppliers', exact: true }).click();
   await page.getByRole('button', { name: 'Add supplier' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name', { exact: true }).fill(`Works ${RUN}`);
@@ -68,7 +68,27 @@ test('parties are Admin only: Manager sees no link and no page', async ({ page, 
   await api.dispose();
 
   await login(page, manager.phone, manager.password);
-  await expect(page.getByRole('link', { name: 'Customers' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Customers', exact: true })).toHaveCount(0);
   await page.goto('/suppliers');
   await expect(page.getByText("You don't have access to this page")).toBeVisible();
+});
+
+test('Opening a customer right after typing in the search does not carry the search along', async ({ page }) => {
+  await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
+  const name = `Quick ${RUN}`;
+  const made = await page.request.post('/api/customers', { headers: CSRF, data: { name, type: 'CORPORATE' } });
+  expect(made.ok()).toBe(true);
+  await page.goto('/customers');
+  const link = page.getByRole('link', { name });
+  await expect(link).toBeVisible();
+  // A slow connection: the list stays up while the next page's code downloads.
+  await page.route('**/assets/*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    await route.continue();
+  });
+  // Both in one go, inside the search box's 300 ms pause.
+  await page.getByPlaceholder('Search name, phone or code').fill(name);
+  await link.click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  expect(new URL(page.url()).search).toBe('');
 });

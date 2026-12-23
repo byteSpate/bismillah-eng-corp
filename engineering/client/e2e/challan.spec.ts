@@ -78,7 +78,7 @@ test('FR-B1-04 Admin makes a challan from an order, is stopped by short stock, t
   await expect(page.getByText(`${challanNo} voided`)).toBeVisible();
   await expect(page.getByText(/Voided by .*: Delivered to the wrong block/)).toBeVisible();
 
-  await page.getByRole('link', { name: 'Challans' }).click();
+  await page.getByRole('link', { name: 'Challans', exact: true }).click();
   await page.getByPlaceholder('Search challan number').fill(challanNo);
   await expect(page.getByRole('row', { name: new RegExp(challanNo) })).toContainText('Voided');
   await page.goto(`/jobs/orders/${orderId}`);
