@@ -11,8 +11,8 @@ const REFUND_TEXT = { REQUESTED: 'Refund pending approval', APPROVED: 'Refund ap
 
 /** Exchange slip (FR-A5-05, trd.md §6.4 `/exchanges/:id/pdf`): what came back, what went out, how it was settled. */
 export async function exchangePdf(x: ExchangeView): Promise<Buffer> {
-  const company = await settings.get('company');
-  const pdf = new PdfKit({ title: x.status === 'VOIDED' ? 'Exchange slip (VOIDED)' : 'Exchange slip', number: x.exchangeNo, date: x.date, company });
+  const letterhead = await settings.letterhead();
+  const pdf = new PdfKit({ title: x.status === 'VOIDED' ? 'Exchange slip (VOIDED)' : 'Exchange slip', number: x.exchangeNo, date: x.date, ...letterhead });
   const walkIn = [x.walkIn.name, x.walkIn.phone].filter((v) => v).join(', ');
   const difference = toPaisa(x.difference);
   pdf.facts([

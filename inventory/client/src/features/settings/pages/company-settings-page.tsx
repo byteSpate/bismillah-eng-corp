@@ -6,6 +6,7 @@ import { companySettingSchema, type CompanySetting } from '@shared/schemas/setti
 import { Button, Field, Input, PageHeader, Textarea, toast } from '@ui';
 import { showError } from '../../../lib/errors';
 import { FormSkeleton } from '../components/form-skeleton';
+import { LogoField } from '../components/logo-field';
 import { useSaveSetting, useSetting } from '../queries';
 
 const FIELDS = ['name', 'address', 'phone', 'email', 'binNo'] as const;
@@ -18,7 +19,8 @@ export function CompanySettingsPage() {
   const { errors, isSubmitting, isDirty } = form.formState;
 
   useEffect(() => {
-    if (query.data) form.reset(query.data);
+    // A new logo refreshes the setting too: keep what is typed but not saved yet.
+    if (query.data) form.reset(query.data, { keepDirtyValues: true });
   }, [query.data, form]);
 
   const onSubmit = form.handleSubmit(async (value) => {
@@ -36,7 +38,9 @@ export function CompanySettingsPage() {
       {query.isPending ? (
         <FormSkeleton />
       ) : (
-        <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex max-w-xl flex-col gap-4">
+        <div className="flex max-w-xl flex-col gap-6">
+        <LogoField fileId={query.data?.logoFile ?? null} />
+        <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
           <Field label="Company name" htmlFor="company-name" error={errors.name?.message}>
             <Input id="company-name" aria-invalid={Boolean(errors.name)} {...form.register('name')} />
           </Field>
@@ -54,7 +58,6 @@ export function CompanySettingsPage() {
           <Field label="BIN" htmlFor="company-bin" error={errors.binNo?.message} hint="VAT registration number (BIN).">
             <Input id="company-bin" {...form.register('binNo')} />
           </Field>
-          <p className="text-xs text-muted-foreground">The logo upload comes with the first printed document (M1).</p>
           <div className="flex gap-2">
             <Button type="submit" disabled={isSubmitting || !isDirty}>
               {isSubmitting ? 'Saving…' : 'Save company'}
@@ -64,6 +67,7 @@ export function CompanySettingsPage() {
             </Button>
           </div>
         </form>
+        </div>
       )}
     </>
   );

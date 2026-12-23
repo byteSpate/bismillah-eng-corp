@@ -15,9 +15,9 @@ const STATE_LABELS: Record<DamageView['state'], string> = {
 
 /** Damage report (FR-A6-03, trd.md §6.4 `/damages/report.pdf`): the filtered records with totals. */
 export async function damageReportPdf(rows: readonly DamageView[], q: DamageReportQuery): Promise<Buffer> {
-  const company = await settings.get('company');
+  const letterhead = await settings.letterhead();
   const today = todayBizDate();
-  const pdf = new PdfKit({ title: 'Damage report', number: `${String(rows.length)} records`, date: today, company });
+  const pdf = new PdfKit({ title: 'Damage report', number: `${String(rows.length)} records`, date: today, ...letterhead });
   const period =
     q.from && q.to ? `${formatBizDate(q.from)} – ${formatBizDate(q.to)}` : q.from ? `From ${formatBizDate(q.from)}` : q.to ? `Up to ${formatBizDate(q.to)}` : 'All dates';
   pdf.facts([

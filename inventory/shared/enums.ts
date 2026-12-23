@@ -192,6 +192,10 @@ export const EXCHANGE_SETTLEMENT_LABELS: Record<ExchangeSettlement, string> = {
 export const REFUND_STATUSES = ['REQUESTED', 'APPROVED', 'REJECTED'] as const;
 export type RefundStatus = (typeof REFUND_STATUSES)[number];
 
+/** What an uploaded file belongs to (schema.md §1 files). Imports are read and not kept. */
+export const FILE_OWNER_TYPES = ['COMPANY_LOGO'] as const;
+export type FileOwnerType = (typeof FILE_OWNER_TYPES)[number];
+
 export const PAYMENT_DIRECTIONS = ['IN', 'OUT'] as const;
 export type PaymentDirection = (typeof PAYMENT_DIRECTIONS)[number];
 /**
