@@ -6,6 +6,26 @@
 
 ---
 
+## 2026-12-23: Inventory notification bell built
+
+**Decided**
+1. **The bell that app-flow.md §3 describes now exists in Inventory**, on `feat/m7-inv-notifications` from `inventory` (15b693b). Refund requests, refund decisions and stock drift were saved before but nobody could read them. Those already saved show up too, as unread.
+   - Server: `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`. Any signed-in role, own only; someone else's is a 404, also for Admin.
+   - Client: the unread count in the top bar for every role, asked every 60 s while the tab is visible. Choosing a notification marks it read, opens its page and refreshes that page's data.
+2. **Where the docs were silent** (my call): the bell lists the latest 25 with no page for older ones, a count over 99 shows as "99+", and nothing deletes old notifications.
+3. **The bell loads lazily.** Its popover took the first load from about 238 KB to 247,960 B, close to NFR-8's limit; lazily it is 238,844 B. Engineering starts at 240,636 B, so its bell must be lazy too.
+4. **`@ui`:** `PopoverContent` takes a required `label` and an optional `align`. Nothing used it before. Copied to Engineering.
+5. **Verified:** server typecheck, lint and suite (225 of 225, 40 files); client typecheck, lint, design lint and unit tests; Playwright 38 of 38; Engineering client typecheck, lint and unit tests; shared copies match.
+
+**Next**
+- PR `feat/m7-inv-notifications` → `inventory`. The server sweep (`feat/m7-inv-gate`) lists every route by hand, so whichever merges second adds the four routes to `ACCESS` in `m7-gate.test.ts` and `notifications` to `MOUNTS` in `route-walk.ts`.
+- The same bell for Engineering.
+
+**Open**
+- Unchanged: SC-6, NFR-6 and NFR-7 need the client's host; the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-23: M7 started; Inventory browser tests in CI
 
 **Decided**

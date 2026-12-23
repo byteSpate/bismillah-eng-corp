@@ -108,7 +108,7 @@ Admin       Dashboard · Jobs (PO received, Challans, Invoices) · Purchasing (P
 Manager     Me (Attendance, Leave) · Team (Attendance, Leave approvals)
 Employee    Me (Attendance, Leave)
 ```
-A notification bell (with unread count, polled every 60 s) sits in the top bar for every role in both apps.
+A notification bell (with unread count, polled every 60 s) sits in the top bar for every role in both apps. *(2026-12-23, Inventory so far)* It opens a list of the latest 25. Choosing one marks it read, opens its page and refreshes that page's data; **Mark all read** clears the count.
 
 
 ## 4. Journeys: Inventory app (Part A)
@@ -177,7 +177,7 @@ Customers → customer → **Receive payment** → amount + method → auto-allo
 *Edge cases:* returning more than was sold minus already returned → blocked. Returning against a voided sale → blocked. A walk-in sale with a credit outcome → the system asks for name and phone to create the customer (credit needs an owner), or offers a refund request. Return with no replacement → that's a pure return: settlement is credit or a refund request.
 
 ### 4.6 Cash refund approval (Admin)
-Notification "Refund requested: ৳ 450, EXC-2026-000012" (saved now; the bell comes later) → Sales → **Refunds** (all three roles see the list; staff reach it from Exchanges) → approve (choose method → creates the payment out and refund voucher PDF) or reject (note required → the customer keeps the amount as credit). The requester is notified. Anyone can also ask to refund credit a customer already holds (**Refund credit**, up to that credit); a waiting request holds the amount so it can't be spent twice. A refund voucher can't be voided.
+Notification "Refund requested: ৳ 450, EXC-2026-000012" (in Admin's bell, linked to the request) → Sales → **Refunds** (all three roles see the list; staff reach it from Exchanges) → approve (choose method → creates the payment out and refund voucher PDF) or reject (note required → the customer keeps the amount as credit). The requester is notified. Anyone can also ask to refund credit a customer already holds (**Refund credit**, up to that credit); a waiting request holds the amount so it can't be spent twice. A refund voucher can't be voided.
 
 ### 4.7 Damage and supplier return
 1. **Report damage** (Staff/Manager/Admin): product, qty (≤ saleable stock), type, reason → stock moves to the damaged bucket.
