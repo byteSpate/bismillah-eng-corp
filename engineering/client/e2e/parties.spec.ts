@@ -72,3 +72,23 @@ test('parties are Admin only: Manager sees no link and no page', async ({ page, 
   await page.goto('/suppliers');
   await expect(page.getByText("You don't have access to this page")).toBeVisible();
 });
+
+test('Opening a customer right after typing in the search does not carry the search along', async ({ page }) => {
+  await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
+  const name = `Quick ${RUN}`;
+  const made = await page.request.post('/api/customers', { headers: CSRF, data: { name, type: 'CORPORATE' } });
+  expect(made.ok()).toBe(true);
+  await page.goto('/customers');
+  const link = page.getByRole('link', { name });
+  await expect(link).toBeVisible();
+  // A slow connection: the list stays up while the next page's code downloads.
+  await page.route('**/assets/*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    await route.continue();
+  });
+  // Both in one go, inside the search box's 300 ms pause.
+  await page.getByPlaceholder('Search name, phone or code').fill(name);
+  await link.click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  expect(new URL(page.url()).search).toBe('');
+});

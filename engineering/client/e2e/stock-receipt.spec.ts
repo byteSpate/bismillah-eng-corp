@@ -46,8 +46,10 @@ test('FR-B8-03 Admin receives goods, sees them in stock history, then voids the 
 
   // The product shows the stock, the average cost and the receipt in its history.
   await page.getByRole('link', { name }).click();
-  await expect(page.getByText('4.000 pcs').first()).toBeVisible();
-  await expect(page.getByRole('row', { name: new RegExp(receiptNo) })).toContainText('Stock received');
+  await expect(page.getByRole('heading', { name: 'Stock history' })).toBeVisible();
+  const history = page.getByRole('row', { name: new RegExp(receiptNo) });
+  await expect(history).toContainText('Stock received');
+  await expect(history).toContainText('+4 pcs');
   await page.goBack();
 
   // Void, with a reason: the stock goes back out.

@@ -74,15 +74,18 @@ export function NewEngInvoicePage() {
   const challans = useChallans({ page: 1, limit: 100, q: '', orderId, status: 'ACTIVE', invoiced: 'false' }, orderId !== '');
   if (!orderId) {
     return (
-      <EmptyState
-        title="Make an invoice from an order"
-        message="Open the order to bill and choose Make invoice."
-        action={
-          <Link to="/jobs/orders" className={buttonVariants()}>
-            Go to orders
-          </Link>
-        }
-      />
+      <>
+        <PageHeader title="New invoice" />
+        <EmptyState
+          title="Make an invoice from an order"
+          message="Open the order to bill and choose Make invoice."
+          action={
+            <Link to="/jobs/orders" className={buttonVariants()}>
+              Go to orders
+            </Link>
+          }
+        />
+      </>
     );
   }
   if (!found.data || !vat.data || !challans.data) return <Skeleton className="h-64 w-full" />;
