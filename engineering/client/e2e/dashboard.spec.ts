@@ -67,7 +67,7 @@ test('FR-B7-03 Admin sees the dashboard, its figures match the API and a new job
   const other = await (await browser.newContext()).newPage();
   await login(other, manager.phone, manager.password);
   await expect(
-    other.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }),
+    other.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard', exact: true }),
   ).toHaveCount(0);
   await other.goto('/dashboard');
   await expect(other.getByText("You don't have access to this page")).toBeVisible();

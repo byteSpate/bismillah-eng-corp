@@ -57,7 +57,7 @@ test('FR-B7-03 add a category, record an expense, find it, void it; a Manager ha
   const other = await (await browser.newContext()).newPage();
   await login(other, manager.phone, manager.password);
   await expect(
-    other.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Expenses' }),
+    other.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Expenses', exact: true }),
   ).toHaveCount(0);
   await other.goto('/expenses');
   await expect(other.getByText("You don't have access to this page")).toBeVisible();

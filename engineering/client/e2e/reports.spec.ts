@@ -29,7 +29,7 @@ test('FR-B7-03 FR-B8-05 Admin views a report for a range and exports it; a Manag
   });
   expect(expense.status()).toBe(201);
 
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Reports', exact: true })).toBeVisible();
   // Profit and loss for this month is the default
   await expect(page.getByRole('button', { name: 'This month' })).toHaveAttribute('aria-pressed', 'true');
@@ -62,7 +62,7 @@ test('FR-B7-03 FR-B8-05 Admin views a report for a range and exports it; a Manag
   const other = await (await browser.newContext()).newPage();
   await login(other, manager.phone, manager.password);
   await expect(
-    other.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports' }),
+    other.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports', exact: true }),
   ).toHaveCount(0);
   await other.goto('/reports');
   await expect(other.getByText("You don't have access to this page")).toBeVisible();

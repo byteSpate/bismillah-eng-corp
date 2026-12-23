@@ -28,7 +28,7 @@ test('FR-B8-04 Admin counts a category, must give a reason, and the difference s
   await api.dispose();
 
   await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
-  await page.getByRole('link', { name: 'Adjust' }).click();
+  await page.getByRole('link', { name: 'Adjust', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Stock adjustments' })).toBeVisible();
   await page.getByRole('link', { name: 'New count' }).first().click();
 

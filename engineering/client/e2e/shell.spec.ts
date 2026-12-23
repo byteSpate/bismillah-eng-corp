@@ -72,7 +72,7 @@ test('Admin sees the full Engineering shell and can open Users', async ({ page }
   await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
   await expect(page).toHaveURL(/\/dashboard$/);
   await expectNav(page, NAV.ADMIN);
-  await page.getByRole('link', { name: 'Users' }).click();
+  await page.getByRole('link', { name: 'Users', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
 });
 

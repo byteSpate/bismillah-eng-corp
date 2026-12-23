@@ -22,7 +22,7 @@ test('FR-B8-03 Admin receives goods, sees them in stock history, then voids the 
   await api.dispose();
 
   await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
-  await page.getByRole('link', { name: 'Receipts' }).click();
+  await page.getByRole('link', { name: 'Receipts', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Stock receipts' })).toBeVisible();
   await page.getByRole('link', { name: 'New receipt' }).first().click();
 
