@@ -6,6 +6,26 @@
 
 ---
 
+## 2026-12-23: M7 Engineering server sweep; the company logo built
+
+**Decided**
+1. **The Engineering server half of the M7 gate passes** with `engineering/server/test/m7-gate.test.ts`, on `feat/m7-eng-gate` from `engineering` (7a845ba, M7 PR 3 merged):
+   - **Role sweep:** every route as Admin, Manager and Employee, without a login (401) and without the CSRF header (403), against a table written by hand from trd.md §6.4 and app-flow.md §2. No route was open to the wrong role. Payroll, salaries and assets answer only an Admin (SC-4).
+   - **SC-2:** five jobs delivering 12 pieces at once deliver exactly 12. A challan and the void of the receipt that brought the same last piece: one gets it.
+   - **SC-1, SC-3:** 160 mixed steps (orders, challans, invoices, goods received, POs, bills, payments, stock counts, voids) in a repeatable random order. Every 20 steps, stock equals its movements, balances equal their ledgers, and nothing is below zero.
+   - **SC-5:** every PDF route, every report and the attendance report are A4 on every page and have the logo.
+2. **Engineering had the same gap as Inventory: no document could print a logo.** Built the same way, with the same limits (PNG or JPG, 1 MB, 1000 px a side): `POST /settings/company/logo`, the Logo field on Settings → Company, and the logo on every PDF. `GET /files/:id` now serves the logo to Admins.
+3. **Verified:** server typecheck, lint and the full suite (264 of 264, 39 files); client typecheck, lint, design lint and unit tests; all 38 Engineering Playwright tests; first load 240.8 KB of 250 KB; shared copies match.
+
+**Next**
+- PR `feat/m7-eng-gate` → `engineering`. Then Engineering's notification bell, and both app branches into `main`.
+
+**Open**
+- The client's logo file.
+- Unchanged: SC-6, NFR-6 and NFR-7 need the client's host; the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-23: M7 Engineering browser tests in CI
 
 **Decided**

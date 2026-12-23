@@ -10,8 +10,8 @@ const TITLE: Partial<Record<VendorOrderView['state'], string>> = { DRAFT: 'Purch
 
 /** PO issued, to send to the supplier (FR-B2-04): lines, VAT, total and terms. */
 export async function vendorOrderPdf(po: VendorOrderView): Promise<Buffer> {
-  const company = await settings.get('company');
-  const pdf = new PdfKit({ title: TITLE[po.state] ?? 'Purchase order', number: po.poNo, date: po.date, company });
+  const letterhead = await settings.letterhead();
+  const pdf = new PdfKit({ title: TITLE[po.state] ?? 'Purchase order', number: po.poNo, date: po.date, ...letterhead });
   pdf.facts([
     ['To', `${po.supplier.name} (${po.supplier.code})`],
     ...(po.order ? [['For job', `${po.order.orderNo}, ${po.order.title}`] as [string, string]] : []),

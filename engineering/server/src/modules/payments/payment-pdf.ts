@@ -9,11 +9,11 @@ const money = (d: string): string => pdfMoney(toPaisa(d));
 
 /** Money receipt or payment voucher (FR-B7-02): the party, method, what it paid, and the credit or advance left. */
 export async function paymentPdf(p: PaymentView): Promise<Buffer> {
-  const company = await settings.get('company');
+  const letterhead = await settings.letterhead();
   const out = p.direction === 'OUT';
   const used = p.method === 'CREDIT_BALANCE';
   const title = out ? (used ? 'Payment voucher (advance used)' : 'Payment voucher') : used ? 'Money receipt (credit used)' : 'Money receipt';
-  const pdf = new PdfKit({ title: p.status === 'VOIDED' ? `${title} (VOIDED)` : title, number: p.paymentNo, date: p.date, company });
+  const pdf = new PdfKit({ title: p.status === 'VOIDED' ? `${title} (VOIDED)` : title, number: p.paymentNo, date: p.date, ...letterhead });
   pdf.facts([
     [out ? 'Paid to' : 'Received from', `${p.party.name} (${p.party.code})`],
     ['Method', (out ? SUPPLIER_METHOD_LABELS : CUSTOMER_METHOD_LABELS)[p.method]],

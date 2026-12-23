@@ -18,7 +18,8 @@ export interface PdfHeader {
   number: string;
   date: string; // BizDate
   company: CompanySetting;
-  logoPath?: string | null;
+  /** PNG or JPG bytes, already checked by logoProblem(). */
+  logo?: Buffer | null;
 }
 export interface TotalRow {
   label: string;
@@ -71,11 +72,11 @@ export class PdfKit {
 
   private drawHeader(): void {
     const { doc } = this;
-    const { company, title, number, date, logoPath } = this.header;
+    const { company, title, number, date, logo } = this.header;
     const top = MARGIN;
     let textX = MARGIN;
-    if (logoPath) {
-      doc.image(logoPath, MARGIN, top, { fit: [60, 60] });
+    if (logo) {
+      doc.image(logo, MARGIN, top, { fit: [60, 60] });
       textX = MARGIN + 70;
     }
     this.font(company.name, 'semibold');
