@@ -252,8 +252,10 @@ Roles: **A** Admin · **M** Manager · **S** Showroom staff · **E** Employee. E
 | POST | `/auth/logout` | any | → 204 |
 | POST | `/auth/change-password` | any | `{ currentPassword, newPassword }` → the updated `me` (sessions on other devices end) |
 | GET | `/auth/me` | any | `{ id, name, role, permissions[], mustChangePassword }` (+ `employeeId` in Engineering: `null` until M5 links the user to an employee; Admin may have none) |
-| GET | `/notifications`, `/notifications/unread-count` | any | own only |
-| POST | `/notifications/:id/read`, `/notifications/read-all` | any | 204 |
+| GET | `/notifications` | any | *(2026-12-23)* own only, newest first. `?page&limit` → `{ id, kind, title, body, link, readAt, createdAt }[]` + `meta` |
+| GET | `/notifications/unread-count` | any | own only → `{ count }` |
+| POST | `/notifications/:id/read` | any | 204, also when already read. Someone else's → `404` |
+| POST | `/notifications/read-all` | any | 204, own only |
 
 #### Admin: users, settings, audit [Both]
 | Method | Path | Notes |

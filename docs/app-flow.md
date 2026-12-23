@@ -108,7 +108,7 @@ Admin       Dashboard · Jobs (PO received, Challans, Invoices) · Purchasing (P
 Manager     Me (Attendance, Leave) · Team (Attendance, Leave approvals)
 Employee    Me (Attendance, Leave)
 ```
-A notification bell (with unread count, polled every 60 s) sits in the top bar for every role in both apps.
+A notification bell (with unread count, polled every 60 s) sits in the top bar for every role in both apps. *(2026-12-23)* It opens a list of the latest 25. Choosing one marks it read, opens its page and refreshes that page's data; **Mark all read** clears the count.
 
 
 ## 4. Journeys: Inventory app (Part A)
@@ -266,7 +266,7 @@ HR → Attendance → date picker → everyone's status, with filters (Late, Abs
 
 ### 6.4 Leave
 1. `/me/leave` → **Apply** → type → dates (+ half-day sessions if allowed) → the **charged days** preview and remaining balance appear → reason → submit.
-2. The manager is notified → *Team → Leave* → approve, or reject (reason required).
+2. The manager is notified → *Team → Leave* (Admin, when there is no manager: *HR → Leave*) → approve, or reject (reason required).
 3. On approval: the balance is deducted and attendance days are marked **On leave**. The employee is notified.
 4. The employee can **cancel** while the request is pending. After approval, only Admin can cancel (the balance is restored).
 5. Admin: the leave **calendar** (month view, everyone) and the month report.

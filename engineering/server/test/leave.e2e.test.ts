@@ -302,7 +302,8 @@ describe('M5 leave', () => {
     ]);
     expect(await Notification.exists({ kind: 'LEAVE_DECIDED', title: /approved/ })).toBeTruthy();
 
-    // Admin decides the Manager's own
+    // Admin decides the Manager's own, and is told on Admin's own leave page
+    expect(await Notification.exists({ kind: 'LEAVE_REQUESTED', title: /^Karim Uddin asks for/, link: '/hr/leave' })).toBeTruthy();
     const reject = await admin
       .post(`/api/leave-requests/${String(own.body.data.id)}/reject`)
       .set(CSRF)

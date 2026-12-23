@@ -184,8 +184,8 @@ The milestone column follows the build order in [plan.md](plan.md) (M0–M2 Inve
 | ID | Requirement (summary) | Milestone | Verified by |
 |---|---|---|---|
 | [FR-B5-01](prd.md#b5-leave-same-behaviour-as-our-hrms) | Admin sets leave types and yearly days per the Bangladesh Labour Act; HRMS leave rules are reused. | M5 | `engineering/server/test/leave.e2e.test.ts` (FR-B5-01) |
-| [FR-B5-02](prd.md#b5-leave-same-behaviour-as-our-hrms) | An employee picks a type and dates and sends the request. | M5 | `engineering/server/test/leave.e2e.test.ts` (FR-B5-02), `engineering/client/e2e/leave.spec.ts` |
-| [FR-B5-03](prd.md#b5-leave-same-behaviour-as-our-hrms) | On approval, the balance updates and attendance for those days shows Leave. | M5 | `engineering/server/test/leave.e2e.test.ts` (FR-B5-03), `engineering/client/e2e/leave.spec.ts` |
+| [FR-B5-02](prd.md#b5-leave-same-behaviour-as-our-hrms) | An employee picks a type and dates and sends the request. | M5 | `engineering/server/test/leave.e2e.test.ts` (FR-B5-02), `engineering/client/e2e/leave.spec.ts`, `engineering/client/e2e/notifications.spec.ts` (Manager is told; Admin when there is no manager) |
+| [FR-B5-03](prd.md#b5-leave-same-behaviour-as-our-hrms) | On approval, the balance updates and attendance for those days shows Leave. | M5 | `engineering/server/test/leave.e2e.test.ts` (FR-B5-03), `engineering/client/e2e/leave.spec.ts`, `engineering/client/e2e/notifications.spec.ts` (the employee is told) |
 | [FR-B5-04](prd.md#b5-leave-same-behaviour-as-our-hrms) | Admin sees all leave in a calendar and has a month report. | M5 | `engineering/server/test/leave.e2e.test.ts` (FR-B5-04), `engineering/client/e2e/leave.spec.ts`; the month report is the attendance month report's On leave column (`attendance.e2e.test.ts`) |
 
 #### B6. Payroll (Admin only, invisible to everyone else)
