@@ -191,7 +191,7 @@ export async function record(input: ExpenseInput, actor: Actor): Promise<Expense
         [{ path: 'categoryId', message: 'Posted by payroll' }],
       );
     }
-    const expenseNo = await nextDocNumber('EXP', input.date.slice(0, 4), session);
+    const expenseNo = await nextDocNumber('EEX', input.date.slice(0, 4), session);
     const [e] = await Expense.create(
       [
         {

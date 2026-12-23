@@ -127,7 +127,7 @@ test('FR-B6-01 FR-B6-02 FR-B6-03 FR-B6-04 salary, open month, adjust, approve, m
   await expect(row.getByRole('button', { name: `Adjust ${name}` })).toHaveCount(0);
   await page.getByRole('button', { name: 'Mark paid' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Mark paid' }).click();
-  await expect(page.getByText(/marked paid \(EXP-/)).toBeVisible();
+  await expect(page.getByText(/marked paid \(EEX-/)).toBeVisible();
   await expect(page.getByText('Paid', { exact: true }).first()).toBeVisible();
 
   const download = page.waitForEvent('download');

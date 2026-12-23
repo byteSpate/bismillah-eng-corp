@@ -523,7 +523,7 @@ export async function markPaid(id: string, input: MarkPaidInput, actor: Actor): 
   const category = await ExpenseCategory.findOne({ name: SALARY_CATEGORY }).lean();
   if (!category) throw new Error('Salary expense category is missing');
   await withTx(async (session) => {
-    const expenseNo = await nextDocNumber('EXP', input.date.slice(0, 4), session);
+    const expenseNo = await nextDocNumber('EEX', input.date.slice(0, 4), session);
     const [expense] = await Expense.create(
       [
         {

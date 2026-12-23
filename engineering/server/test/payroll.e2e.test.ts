@@ -294,7 +294,7 @@ describe('M5 payroll', () => {
       .send({ date: todayBizDate(), method: 'BANK' });
     expect(paid.status).toBe(200);
     expect(paid.body.data).toMatchObject({ state: 'PAID', paid: { date: todayBizDate(), method: 'BANK' } });
-    expect(paid.body.data.expenseNo).toMatch(/^EXP-\d{4}-\d{6}$/);
+    expect(paid.body.data.expenseNo).toMatch(/^EEX-\d{4}-\d{6}$/);
     const expense = await Expense.findOne({}).lean();
     const salary = await ExpenseCategory.findOne({ name: 'Salary' }).lean();
     expect(expense).toMatchObject({ method: 'BANK', status: 'ACTIVE' });
