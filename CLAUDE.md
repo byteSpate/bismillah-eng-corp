@@ -17,6 +17,7 @@ Before any task, read the docs that apply. **Do not work from memory or general 
 | [docs/trd.md](docs/trd.md) | Stack, directory layout, calculation rules, security, and the **API contract** (endpoints, payloads, error codes) |
 | [docs/architecture.md](docs/architecture.md) | Boundaries, where code goes, state management, jobs, deployment |
 | [docs/deploy.md](docs/deploy.md) | Building a release, installing or upgrading it on a server, backup and restore, go-live checklist |
+| [docs/uat/](docs/uat/README.md) | The client's trial scripts (Bangla, printable). A renamed label or a changed calculation must be changed there too |
 | [docs/schema.md](docs/schema.md) | Every Mongoose model, field, index and integrity rule |
 | [docs/app-flow.md](docs/app-flow.md) | User journeys, role permissions, edge cases |
 | [docs/design-system.md](docs/design-system.md) | Any UI work: tokens, components, page patterns |
@@ -58,7 +59,7 @@ pnpm build
 pnpm typecheck && pnpm lint && pnpm test
 pnpm lint:ds          # clients only
 ```
-From the repo root: `node tools/check-shared-copies`, `node tools/release.mjs <app>`, `node tools/rehearse-release.mjs <app>` (needs Docker).
+From the repo root: `node tools/check-shared-copies`, `node tools/release.mjs <app>`, `node tools/rehearse-release.mjs <app>` (needs Docker), `node tools/uat-pdf.mjs` (prints the trial scripts).
 
 ## Workflow
 - Branches: `main` + long-lived `inventory` and `engineering`. Branch per feature from the app branch (`feat/<milestone>-<feature>`), PR back into it; the app branch merges into `main` at a green milestone gate. Keep all three green.

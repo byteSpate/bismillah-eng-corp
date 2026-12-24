@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineering অ্যাপ: ট্রায়ালের কাজের তালিকা</title>
+<link rel="stylesheet" href="uat.css">
+</head>
+<body>
+
+<h1>Engineering অ্যাপ: ট্রায়ালের কাজের তালিকা</h1>
+<p>বিসমিল্লাহ ইঞ্জিনিয়ারিং কর্পোরেশন, প্রজেক্ট, হাজিরা ও বেতন</p>
+<p>এই কাগজ ধরে কাজ করলে একটা প্রজেক্ট শুরু থেকে টাকা পাওয়া পর্যন্ত চলবে: PO, চালান, ইনভয়েস, বিল। তারপর একজন কর্মীর হাজিরা, ছুটি আর এক মাসের বেতন। মোট ২৯টা কাজ।</p>
+
+<table class="who">
+<tr><th>ট্রায়ালের তারিখ</th><td></td><th>অ্যাপের ঠিকানা</th><td></td></tr>
+<tr><th>Admin</th><td></td><th>Manager</th><td></td></tr>
+<tr><th>কর্মী</th><td></td><th>অ্যাপের ভার্সন</th><td></td></tr>
+</table>
+
+<h2>শুরু করার আগে</h2>
+<ul>
+<li>কাজগুলো <b>ট্রায়ালের জন্য আলাদা খালি অ্যাপে</b> করুন, আসল ব্যবসার অ্যাপে নয়। চালান বা পেমেন্ট একবার সেভ হলে মোছা যায় না, আর বেতন “paid” করলে ফেরানো যায় না।</li>
+<li>ক্রম মেনে করুন। এক কাজের হিসাব পরের কাজে লাগে।</li>
+<li>সকাল ৯টা ১৫-র পর শুরু করে পুরোটা একই দিনে শেষ করুন, শুক্রবার বাদে। হাজিরার ফল এর ওপর নির্ভর করে।</li>
+<li><code>এই রকম</code> লেখা হুবহু ইংরেজিতে টাইপ করুন। <b>মোটা ইংরেজি</b> লেখাগুলো বোতাম, মেনু বা ঘরের নাম, অ্যাপে ঠিক এভাবেই দেখবেন।</li>
+<li>Admin, Manager আর কর্মী আলাদা কম্পিউটার বা ফোনে লগইন করুন। কর্মীর কাজগুলো <b>ফোনে</b> করলে ভালো, রোজ ফোনেই হবে। একজন করলে তিনটা আলাদা ব্রাউজার বা incognito উইন্ডো খুলুন।</li>
+<li>নাম আর ফোন নম্বরগুলো বানানো। অ্যাপ কাউকে SMS বা কল পাঠায় না।</li>
+<li>এই অ্যাপ Inventory থেকে একদম আলাদা। পণ্য, স্টক, লগইন কিছুই এক নয়।</li>
+<li>কাজ হলে ওপরে ডান কোণে ছোট বার্তা আসে। বার্তাটা কোনো বোতাম ঢেকে ফেললে মাউস সরিয়ে কয়েক সেকেন্ড অপেক্ষা করুন।</li>
+</ul>
+
+<h3>পাস না ফেল, কীভাবে ঠিক করবেন</h3>
+<p>“যা দেখার কথা” অংশের সব কথা মিললে <b>পাস</b>, একটা না মিললেও <b>ফেল</b>। ফেল হলে কী দেখেছেন লিখে স্ক্রিনশট রাখুন, তারপর শেষের “সমস্যার তালিকা”-য় তুলুন। অঙ্ক মেলেনি বলে আগের কাজ আবার করবেন না, তাতে পরের সব অঙ্ক বদলে যাবে।</p>
+
+<h2>প্রথম ভাগ: Admin অ্যাপ সাজাবেন</h2>
+
+<div class="task">
+<h3><span>১</span>প্রথমবার লগইন</h3>
+<ol>
+<li>অ্যাপের ঠিকানা খুলে <b>Phone or email</b> আর <b>Password</b> ঘরে আমাদের দেওয়া Admin-এর তথ্য লিখুন, <b>Log in</b> চাপুন।</li>
+<li>নতুন পাসওয়ার্ড দিয়ে <b>Save password</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> পাসওয়ার্ড না বদলে অন্য কোনো পাতায় যাওয়া যায় না। বদলানোর পর <b>Dashboard</b> খোলে।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২</span>কোম্পানি, অফিসের সময় আর ছুটির নিয়ম</h3>
+<ol>
+<li><b>Company</b>: নাম, ঠিকানা, ফোন, BIN লিখে <b>Save company</b> চাপুন। লোগো থাকলে <b>Upload logo</b>।</li>
+<li><b>Attendance rules</b> খুলে দেখুন, এই ট্রায়ালে কিছু বদলাবেন না।</li>
+<li><b>Leave types</b> খুলে আপনাদের নিয়মের সঙ্গে মিলিয়ে দেখুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> অফিস ৯টা থেকে ৬টা, ১৫ মিনিট ছাড়, সাপ্তাহিক ছুটি শুক্রবার। ছুটি: Casual ১০ দিন, Sick ১৪ দিন, Maternity ১১২ দিন, Earned (annual) ১৮ দিন কাজে ১ দিন, আর Unpaid।<br>আপনাদের নিয়ম আলাদা হলে মন্তব্যে লিখুন। এগুলো পরে নিজেরাই বদলাতে পারবেন।</div>
+<p class="fr">FR-B4-03</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৩</span>দুজন কর্মী যোগ করা</h3>
+<ol>
+<li><b>Employees</b> → <b>Add employee</b>। <code>Karim Uddin</code>, <code>01711000011</code>, <b>Designation</b> <code>Site manager</code>, <b>Joined on</b> এ বছরের ১ জানুয়ারি।</li>
+<li>আরেকজন: <code>Jamal Hossain</code>, <code>01711000012</code>, <code>Technician</code>, একই তারিখ। <b>Manager</b> ঘরে Karim Uddin বেছে নিন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> তালিকায় দুজন, দুজনেরই <b>EMP-…</b> কোড। Jamal-এর পাশে Manager হিসেবে Karim Uddin।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৪</span>দুজনের লগইন</h3>
+<ol>
+<li><b>Users</b> → <b>Add user</b>। <code>Karim Uddin</code>, <code>01711000011</code>, <b>Role</b> Manager, <b>Employee</b> ঘরে Karim Uddin বেছে নিন।</li>
+<li>একইভাবে <code>Jamal Hossain</code>, <code>01711000012</code>, <b>Role</b> Employee, <b>Employee</b> ঘরে Jamal Hossain।</li>
+<li>প্রতিবার যে পাসওয়ার্ড দেখাবে, সেটা টুকে নিয়ে <b>Done</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> পাসওয়ার্ডটা একবারই দেখায়। ইউজারের তালিকায় নামের সঙ্গে <b>EMP-…</b> কোড থাকে।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৫</span>পণ্য, কাস্টমার, সরবরাহকারী</h3>
+<ol>
+<li><b>Products</b> → <b>Categories</b> → <b>Add category</b>: <code>Breaker</code>।</li>
+<li><b>Products</b> ট্যাবে <b>Add product</b>: <b>Code</b> <code>BRK-32</code>, <b>Name</b> <code>Circuit Breaker 32A</code>, <b>Category</b> Breaker, <b>Unit</b> Piece (pcs), <b>Min stock</b> <code>5</code>।</li>
+<li><b>Customers</b> → <b>Add customer</b>: <code>Padma Builders</code>।</li>
+<li><b>Suppliers</b> → <b>Add supplier</b>: <code>Meghna Electric</code>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> তিন তালিকাতেই নাম আসে। Padma Builders-এর ধরন <b>Corporate</b>।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৬</span>শুরুর স্টক বসিয়ে লক করা</h3>
+<ol>
+<li><b>Opening</b> → <b>Add line</b>। BRK-32, পরিমাণ <code>10</code>, <b>Unit cost</b> <code>500</code>।</li>
+<li><b>Lock</b> চেপে নিশ্চিত করুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> লাইনের দাম ৳&nbsp;5,000.00। লকের পর <b>Draft</b>-এর জায়গায় <b>Locked</b> দেখায়।</div>
+<p class="fr">FR-B8-02</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<h2>দ্বিতীয় ভাগ: Admin একটা প্রজেক্ট চালাবেন</h2>
+
+<div class="task">
+<h3><span>৭</span>কাস্টমারের PO তোলা</h3>
+<ol>
+<li><b>PO received</b> → <b>New order</b>। <b>Customer PO number</b> <code>PB-501</code>, <b>PO date</b> আজ, <b>Customer</b> Padma Builders, <b>Title</b> <code>Panel installation, 3rd floor</code>।</li>
+<li><b>Add goods</b>: BRK-32, পরিমাণ <code>12</code>, <b>Rate</b> <code>800</code>।</li>
+<li><b>Add service</b>: <code>Panel installation</code>, <b>Unit</b> <code>job</code>, পরিমাণ <code>1</code>, <b>Rate</b> <code>5000</code>। <b>Save order</b> চাপুন।</li>
+<li><b>Attach file</b> দিয়ে যেকোনো একটা PDF বা ছবি জুড়ে দিন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> <b>JOB-…</b> নম্বর, অবস্থা <b>Received</b>, <b>Total before VAT</b> ৳&nbsp;14,600.00। ফাইলের নাম পাতায় থাকে, চাপলে ফাইলটা পাওয়া যায়।</div>
+<p class="fr">FR-B1-01</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৮</span>স্টকে যা আছে তা দিয়ে প্রথম চালান</h3>
+<ol>
+<li>অর্ডারের পাতায় <b>Make challan</b> → <b>Save challan</b>। পরিমাণ ১২-ই থাক।</li>
+<li><b>Deliver now</b> <code>8</code> করে আবার <b>Save challan</b>। তারপর <b>Print</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> প্রথমবার আটকায়: <b>Only 10.000 in stock; 12.000 needed</b>। পরেরবার <b>CH-…</b> নম্বর পড়ে। ছাপা চালানে পণ্য আর পরিমাণ আছে, দাম নেই। অর্ডারের অবস্থা <b>Partly delivered</b>, <b>Remaining</b> 4.000।</div>
+<p class="fr">FR-B1-04, SC-2</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৯</span>সরবরাহকারীকে PO দেওয়া</h3>
+<ol>
+<li>অর্ডারের পাতায় <b>Issue PO</b>। <b>Supplier or subcontractor</b>: Meghna Electric।</li>
+<li><b>Add product</b>: BRK-32, পরিমাণ <code>10</code>, <b>Rate</b> <code>500</code>। <b>Save draft</b> চাপুন।</li>
+<li><b>Issue</b>, তারপর <b>Print</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> আগে <b>Draft</b>, পরে <b>Issued</b>। <b>PO-…</b> নম্বর, <b>Total</b> ৳&nbsp;5,000.00, <b>For job</b>-এ আমাদের প্রজেক্টের নাম।</div>
+<p class="fr">FR-B2-01</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১০</span>মাল বুঝে নেওয়া</h3>
+<ol>
+<li>ওই PO-র পাতায় <b>Receive goods</b> → <b>Save receipt</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> পরিমাণ আর দাম PO থেকে আগেই বসানো। <b>RCV-…</b> নম্বর পড়ে। <b>Products</b>-এ BRK-32-এর স্টক 12।</div>
+<p class="fr">FR-B8-03</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১১</span>সরবরাহকারীর বিল আর কিছু টাকা দেওয়া</h3>
+<ol>
+<li><b>PO issued</b> থেকে PO-টা খুলে <b>Make bill</b>। <b>Supplier's bill number</b> <code>ME-77</code>, <b>Save bill</b>।</li>
+<li><b>Pay</b> → <b>Amount</b> <code>2000</code> → <b>Fill oldest first</b> → <b>Save payment</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> <b>BILL-…</b> নম্বরে ৳&nbsp;5,000.00। টাকা দেওয়ার পর <b>EPV-…</b> ভাউচার হয়, আর বিলের অবস্থা <b>Partial</b>, <b>Due</b> ৳&nbsp;3,000.00।</div>
+<p class="fr">FR-B2-02, FR-B2-03</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১২</span>বাকি মালের চালান</h3>
+<ol>
+<li><b>PO received</b> থেকে অর্ডারটা খুলে <b>Make challan</b> → <b>Save challan</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> পরিমাণের ঘরে বাকি ৪টা আগেই বসানো। অর্ডারের অবস্থা <b>Delivered</b>, স্টক 8।</div>
+<p class="fr">FR-B1-04</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১৩</span>ভ্যাটসহ ইনভয়েস</h3>
+<ol>
+<li>অর্ডারের পাতায় <b>Make invoice</b>। দুইটা চালানেই টিক আছে দেখুন, <b>VAT rate</b> 15%।</li>
+<li><b>Save invoice</b>, তারপর <b>Print</b> চেপে আপনাদের প্রিন্টারে ছাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> <b>INV-…</b> নম্বর। <b>Subtotal</b> ৳&nbsp;14,600.00, ভ্যাট ৳&nbsp;2,190.00, <b>Total</b> ৳&nbsp;16,790.00। ছাপা কাগজে কোম্পানির নাম আর অঙ্ক পরিষ্কার পড়া যায়।</div>
+<p class="fr">FR-B1-05, SC-5</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১৪</span>দুই কিস্তিতে টাকা পাওয়া</h3>
+<ol>
+<li>ইনভয়েসের পাতায় <b>Receive payment</b>। <b>Amount</b> <code>10000</code>, <b>Fill oldest first</b>, <b>Method</b> Bank, <b>Save receipt</b>।</li>
+<li>ইনভয়েসে ফিরে আবার <b>Receive payment</b>। বাকি টাকা আগেই বসানো থাকবে, <b>Save receipt</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> প্রথম কিস্তির পর ইনভয়েস <b>Partial</b>, বাকি ৳&nbsp;6,790.00। দ্বিতীয়টার পর ইনভয়েস আর অর্ডার দুটোই <b>Paid</b>। দুইটা <b>EMR-…</b> রসিদ হয়।</div>
+<p class="fr">FR-B1-06, FR-B7-02</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১৫</span>অফিসের খরচ</h3>
+<ol>
+<li><b>Expenses</b> → <b>Categories</b> → <b>New category</b>: <code>Transport</code>, <b>Save</b>।</li>
+<li><b>Expenses</b> ট্যাবে <b>New expense</b>: Transport, <code>500</code>, <b>Save expense</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> তালিকায় <b>EEX-…</b> নম্বরে ৳&nbsp;500.00। <b>Salary</b> ক্যাটাগরির পাশে <b>Posted by payroll</b> লেখা, হাতে বেছে নেওয়া যায় না।</div>
+<p class="fr">FR-B7-03</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১৬</span>কর্মীকে যন্ত্র দেওয়া, ফেরত নেওয়া</h3>
+<ol>
+<li><b>Assets</b> → <b>Add asset</b>: <b>Tag number</b> <code>AST-01</code>, <b>Name</b> <code>Hammer drill</code>।</li>
+<li>AST-01 খুলে <b>Give to someone</b> → Jamal Hossain → <b>Give asset</b>।</li>
+<li><b>Take back</b> চেপে ফেরত নিন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> দেওয়ার পর <b>In use</b>, ফেরতের পর <b>In store</b>। <b>Who has had it</b>-এ Jamal-এর নাম আর তারিখ থেকে যায়।</div>
+<p class="fr">FR-B3-01, FR-B3-02, FR-B3-04</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<h2>তৃতীয় ভাগ: হাজিরা</h2>
+
+<div class="task">
+<h3><span>১৭</span>কর্মীর লগইন (Jamal, ফোনে)</h3>
+<ol>
+<li><code>01711000012</code> আর টুকে রাখা পাসওয়ার্ড দিয়ে লগইন করুন, নিজের নতুন পাসওয়ার্ড দিন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> মেনুতে শুধু <b>Attendance</b> আর <b>Leave</b>। পাতায় আজকের হাজিরা আর ছুটির হিসাব: Casual ১০ দিন, Sick ১৪ দিন। লেখা আর বোতাম ফোনে সহজে পড়া ও চাপা যায়।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১৮</span>আসা আর যাওয়ার হাজিরা (Jamal)</h3>
+<ol>
+<li><b>Check in</b> চাপুন। কয়েক মিনিট পর <b>Check out</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> আসা আর যাওয়ার সময় বসে, পাশে <b>Pending</b>। ৯টা ১৫-র পরে এসেছেন, তাই <b>Late</b> আর কতটা দেরি তা দেখায়। ফোনের ঘড়ি ভুল থাকলেও অ্যাপ নিজের সময় ধরে।</div>
+<p class="fr">FR-B4-01</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১৯</span>Manager হাজিরা মঞ্জুর করবেন (Karim)</h3>
+<ol>
+<li><code>01711000011</code> দিয়ে লগইন করে নতুন পাসওয়ার্ড দিন।</li>
+<li><b>Team</b>-এর নিচের <b>Attendance</b> খুলুন। Jamal-এর লাইনের মেনু থেকে <b>Approve</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> মেনুতে Payroll, Assets, PO বা Reports কিছুই নেই। Jamal-এর হাজিরা <b>Approved</b> হয়।</div>
+<p class="fr">FR-B4-05</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২০</span>Admin ভুল সময় ঠিক করবেন</h3>
+<ol>
+<li><b>Attendance</b> খুলে Jamal-এর লাইনের মেনু থেকে <b>Correct</b>।</li>
+<li><b>Check-in</b> <code>09:05</code>, <b>Reason</b> <code>Gate register</code>, <b>Save day</b>।</li>
+<li><b>Month report</b> ট্যাব খুলুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> সময় হয় 9:05 AM, <b>Late</b> বদলে <b>Present</b>। কারণ না লিখলে সেভ হয় না। মাসের ছকে আজকের ঘরে Jamal-এর <b>P</b>।</div>
+<p class="fr">FR-B4-04</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<h2>চতুর্থ ভাগ: ছুটি</h2>
+<p>ছুটির জন্য কালকের তারিখ নিন। কাল শুক্রবার হলে শনিবার নিন। তারিখ যেন এ বছরের মধ্যেই থাকে।</p>
+
+<div class="task">
+<h3><span>২১</span>ছুটির আবেদন, Manager না করলেন</h3>
+<ol>
+<li>Jamal: <b>Leave</b> → <b>Apply for leave</b>। <b>Type</b> Casual, <b>From</b> আর <b>To</b> একই দিন, <b>Reason</b> <code>Family work</code>, <b>Send request</b>।</li>
+<li>Karim: ঘণ্টার খবরে চাপুন। Jamal-এর লাইনের মেনু থেকে <b>Reject</b>, কারণ <code>Site handover that day</code>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> আবেদনের আগে দেখায় <b>1 day · 10 days of Casual left now</b>। Karim-এর ঘণ্টায় খবর যায় (এক মিনিট লাগতে পারে)। না করার পর Jamal-এর ঘণ্টায় কারণসহ খবর আসে, Casual ১০ দিনই থাকে।</div>
+<p class="fr">FR-B5-02, FR-B5-03</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২২</span>আবার আবেদন, এবার মঞ্জুর</h3>
+<ol>
+<li>Jamal একই দিনের জন্য আবার আবেদন করবেন।</li>
+<li>Karim <b>Leave approvals</b> খুলে <b>Approve</b> করবেন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> Jamal-এর তালিকায় একটা <b>Rejected</b>, একটা <b>Approved</b>। Casual <b>9 days left</b>।</div>
+<p class="fr">FR-B5-02, FR-B5-03</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২৩</span>কে কবে ছুটিতে (Admin)</h3>
+<ol>
+<li><b>Leave</b> → <b>Calendar</b>। ছুটির মাসটা বেছে নিন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> ক্যালেন্ডারে Jamal-এর নাম, আর ছুটির দিনের ঘরে দাগ।</div>
+<p class="fr">FR-B5-04</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<h2>পঞ্চম ভাগ: বেতন, শুধু Admin</h2>
+
+<div class="task">
+<h3><span>২৪</span>Jamal-এর বেতন ঠিক করা</h3>
+<ol>
+<li><b>Payroll</b> → <b>Salaries</b>। Jamal-এর লাইনে বেতন বসানোর বোতাম চাপুন।</li>
+<li><b>Basic (monthly)</b> <code>20000</code>। <b>Allowance</b> চেপে নাম <code>House rent</code>, টাকা <code>5000</code>। <b>Save salary</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> Jamal-এর মোট বেতন ৳&nbsp;25,000.00।</div>
+<p class="fr">FR-B6-01</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২৫</span>মাসের বেতন হিসাব করে দেওয়া</h3>
+<ol>
+<li><b>Months</b> → <b>Open month</b>, চলতি মাস।</li>
+<li>Jamal-এর লাইনে <b>Adjustment</b> <code>500</code>, <b>Note</b> <code>Overtime</code>, <b>Save</b>।</li>
+<li><b>Approve</b>, তারপর <b>Mark paid</b>।</li>
+<li><b>Pay sheet</b> আর <b>Pay slips</b> নামিয়ে দেখুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> <b>Gross</b> ৳&nbsp;25,000.00, <b>Net</b> ৳&nbsp;25,500.00। Karim-এর বেতন বসানো হয়নি, তাই লেখা থাকে তাঁকে বাদ রাখা হয়েছে। শেষে মাসটা <b>Paid</b>, আর বদলানো যায় না। <b>Expenses</b>-এ নিজে থেকে ৳&nbsp;25,500.00-এর <b>Salary</b> খরচ বসে।<br><b>Absence</b> ঘরে টাকা কাটা দেখলে (ট্রায়াল কয়েক দিন ধরে চললে হতে পারে) <b>Net</b> ঠিক ততটাই কম হবে।</div>
+<p class="fr">FR-B6-02, FR-B6-03, FR-B6-04</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২৬</span>বেতন আর কেউ দেখতে পান না</h3>
+<ol>
+<li>Jamal আর Karim দুজনেই ব্রাউজারে অ্যাপের ঠিকানার শেষে <code>/payroll</code> লিখে Enter চাপুন। তারপর <code>/assets</code>।</li>
+<li>দুজনের ঘণ্টা খুলে দেখুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> সব ক্ষেত্রে <b>You don't have access to this page</b>। ঘণ্টায় বেতন নিয়ে কোনো খবর নেই।</div>
+<p class="fr">SC-4</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<h2>শেষ ভাগ: Admin সব মেলাবেন</h2>
+
+<div class="task">
+<h3><span>২৭</span>শেষ হিসাব মেলানো</h3>
+<ol>
+<li>নিচের পাতাগুলো খুলে অঙ্ক মেলান। <b>Reports</b> খুললে লাভ-ক্ষতির হিসাব আগেই খোলা থাকে।</li>
+</ol>
+<table>
+<tr><th>পাতা</th><th>কী</th><th class="n">যা দেখার কথা</th><th>মিলেছে?</th></tr>
+<tr><td>Products</td><td>BRK-32-এর স্টক</td><td class="n">8 pcs</td><td></td></tr>
+<tr><td>Dashboard</td><td>Receivables (কাস্টমারের কাছে পাওনা)</td><td class="n">৳&nbsp;0.00</td><td></td></tr>
+<tr><td>Dashboard</td><td>Payables (সরবরাহকারীর দেনা)</td><td class="n">৳&nbsp;3,000.00</td><td></td></tr>
+<tr><td>Dashboard</td><td>Today's attendance, Present</td><td class="n">1</td><td></td></tr>
+<tr><td>Reports</td><td>Revenue</td><td class="n">৳&nbsp;14,600.00</td><td></td></tr>
+<tr><td>Reports</td><td>Gross profit</td><td class="n">৳&nbsp;8,600.00</td><td></td></tr>
+<tr><td>Reports</td><td>Net profit</td><td class="n">(৳&nbsp;17,400.00)</td><td></td></tr>
+</table>
+<p>ব্র্যাকেটের অঙ্ক মানে লোকসান। এক প্রজেক্টের বিপরীতে পুরো মাসের বেতন ধরা হয়েছে, তাই এখানে লোকসানই ঠিক ফল।</p>
+<p class="fr">FR-B7-03, SC-1, SC-3</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২৮</span>রিপোর্ট নামানো</h3>
+<ol>
+<li><b>Reports</b>-এ একে একে ছয়টা রিপোর্ট বেছে দেখুন: Receivables, Payables, Expenses, Profit and loss, Cost of challan goods, Stock।</li>
+<li>যেকোনো একটা <b>Excel</b> আর <b>PDF</b> দুইভাবে নামান।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> সব রিপোর্ট খোলে। Payables-এ শুধু Meghna Electric, ৳&nbsp;3,000.00। নামানো ফাইলের অঙ্ক পর্দার সঙ্গে মেলে।</div>
+<p class="fr">FR-B7-03, FR-B8-05</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২৯</span>কে কী করেছেন, তার খাতা</h3>
+<ol>
+<li><b>Audit log</b> খুলুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> সবচেয়ে নতুন কাজ ওপরে। তাতে হাজিরা ঠিক করা (<b>Correct</b>), বেতন আর পেমেন্টের লাইন আছে, সঙ্গে সময়।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<h2>আপনাদের সিদ্ধান্ত দরকার</h2>
+<p>অ্যাপ এখন মাঝের ঘরে লেখা নিয়মে চলে। অন্য কিছু চাইলে লিখে দিন।</p>
+<table class="blank">
+<tr><th style="width:36%">প্রশ্ন</th><th style="width:32%">এখন যেমন আছে</th><th>আপনারা যা চান</th></tr>
+<tr><td>কর্মী নিজে হাজিরা দিলে প্রতিবার Manager-এর অনুমতি লাগবে?</td><td>হ্যাঁ, লাগে</td><td></td></tr>
+<tr><td>Manager একজন, নাকি প্রতি টিমে একজন?</td><td>প্রত্যেক কর্মীর আলাদা Manager দেওয়া যায়</td><td></td></tr>
+</table>
+
+<h2>সমস্যার তালিকা</h2>
+<p>“কাজ থামায়” মানে এটা ঠিক না হলে অ্যাপ চালু করা যাবে না। বাকিগুলো চালুর পরেও ঠিক করা যায়।</p>
+<table class="blank">
+<tr><th style="width:12%">কাজ নম্বর</th><th>কী করেছিলেন, কী দেখেছেন (স্ক্রিনশট রাখুন)</th><th style="width:16%">কাজ থামায়?</th><th style="width:16%">ঠিক হয়েছে?</th></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+</table>
+
+<h2>ট্রায়ালের ফল</h2>
+<table class="blank">
+<tr><th style="width:40%">কত কাজ পাস / ফেল</th><td></td></tr>
+<tr><th>চালু করা যাবে? (হ্যাঁ / না / এগুলো ঠিক হলে)</th><td></td></tr>
+<tr><th>নাম ও সই</th><td></td></tr>
+<tr><th>তারিখ</th><td></td></tr>
+</table>
+
+</body>
+</html>

@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory অ্যাপ: ট্রায়ালের কাজের তালিকা</title>
+<link rel="stylesheet" href="uat.css">
+</head>
+<body>
+
+<h1>Inventory অ্যাপ: ট্রায়ালের কাজের তালিকা</h1>
+<p>বিসমিল্লাহ ইঞ্জিনিয়ারিং কর্পোরেশন, শোরুম ও স্টোর</p>
+<p>এই কাগজ ধরে কাজ করলে শোরুমের একটা পুরো দিন অ্যাপে চালিয়ে দেখা হয়ে যাবে: মাল কেনা, বিক্রি, বদল, টাকা ফেরত, নষ্ট মাল আর দিনের হিসাব। মোট ৩১টা কাজ। Admin, Manager আর স্টাফ মিলে করবেন, চাইলে একজনও পারেন।</p>
+
+<table class="who">
+<tr><th>ট্রায়ালের তারিখ</th><td></td><th>অ্যাপের ঠিকানা</th><td></td></tr>
+<tr><th>Admin</th><td></td><th>Manager</th><td></td></tr>
+<tr><th>শোরুমের স্টাফ</th><td></td><th>অ্যাপের ভার্সন</th><td></td></tr>
+</table>
+
+<h2>শুরু করার আগে</h2>
+<ul>
+<li>কাজগুলো <b>ট্রায়ালের জন্য আলাদা খালি অ্যাপে</b> করুন, আসল ব্যবসার অ্যাপে নয়। বিক্রি বা পেমেন্ট একবার সেভ হলে মোছা যায় না, আর কাজ ৫-এ স্টক লক হয়ে যায়।</li>
+<li>ক্রম মেনে করুন। এক কাজের হিসাব পরের কাজে লাগে।</li>
+<li>পুরোটা একই দিনে শেষ করুন। দিন বদলালে Dashboard আর Daily report-এর অঙ্ক মিলবে না।</li>
+<li><code>এই রকম</code> লেখা হুবহু ইংরেজিতে টাইপ করুন। <b>মোটা ইংরেজি</b> লেখাগুলো বোতাম, মেনু বা ঘরের নাম, অ্যাপে ঠিক এভাবেই দেখবেন।</li>
+<li>Admin, Manager আর স্টাফ আলাদা কম্পিউটার বা ফোনে লগইন করুন। একজন করলে তিনটা আলাদা ব্রাউজার বা incognito উইন্ডো খুলুন।</li>
+<li>নাম আর ফোন নম্বরগুলো বানানো। অ্যাপ কাউকে SMS বা কল পাঠায় না।</li>
+<li>কাজ হলে ওপরে ডান কোণে ছোট বার্তা আসে। বার্তাটা কোনো বোতাম ঢেকে ফেললে মাউস সরিয়ে কয়েক সেকেন্ড অপেক্ষা করুন।</li>
+</ul>
+
+<h3>পাস না ফেল, কীভাবে ঠিক করবেন</h3>
+<p>“যা দেখার কথা” অংশের সব কথা মিললে <b>পাস</b>, একটা না মিললেও <b>ফেল</b>। ফেল হলে কী দেখেছেন লিখে স্ক্রিনশট রাখুন, তারপর শেষের “সমস্যার তালিকা”-য় তুলুন। অঙ্ক মেলেনি বলে আগের কাজ আবার করবেন না, তাতে পরের সব অঙ্ক বদলে যাবে।</p>
+
+<h2>প্রথম ভাগ: Admin অ্যাপ সাজাবেন</h2>
+
+<div class="task">
+<h3><span>১</span>প্রথমবার লগইন</h3>
+<ol>
+<li>অ্যাপের ঠিকানা খুলে <b>Phone or email</b> আর <b>Password</b> ঘরে আমাদের দেওয়া Admin-এর তথ্য লিখুন, <b>Log in</b> চাপুন।</li>
+<li>নতুন পাসওয়ার্ড দিয়ে <b>Save password</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> পাসওয়ার্ড না বদলে অন্য কোনো পাতায় যাওয়া যায় না। বদলানোর পর <b>Dashboard</b> খোলে।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২</span>কোম্পানির তথ্য</h3>
+<ol>
+<li>মেনু থেকে <b>Company</b> খুলুন। নাম, ঠিকানা, ফোন আর BIN লিখে <b>Save company</b> চাপুন।</li>
+<li>লোগো হাতে থাকলে <b>Logo file</b>-এ দিয়ে <b>Upload logo</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> পাতা আবার খুললে তথ্যগুলো থাকে। কাজ ১৪-র ইনভয়েসে এই নাম, ঠিকানা আর লোগো আসবে।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৩</span>ক্যাটাগরি আর তিনটা পণ্য</h3>
+<ol>
+<li><b>Products</b> → <b>Categories</b> → <b>Add category</b>। তিনটা যোগ করুন: <code>Light</code>, <code>Fan</code>, <code>Cable</code>।</li>
+<li><b>Products</b> ট্যাবে ফিরে <b>Add product</b> দিয়ে তিনটা পণ্য যোগ করুন:</li>
+</ol>
+<table>
+<tr><th>Code</th><th>Name</th><th>Category</th><th>Unit</th><th class="n">Buy price</th><th class="n">Shop price</th><th class="n">Wholesale price</th><th class="n">Min stock</th></tr>
+<tr><td><code>LED-12</code></td><td><code>LED Bulb 12W</code></td><td>Light</td><td>Piece (pcs)</td><td class="n">100</td><td class="n">150</td><td class="n">130</td><td class="n">10</td></tr>
+<tr><td><code>FAN-56</code></td><td><code>Ceiling Fan 56 inch</code></td><td>Fan</td><td>Piece (pcs)</td><td class="n">2000</td><td class="n">2600</td><td class="n">2400</td><td class="n">2</td></tr>
+<tr><td><code>CBL-15</code></td><td><code>Cable 1.5 sqmm</code></td><td>Cable</td><td>Metre (m)</td><td class="n">30</td><td class="n">45</td><td class="n">40</td><td class="n">50</td></tr>
+</table>
+<div class="see"><b>যা দেখার কথা:</b> তালিকায় তিনটা পণ্য আছে। এখনো স্টক নেই, তাই তিনটার পাশেই <b>Low</b> লেখা।</div>
+<p class="fr">FR-A1-01, FR-A1-02, FR-A1-03, FR-A1-05</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৪</span>সরবরাহকারী আর কাস্টমার, আগের বাকিসহ</h3>
+<ol>
+<li><b>Suppliers</b> → <b>Add supplier</b>। <b>Name</b>: <code>Dhaka Electric</code>, <b>Opening payable</b>: <code>5000</code>। এটা অ্যাপ চালুর আগের দেনা।</li>
+<li><b>Customers</b> → <b>Add customer</b>। <b>Name</b>: <code>Rahman Traders</code>, <b>Type</b>: Distributor, <b>Mobile number</b>: <code>01811000001</code>, <b>Opening due</b>: <code>2000</code>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> দুই তালিকাতেই নাম আসে। পাশে নিজে থেকে একটা কোড বসে (<b>SUP-…</b> আর <b>CUS-…</b>)।</div>
+<p class="fr">FR-A3-01, FR-A4-01</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৫</span>শুরুর স্টক বসিয়ে লক করা</h3>
+<ol>
+<li><b>Opening</b> → <b>Add line</b> দিয়ে তিনটা লাইন যোগ করুন: LED-12 <code>20</code>টা, <b>Unit cost</b> <code>100</code>; FAN-56 <code>5</code>টা, <code>2000</code>; CBL-15 <code>200</code> মিটার, <code>30</code>।</li>
+<li>যোগফল মিলিয়ে <b>Lock</b> চাপুন, প্রশ্ন এলে নিশ্চিত করুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> <b>Stock</b> ৳&nbsp;18,000.00, <b>Customer dues</b> ৳&nbsp;2,000.00, <b>Supplier payables</b> ৳&nbsp;5,000.00। লকের পর <b>Draft</b>-এর জায়গায় <b>Locked</b> দেখায়।</div>
+<p class="fr">FR-A2-01</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৬</span>Manager আর স্টাফের লগইন</h3>
+<ol>
+<li><b>Users</b> → <b>Add user</b>। <code>Trial Manager</code>, <code>01711000002</code>, <b>Role</b>: Manager।</li>
+<li>আরেকটা যোগ করুন: <code>Trial Staff</code>, <code>01711000003</code>, <b>Role</b>: Showroom staff।</li>
+<li>প্রতিবার যে পাসওয়ার্ড দেখাবে, সেটা টুকে নিয়ে <b>Done</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> পাসওয়ার্ডটা একবারই দেখায়। জানালা বন্ধ করলে আর পাওয়া যায় না।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৭</span>Excel-এ পণ্যের তালিকা নামানো আর তোলা</h3>
+<ol>
+<li><b>Products</b> → <b>Export</b>। যে ফাইল নামবে, Excel-এ খুলে দেখুন, কিছু বদলাবেন না।</li>
+<li><b>Import</b> → ফাইলটা দিন → <b>Check file</b>।</li>
+<li>ফল দেখে জানালা বন্ধ করুন, ইমপোর্ট করতে হবে না।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> ফাইলে তিনটা পণ্যই আছে। চেক করার পর <b>0 new</b> আর <b>No problems found</b> দেখায়। আসল পণ্যের তালিকা এই পথেই তুলবেন।</div>
+<p class="fr">FR-A1-04</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<h2>দ্বিতীয় ভাগ: Manager মাল কিনবেন</h2>
+
+<div class="task">
+<h3><span>৮</span>Manager-এর লগইন আর মেনু</h3>
+<ol>
+<li><code>01711000002</code> আর টুকে রাখা পাসওয়ার্ড দিয়ে লগইন করুন, নিজের নতুন পাসওয়ার্ড দিন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> মেনুতে POS, Purchases, Low stock, Expenses আর Reports আছে। Opening, Adjust, Users, Company আর Audit log নেই।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৯</span>মাল কেনা, মাল আসবে পরে</h3>
+<ol>
+<li><b>Purchases</b> → <b>Record purchase</b>। <b>Supplier</b>: Dhaka Electric।</li>
+<li><b>Add a product</b>-এ LED-12 দিন। <b>Quantity</b> <code>50</code>, <b>Unit cost</b> <code>100</code>।</li>
+<li><b>Received now</b>-এর টিক তুলে দিন। <b>Paid now</b>: <code>2000</code>। <b>Save purchase</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> <b>PUR-…</b> নম্বর পড়ে। <b>Total</b> ৳&nbsp;5,000.00, <b>Paid</b> ৳&nbsp;2,000.00, <b>Due</b> ৳&nbsp;3,000.00। মাল আসেনি, তাই <b>Pending</b> লেখা, আর LED-12-এর স্টক এখনো 20।</div>
+<p class="fr">FR-A3-02, FR-A3-04</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১০</span>মাল দুই দফায় বুঝে নেওয়া</h3>
+<ol>
+<li>ওই কেনার পাতায় <b>Receive goods</b> চাপুন। ইচ্ছা করে <code>60</code> লিখে <b>Receive goods</b> দিন।</li>
+<li>এবার <code>30</code> লিখে সেভ করুন।</li>
+<li>আবার <b>Receive goods</b> চেপে বাকি <code>20</code> নিন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> 60 নেয় না, বলে <b>Only 50.000 still to come</b>। 30 নেওয়ার পর মালের অবস্থা <b>Partial</b>, বাকি 20 নেওয়ার পর <b>Received</b>। টাকা বাকি বলে তার পাশের <b>Partial</b> লেখাটা থেকেই যায়। LED-12-এর স্টক এখন 70।</div>
+<p class="fr">FR-A3-03</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১১</span>সরবরাহকারীকে টাকা দেওয়া</h3>
+<ol>
+<li><b>Suppliers</b> → Dhaka Electric → <b>Pay supplier</b>।</li>
+<li><b>Amount</b> <code>4000</code> লিখে <b>Fill oldest first</b> চাপুন, তারপর <b>Save payment</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> ফর্মে <b>We owe now</b> ৳&nbsp;8,000.00। পুরো ৪,০০০ টাকা সবচেয়ে পুরোনো দেনায় (<b>Opening payable</b>) বসে। সেভের পর <b>PV-…</b> নম্বরের ভাউচার হয়, <b>PDF</b> চাপলে সেটা নামে।</div>
+<p class="fr">FR-A3-04</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১২</span>Manager কেনা বাতিল করতে পারেন না</h3>
+<ol>
+<li><b>Purchases</b> থেকে কেনাটা আবার খুলুন, ওপরের বোতামগুলো দেখুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> <b>Void</b> বোতাম নেই। সেভ করা কাগজ শুধু Admin বাতিল করতে পারেন।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<h2>তৃতীয় ভাগ: শোরুমের স্টাফ বেচবেন</h2>
+
+<div class="task">
+<h3><span>১৩</span>স্টাফের লগইন, কেনা দাম লুকানো</h3>
+<ol>
+<li><code>01711000003</code> আর টুকে রাখা পাসওয়ার্ড দিয়ে লগইন করুন, নিজের নতুন পাসওয়ার্ড দিন।</li>
+<li><b>Products</b> খুলুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> লগইনের পর সরাসরি <b>POS</b> খোলে। মেনুতে সাতটা নাম: POS, Today's sales, Exchange, Customers, Products, Damage report, Daily report। পণ্যের তালিকায় <b>Buy price</b> কলাম নেই।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১৪</span>নগদ বিক্রি, ভাংতি ফেরত</h3>
+<ol>
+<li><b>POS</b>-এ <b>Add a product</b> ঘরে <code>LED-12</code> লিখে Enter চাপুন, পরিমাণ <code>2</code>। <b>VAT</b> 15% রাখুন।</li>
+<li>টাকা না লিখেই <b>Complete sale</b> চাপুন।</li>
+<li>এবার নগদ <code>500</code> লিখে <b>Complete sale</b> চাপুন।</li>
+<li><b>Print invoice</b> চেপে ইনভয়েস আপনাদের প্রিন্টারে ছাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> প্রথমবার আটকায়: <b>Walk-in sales must be paid in full</b>। পরেরবার <b>Sale complete</b>: <b>Total</b> ৳&nbsp;345.00, <b>Change to give</b> ৳&nbsp;155.00। ছাপা ইনভয়েসে কোম্পানির নাম আর অঙ্ক পরিষ্কার পড়া যায়।<br>বিক্রির নম্বর টুকে রাখুন, কাজ ১৭ আর ১৮-তে লাগবে: SAL-……………………</div>
+<p class="fr">FR-A4-01, FR-A4-04, FR-A4-05</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১৫</span>ডিলারের কাছে বিক্রি, কিছু টাকা বাকি</h3>
+<ol>
+<li><b>New sale</b> চাপুন। <b>Customer</b> ঘরে <code>Rahman</code> লিখে Rahman Traders বেছে নিন।</li>
+<li>FAN-56 <code>10</code>টা আর CBL-15 <code>10.5</code> মিটার যোগ করুন। <b>VAT</b> 0% করুন।</li>
+<li>পেমেন্ট bKash-এ <code>3000</code> লিখে <b>Complete sale</b> চাপুন।</li>
+<li>ফ্যানের পরিমাণ <code>2</code> করে আবার <b>Complete sale</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> নামের পাশে <b>Wholesale price</b>, ফ্যানের দাম 2,400। দশটা ফ্যান দেয় না: <b>Only 5.000 in stock; 10.000 needed</b>, তবে বাকি লেখা মুছে যায় না। দুইটা করলে বিক্রি হয়: <b>Total</b> ৳&nbsp;5,220.00, <b>Paid</b> ৳&nbsp;3,000.00, <b>Due</b> ৳&nbsp;2,220.00।</div>
+<p class="fr">FR-A4-01, FR-A4-05</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১৬</span>কাস্টমারের বাকি টাকা জমা নেওয়া</h3>
+<ol>
+<li><b>Customers</b> → Rahman Traders → <b>Receive payment</b>।</li>
+<li><b>Amount</b> <code>2500</code>, <b>Method</b> Bank, তারপর <b>Save receipt</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> শুরুতে <b>Due now</b> ৳&nbsp;4,220.00। টাকা আগে পুরোনো বাকিতে বসে: <b>Opening due</b> ৳&nbsp;2,000.00, তারপর বিক্রিটায় ৳&nbsp;500.00। <b>MR-…</b> নম্বরের রসিদ হয়, <b>Receipt PDF</b>-এ নামে।</div>
+<p class="fr">FR-A4-06</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১৭</span>একটা বাল্ব ফেরত, বদলে তার</h3>
+<ol>
+<li><b>Exchange</b> → <b>New exchange</b>। কাজ ১৪-র বিক্রির নম্বর লিখে বিক্রিটা বেছে নিন।</li>
+<li>LED-12-এর <b>Coming back</b> ঘরে <code>1</code>, <b>Condition</b> Good।</li>
+<li>নিচে CBL-15 যোগ করে পরিমাণ <code>10</code> দিন। <b>Paid in full</b>, তারপর <b>Save exchange</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> ফেরত আসা বাল্বের দাম ধরে ৳&nbsp;172.50 (ভ্যাটসহ)। নতুন মাল ৳&nbsp;517.50, তাই <b>Customer pays</b> ৳&nbsp;345.00। <b>EXC-…</b> নম্বর পড়ে, <b>Exchange slip</b> নামে। বাল্বটা আবার স্টকে ওঠে।</div>
+<p class="fr">FR-A5-01, FR-A5-02, FR-A5-03</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১৮</span>নষ্ট বাল্ব ফেরত, কাস্টমার নগদ টাকা চান</h3>
+<ol>
+<li>আবার <b>New exchange</b>, একই বিক্রি। <b>Coming back</b> <code>1</code>, এবার <b>Condition</b> Faulty।</li>
+<li><b>What they get</b>: Ask for a cash refund। <b>Customer name</b> <code>Kamal Hossain</code>, <b>Phone</b> <code>01911000004</code>, <b>Reason</b> <code>Does not light</code>। <b>Save exchange</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> <b>Refund requested</b> লেখা, টাকা ৳&nbsp;172.50, সঙ্গে <b>RFD-…</b> আর <b>DMG-…</b> নম্বর। স্টাফ নিজে টাকা ফেরত দিতে পারেন না, Admin-এর অনুমতি লাগে। নষ্ট বাল্ব বিক্রির স্টকে ফেরে না।</div>
+<p class="fr">FR-A5-04, FR-A5-05</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>১৯</span>ভাঙা মালের খবর দেওয়া</h3>
+<ol>
+<li><b>Damage report</b> খুলুন। <b>Product</b> LED-12, <b>Quantity</b> <code>2</code>, <b>Type</b> Broken, <b>Reason</b> <code>Fell from the shelf</code>। <b>Report damage</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> <b>Reported DMG-…: 2.000 pcs LED Bulb 12W</b>। LED-12-এর স্টক এখন 67।</div>
+<p class="fr">FR-A6-01</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২০</span>দিনের হিসাব মেলানো</h3>
+<ol>
+<li><b>Daily report</b> খুলুন। তারপর <b>PDF</b> আর <b>Excel</b> দুটোই নামিয়ে দেখুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> <b>Sales</b> ৳&nbsp;5,565.00 (২টা বিক্রি)। <b>Money received</b> ৳&nbsp;6,190.00: bKash 3,000, Bank 2,500, Cash 690। <b>Refunds paid</b> ৳&nbsp;0.00। কেনা দাম বা লাভের কোনো অঙ্ক নেই।</div>
+<p class="fr">FR-A8-03</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২১</span>স্টাফ নিষিদ্ধ পাতায় ঢুকতে পারেন না</h3>
+<ol>
+<li>ব্রাউজারে অ্যাপের ঠিকানার শেষে <code>/settings/users</code> লিখে Enter চাপুন। তারপর একইভাবে <code>/reports</code>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> দুবারই <b>You don't have access to this page</b>।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<h2>চতুর্থ ভাগ: Admin দিন শেষ করবেন</h2>
+
+<div class="task">
+<h3><span>২২</span>টাকা ফেরতের অনুমতি</h3>
+<ol>
+<li>ওপরের ঘণ্টায় চাপুন। <b>Refund requested</b> খবরটা খুলুন।</li>
+<li><b>Approve</b> → <b>Approve and pay</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> অবস্থা <b>Approved</b>, টাকা ৳&nbsp;172.50, <b>Refund voucher</b> নামে। স্টাফের ঘণ্টায় খবর যায় (এক মিনিট লাগতে পারে)।</div>
+<p class="fr">FR-A5-05</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২৩</span>ভাঙা দুইটা বাল্ব সরবরাহকারীকে ফেরত</h3>
+<ol>
+<li><b>Supplier returns</b> → <b>New return</b>। <b>Supplier</b>: Dhaka Electric।</li>
+<li>দুইটা বাল্বের লাইনে (Broken) <b>Sending back</b> <code>2</code>, <b>We ask for</b>: Credit। <b>Save return</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> <b>SRN-…</b> নম্বর, অবস্থা <b>Settled</b>, <b>Credit</b> ৳&nbsp;200.00। <b>Suppliers</b>-এ Dhaka Electric-এর <b>We owe</b> ৳&nbsp;3,800.00।</div>
+<p class="fr">FR-A6-02</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২৪</span>কাজ ১৮-র নষ্ট বাল্ব বাদ দেওয়া</h3>
+<ol>
+<li><b>Damage</b> খুলে <b>Held</b> লেখা মালটায় ঢুকুন।</li>
+<li><b>Write off</b> চাপুন, কারণ লিখুন <code>Cannot be used</code>, নিশ্চিত করুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> কারণ না লিখলে বোতাম কাজ করে না। লেখার পর অবস্থা <b>Written off</b>, ক্ষতি ৳&nbsp;100.00।</div>
+<p class="fr">FR-A6-03</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২৫</span>গুনে দেখে স্টক ঠিক করা</h3>
+<ol>
+<li><b>Adjust</b> → <b>New count</b>। <b>Or a whole category</b>-তে Cable বেছে <b>Add all</b> চাপুন।</li>
+<li><b>Counted</b> ঘরে <code>178</code>, <b>Reason</b> <code>Monthly count</code>, তারপর <b>Save count</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> <b>In stock</b> 179.500 m, <b>Difference</b> −1.500। সেভের পর CBL-15-এর স্টক 178। কারণ না লিখলে সেভ হয় না।</div>
+<p class="fr">FR-A7-03</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২৬</span>দোকানের খরচ লেখা</h3>
+<ol>
+<li><b>Expenses</b> → <b>New expense</b>। <b>Category</b> Transport, <b>Amount</b> <code>500</code>, <b>Note</b> <code>Van hire</code>, <b>Save expense</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> তালিকায় <b>EXP-…</b> নম্বরে ৳&nbsp;500.00।</div>
+<p class="fr">FR-A8-01</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২৭</span>ভুল বিক্রি বাতিল করা</h3>
+<ol>
+<li><b>POS</b>-এ একটা LED-12 বেচুন: ভ্যাট 15%, <b>Paid in full</b>, <b>Complete sale</b>।</li>
+<li><b>View sale</b> → <b>Void</b>। কারণ লিখুন <code>Entered by mistake</code>, তারপর <b>Void sale</b>।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> বিক্রি ছিল ৳&nbsp;172.50। বাতিলের পর বিক্রিটা তালিকায় থাকে, পাশে কারণ লেখা থাকে। LED-12-এর স্টক আবার 67।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২৮</span>শেষ হিসাব মেলানো</h3>
+<ol>
+<li>নিচের পাতাগুলো খুলে অঙ্ক মেলান। <b>Reports</b> খুললে লাভ-ক্ষতির হিসাব আগেই খোলা থাকে।</li>
+</ol>
+<table>
+<tr><th>পাতা</th><th>কী</th><th class="n">যা দেখার কথা</th><th>মিলেছে?</th></tr>
+<tr><td>Products</td><td>LED-12 / FAN-56 / CBL-15</td><td class="n">67 pcs / 3 pcs / 178 m</td><td></td></tr>
+<tr><td>Dashboard</td><td>Today's sales</td><td class="n">৳&nbsp;5,565.00</td><td></td></tr>
+<tr><td>Dashboard</td><td>Customer dues</td><td class="n">৳&nbsp;1,720.00</td><td></td></tr>
+<tr><td>Dashboard</td><td>Supplier dues</td><td class="n">৳&nbsp;3,800.00</td><td></td></tr>
+<tr><td>Reports</td><td>Net sales</td><td class="n">৳&nbsp;5,670.00</td><td></td></tr>
+<tr><td>Reports</td><td>Gross profit</td><td class="n">৳&nbsp;1,055.00</td><td></td></tr>
+<tr><td>Reports</td><td>Net profit</td><td class="n">৳&nbsp;455.00</td><td></td></tr>
+</table>
+<p class="fr">FR-A8-02, FR-A8-03, SC-1, SC-3</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>২৯</span>কে কী করেছেন, তার খাতা</h3>
+<ol>
+<li><b>Audit log</b> খুলুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> সবচেয়ে নতুন কাজ ওপরে। কাজ ২৭-এর <b>Void</b> লাইনে কারণ <b>Entered by mistake</b> আছে।</div>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<h2>পঞ্চম ভাগ: একসঙ্গে দুজন</h2>
+
+<div class="task">
+<h3><span>৩০</span>শেষ তিনটা ফ্যান দুই কাউন্টারে</h3>
+<ol>
+<li>Manager আর স্টাফ দুজনেই <b>POS</b>-এ FAN-56 <code>3</code>টা যোগ করে <b>Paid in full</b> চাপুন।</li>
+<li>দুজন একই সময়ে <b>Complete sale</b> চাপুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> একজনের <b>Sale complete</b>। অন্যজনের বিক্রি আটকায়, লেখা আসে <b>Only 0.000 in stock; 3.000 needed</b>। ফ্যানের স্টক 0, কখনো শূন্যের নিচে নামে না।</div>
+<p class="fr">SC-2</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<div class="task">
+<h3><span>৩১</span>কম স্টকের তালিকা</h3>
+<ol>
+<li>Manager <b>Low stock</b> খুলুন।</li>
+</ol>
+<div class="see"><b>যা দেখার কথা:</b> শুধু FAN-56 আছে, লেখা <b>Out of stock</b>। বাকি দুইটা পণ্য নেই, কারণ ওদের স্টক <b>Min stock</b>-এর ওপরে।</div>
+<p class="fr">FR-A7-01</p>
+<div class="result"><span>পাস</span><span>ফেল</span><i>মন্তব্য:</i></div>
+</div>
+
+<h2>সমস্যার তালিকা</h2>
+<p>“কাজ থামায়” মানে এটা ঠিক না হলে অ্যাপ চালু করা যাবে না। বাকিগুলো চালুর পরেও ঠিক করা যায়।</p>
+<table class="blank">
+<tr><th style="width:12%">কাজ নম্বর</th><th>কী করেছিলেন, কী দেখেছেন (স্ক্রিনশট রাখুন)</th><th style="width:16%">কাজ থামায়?</th><th style="width:16%">ঠিক হয়েছে?</th></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+</table>
+
+<h2>ট্রায়ালের ফল</h2>
+<table class="blank">
+<tr><th style="width:40%">কত কাজ পাস / ফেল</th><td></td></tr>
+<tr><th>চালু করা যাবে? (হ্যাঁ / না / এগুলো ঠিক হলে)</th><td></td></tr>
+<tr><th>নাম ও সই</th><td></td></tr>
+<tr><th>তারিখ</th><td></td></tr>
+</table>
+
+</body>
+</html>
