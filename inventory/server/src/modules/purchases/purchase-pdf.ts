@@ -12,8 +12,8 @@ const RECEIVE_TEXT = { PENDING: 'Pending', PARTIAL: 'Partly received', RECEIVED:
 
 /** Purchase PDF (trd.md §6.4 `/purchases/:id/pdf`): supplier, items, totals, payments. */
 export async function purchasePdf(p: PurchaseView): Promise<Buffer> {
-  const company = await settings.get('company');
-  const pdf = new PdfKit({ title: p.status === 'VOIDED' ? 'Purchase (VOIDED)' : 'Purchase', number: p.purchaseNo, date: p.date, company });
+  const letterhead = await settings.letterhead();
+  const pdf = new PdfKit({ title: p.status === 'VOIDED' ? 'Purchase (VOIDED)' : 'Purchase', number: p.purchaseNo, date: p.date, ...letterhead });
   pdf.facts([
     ['Supplier', `${p.supplier.name} (${p.supplier.code})`],
     ...(p.supplierInvoiceNo ? [['Supplier invoice', p.supplierInvoiceNo] as [string, string]] : []),

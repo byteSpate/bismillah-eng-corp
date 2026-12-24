@@ -6,6 +6,22 @@
 
 ---
 
+## 2026-12-24: M7 of both apps meets on `inventory`
+
+**Decided**
+1. **`main` (1546b72, Engineering's M7) is merged into `inventory`.** Only docs conflicted; both sides are kept, and the entries below are in the order the work was merged.
+2. **Inventory now runs with the three shared fixes from Engineering's browser tests** (the `Table` wrapper, `query-client.ts` and `useListParams`).
+3. **Verified:** Inventory server typecheck, lint and suite (239 of 239, 41 files); client typecheck, lint, design lint and unit tests; all 39 Inventory Playwright tests in one run; first load 239,077 B; shared copies match. Engineering is identical to `main`, where its CI passed.
+
+**Next**
+- `inventory` → `main`, then fast-forward `engineering`.
+
+**Open**
+- The client's logo file.
+- SC-6, NFR-6 and NFR-7 need the client's host; the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-23: Engineering notification bell built
 
 **Decided**
@@ -65,6 +81,71 @@
 
 **Open**
 - The notification bell in Engineering is not planned into a PR yet.
+
+---
+
+## 2026-12-23: Inventory notification bell built
+
+**Decided**
+1. **The bell that app-flow.md §3 describes now exists in Inventory**, on `feat/m7-inv-notifications` from `inventory` (15b693b), with the server sweep (PR #52, 71697d4) merged in. This answers the sweep entry's open item for Inventory: refund requests, refund decisions and stock drift were saved but nobody could read them. Those already saved show up too, as unread.
+   - Server: `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`. Any signed-in role, own only; someone else's is a 404, also for Admin.
+   - Client: the unread count in the top bar for every role, asked every 60 s while the tab is visible. Choosing a notification marks it read, opens its page and refreshes that page's data.
+2. **Where the docs were silent** (my call): the bell lists the latest 25 with no page for older ones, a count over 99 shows as "99+", and nothing deletes old notifications.
+3. **The bell loads lazily.** Its popover took the first load from about 238 KB to 247,960 B, close to NFR-8's limit; lazily it is 238,985 B. Engineering starts at 240,636 B, so its bell must be lazy too.
+4. **The server sweep covers the four routes** as every role, without a login and without the CSRF header.
+5. **`@ui`:** `PopoverContent` takes a required `label` and an optional `align`. Nothing used it before. Copied to Engineering.
+6. **Verified:** server typecheck, lint and suite (239 of 239, 41 files); client typecheck, lint, design lint and unit tests; all 39 Playwright tests (four timed out on a busy machine and passed when run again); Engineering client typecheck, lint and unit tests; shared copies match.
+
+**Next**
+- PR `feat/m7-inv-notifications` → `inventory`.
+- The same bell for Engineering.
+
+**Open**
+- **Engineering still has no bell:** its leave, attendance and stock drift notifications are saved, but nobody can read them.
+- The client's logo file.
+- Unchanged: SC-6, NFR-6 and NFR-7 need the client's host; the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
+## 2026-12-23: M7 Inventory server sweep; the company logo built
+
+**Decided**
+1. **The Inventory server half of the M7 gate passes** with `inventory/server/test/m7-gate.test.ts`, on `feat/m7-inv-gate` from `inventory` (15b693b, M7 PR 1 merged):
+   - **Role sweep:** every route as Admin, Manager and Showroom staff, without a login (401) and without the CSRF header (403), against a table written by hand from trd.md §6.4 and app-flow.md §2. No route was open to the wrong role. Showroom staff get no money-out payment and no cost in the pages they sell from.
+   - **SC-2:** five counters selling 12 pieces at once sell exactly 12. A sale, a damage report and an exchange for the same last piece: one gets it.
+   - **SC-1, SC-3:** 160 mixed steps (sales, purchases, payments, damage, exchanges, stock counts, voids) in a repeatable random order. Every 20 steps, stock equals its movements, balances equal their ledgers, and nothing is below zero.
+   - **SC-5:** every PDF route and report is A4 on every page and has the logo.
+2. **SC-5 found a gap: no document could print a logo.** The upload was put off to M1 (entry of M0) and never built, while the PDF kit was ready for it. Built now in Inventory: `POST /settings/company/logo`, `GET /files/:id` for the preview, the Logo field on Settings → Company, and the logo on every PDF.
+3. **Logo limits** (my call): PNG or JPG, 1 MB, 1000 px a side. It prints about 2 cm wide, and a larger one slows every document. An uploaded logo can be replaced, not removed.
+4. **Verified:** server typecheck, lint and suite (233 of 233, 40 files); client typecheck, lint and design lint; all 38 Playwright tests (over several local runs; CI runs them together); shared copies match.
+
+**Next**
+- PR `feat/m7-inv-gate` → `inventory`, then the same two pieces for Engineering. Engineering has the same logo gap, on all its PDFs.
+
+**Open**
+- **The notification bell is documented but not built in either app** (app-flow.md §3; `/notifications` in trd.md §6.4). Refund requests, leave requests and decisions, and stock drift are saved, but nobody can read them. Waiting for the owner to say whether it goes into M7.
+- The client's logo file.
+- Unchanged: SC-6, NFR-6 and NFR-7 need the client's host; the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
+## 2026-12-23: M7 started; Inventory browser tests in CI
+
+**Decided**
+1. **M7 goes in four PRs, Inventory first** (my call; the plan gives only the gate): Inventory browser tests, page sweep and bundle limit (this one); Inventory server sweep (every route × role, SC-1 to SC-3, SC-5 PDFs); then the same two for Engineering.
+2. **`pnpm test:e2e` is now one command** in Inventory: it starts the API on a new in-memory database and the built client, on ports `pnpm dev` doesn't use. It can't touch a real database.
+3. **Playwright runs in CI for Inventory**, in two shards. Traces are kept for 7 days when a test fails.
+4. **Page sweep (NFR-10):** every page as Admin, Manager and Showroom staff at 1366 px and 360 px: it opens without an error or sideways scroll, or says "no access". No page needed a fix. It checks Chromium at phone width, not a real phone.
+5. **Bundle limit (NFR-8):** `tools/check-bundle.mjs` fails CI at 250,000 B gzip or more of first-load JavaScript. Inventory is at 237,724 B, Engineering at 240,636 B; its CI check comes with its PR.
+6. **Two weak tests fixed:** the POS test picks 15% VAT instead of relying on the default the shell test changes, and menu links are matched exactly (the dashboard's "See suppliers" also matched "Suppliers").
+7. **Verified:** Playwright 37 of 37 on a fresh database; server and client typecheck and lint; client unit tests. The CI job itself runs first on the PR.
+
+**Next**
+- PR `feat/m7-inv-e2e` → `inventory`, then the Inventory server sweep.
+
+**Open**
+- SC-6, NFR-6 and NFR-7 need the client's host.
+- Unchanged: the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
 
 ---
 

@@ -116,7 +116,7 @@ ownerType: String!  // CUSTOMER_ORDER | BILL | VENDOR_ORDER | COMPANY_LOGO | IMP
 ownerId: ObjectId?   originalName: String!   storedName: String! unique   mimeType: String!   size: Number!
 indexes: { ownerType:1, ownerId:1 }
 ```
-*(2026-12-17, Engineering)* `storedName` is 32 random hex characters plus the extension, written to `APP_DATA_DIR/uploads`; the file is removed again if the owning record's write fails. *(2026-12-23)* A `COMPANY_LOGO` has no `ownerId`. A replaced logo's file stays, since the audit log names it.
+*(2026-12-17, Engineering)* `storedName` is 32 random hex characters plus the extension, written to `APP_DATA_DIR/uploads`; the file is removed again if the owning record's write fails. *(2026-12-23)* A `COMPANY_LOGO` has no `ownerId`; it is the only kind Inventory keeps. A replaced logo's file stays, since the audit log names it.
 
 ---
 

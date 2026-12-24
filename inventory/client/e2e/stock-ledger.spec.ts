@@ -33,15 +33,15 @@ test('Admin opens a product’s stock history and a customer’s ledger and stat
   await api.dispose();
 
   await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
-  await page.getByRole('link', { name: 'Products' }).click();
+  await page.getByRole('link', { name: 'Products', exact: true }).click();
   await page.getByPlaceholder('Search code or name').fill(`HIS-${RUN}`);
   await page.getByRole('link', { name: productName }).click();
   await expect(page.getByRole('heading', { name: productName })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Stock history' })).toBeVisible();
   await expect(page.getByText('No movements')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Products' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Products', exact: true })).toHaveAttribute('aria-current', 'page');
 
-  await page.getByRole('link', { name: 'Customers' }).click();
+  await page.getByRole('link', { name: 'Customers', exact: true }).click();
   await page.getByPlaceholder('Search name, phone or code').fill(customerName);
   await page.getByRole('link', { name: customerName }).click();
   await expect(page.getByRole('heading', { name: 'Ledger', exact: true })).toBeVisible();

@@ -68,6 +68,8 @@ pnpm exec playwright install chromium     # once
 pnpm test:e2e
 ```
 
+In Engineering (until its M7 PR) start both dev servers first, and pass an Admin whose password is already changed: `E2E_LOGIN=… E2E_PASSWORD=… pnpm test:e2e`.
+
 Server environment variables ([architecture.md §7](architecture.md#7-deployment-target)): `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `APP_DATA_DIR`, `TZ=Asia/Dhaka`, `API_PREFIX`, `TRUST_PROXY`, `LOG_LEVEL`, `KEEP_WARM_URL` (keep-warm job) and `SEED_ADMIN_*` (first seed), the same names in both apps with their own values. `.env.example` lists the names only.
 
 ## 4. Where to start: M0, Inventory foundation

@@ -10,11 +10,11 @@ test.beforeAll(requireAdmin);
 
 test('FR-A1-05 Admin adds a category and sees the seeded units', async ({ page }) => {
   await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
-  await page.getByRole('link', { name: 'Products' }).click();
+  await page.getByRole('link', { name: 'Products', exact: true }).click();
   await page.getByRole('tab', { name: 'Units' }).click();
   await expect(page).toHaveURL(/\/products\/units$/);
   await expect(page.getByRole('cell', { name: 'Metre', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Products' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Products', exact: true })).toHaveAttribute('aria-current', 'page');
 
   await page.getByRole('tab', { name: 'Categories' }).click();
   await page.getByRole('button', { name: 'Add category' }).click();
@@ -112,7 +112,7 @@ test('Showroom staff see products without cost or edit controls', async ({ page,
   await admin.dispose();
 
   await login(page, staff.phone, staff.password);
-  await page.getByRole('link', { name: 'Products' }).click();
+  await page.getByRole('link', { name: 'Products', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Shop price' })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Buy price' })).toHaveCount(0);

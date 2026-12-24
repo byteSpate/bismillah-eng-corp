@@ -76,6 +76,49 @@ jobs:
       - run: pnpm lint:ds
       - run: pnpm test
       - run: pnpm build
+      # NFR-8: first load under 250 KB gzip.
+      - run: node ../../tools/check-bundle.mjs dist
+
+  # Playwright against a throwaway stack: client/playwright.config.ts starts the API on an
+  # in-memory database and the built client.
+  inventory-e2e:
+    name: Inventory e2e (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    defaults:
+      run:
+        working-directory: inventory/client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: inventory/client/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            inventory/client/pnpm-lock.yaml
+            inventory/server/pnpm-lock.yaml
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('inventory/server/pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
+        working-directory: inventory/server
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/2
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: inventory-e2e-traces-${{ matrix.shard }}
+          path: inventory/client/test-results
+          retention-days: 7
 
   engineering-server:
     name: Engineering server

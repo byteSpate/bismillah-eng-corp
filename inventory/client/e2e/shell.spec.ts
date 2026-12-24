@@ -36,6 +36,12 @@ async function createUser(api: APIRequestContext, role: 'MANAGER' | 'SHOWROOM_ST
   return { phone, temporaryPassword: body.data.temporaryPassword };
 }
 
+/** A plain 40 × 20 PNG. */
+const LOGO = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAIklEQVR4nGMIHSDAMGrxqMWjFo9aPGrxqMWjFo9aPHIsBgBg7R0OpWqWlgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 test.beforeAll(() => {
   if (!ADMIN_LOGIN || !ADMIN_PASSWORD) throw new Error('Set E2E_LOGIN and E2E_PASSWORD (a seeded Admin).');
 });
@@ -101,6 +107,32 @@ test('Admin saves company and VAT settings', async ({ page }) => {
   await page.getByLabel('Allowed rates (%)').fill('0, abc');
   await page.getByRole('button', { name: 'Save VAT' }).click();
   await expect(page.getByText('"abc" is not a rate between 0 and 100')).toBeVisible();
+});
+
+// In this file with the test above: both save the company setting, and one file's tests run in turn.
+test('SC-5 the company logo is uploaded, shown and kept; a file that is not an image is refused', async ({ page }) => {
+  await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/settings/company');
+  const address = `Dhaka ${String(Date.now()).slice(-6)}`;
+  await page.getByLabel('Address').fill(address);
+
+  const file = page.getByLabel('Logo file');
+  await file.setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+  await expect(page.getByText(/not a real \.png image/)).toBeVisible();
+
+  await file.setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: LOGO });
+  await expect(page.getByText('Logo saved')).toBeVisible();
+  const logo = page.getByRole('img', { name: 'Company logo' });
+  await expect(logo).toHaveJSProperty('naturalWidth', 40);
+
+  // What was typed before the upload is still there, and saving it keeps the logo.
+  await expect(page.getByLabel('Address')).toHaveValue(address);
+  await page.getByRole('button', { name: 'Save company' }).click();
+  await expect(page.getByText('Settings saved')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Address')).toHaveValue(address);
+  await expect(logo).toHaveJSProperty('naturalWidth', 40);
 });
 
 test('Users list filters live in the URL', async ({ page }) => {

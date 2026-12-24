@@ -4,6 +4,7 @@ import { authRouter } from './modules/auth/auth.routes';
 import { categoriesRouter } from './modules/categories/categories.routes';
 import { customersRouter } from './modules/customers/customers.routes';
 import { healthRouter } from './modules/health/health.routes';
+import { notificationsRouter } from './modules/notifications/notifications.routes';
 import { openingRouter } from './modules/opening/opening.routes';
 import { paymentsRouter } from './modules/payments/payments.routes';
 import { productsRouter } from './modules/products/products.routes';
@@ -13,6 +14,7 @@ import { exchangesRouter } from './modules/exchanges/exchanges.routes';
 import { refundsRouter } from './modules/refunds/refunds.routes';
 import { damagesRouter } from './modules/damages/damages.routes';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes';
+import { filesRouter } from './modules/files/files.routes';
 import { reportsRouter } from './modules/reports/reports.routes';
 import { expenseCategoriesRouter, expensesRouter } from './modules/expenses/expenses.routes';
 import { supplierReturnsRouter } from './modules/supplier-returns/supplier-returns.routes';
@@ -28,6 +30,7 @@ export function apiRouter(): Router {
   router.use('/health', healthRouter);
   router.use('/auth', authRouter);
   router.use('/users', usersRouter);
+  router.use('/notifications', notificationsRouter);
   router.use('/settings', settingsRouter);
   router.use('/audit-logs', auditRouter);
   router.use('/categories', categoriesRouter);
@@ -48,5 +51,6 @@ export function apiRouter(): Router {
   router.use('/expenses', expensesRouter);
   router.use('/dashboard', dashboardRouter);
   router.use('/reports', reportsRouter);
+  router.use('/files', filesRouter);
   return router;
 }
