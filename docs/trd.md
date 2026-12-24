@@ -168,11 +168,12 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
 - **Mongo injection:** all input passes Zod first, and `express-mongo-sanitize`-style stripping of `$`/`.` keys is applied in the validate middleware. Raw `req.query` is never passed into a query.
 - **Uploads:** pdf/jpg/png/xlsx only, ≤ 10 MB, random names, stored outside the web root, downloaded through an authenticated route.
 - **Excel:** imports read values, not formulas. Exports escape cells starting with `= + - @`.
-- **Secrets** live only in the host's environment settings (cPanel Node app env, or an env file outside the repo on a VPS). `.env` is never committed (the old inventory repo did commit it, see plan.md). Each app has its own secrets; neither holds the other's database credentials.
+- **Secrets** live only in the host's environment settings (cPanel Node app env, or an env file outside the repo on a VPS). `.env` is never committed (the old inventory repo did commit it, see plan.md). Each app has its own secrets; neither holds the other's database credentials. *(2026-12-24)* On cPanel too, use the env file: `.env` in the app's folder, outside the web root, readable by its user only. Cron jobs don't see the settings typed into cPanel's Node page.
 - **Audit log** for create, void, approve, reject, correct, lock and failed login.
 
 ### 5.6 Logging and errors
 - pino JSON logs to `APP_DATA_DIR/logs`, one file per day (`app-YYYY-MM-DD.log`), kept for 14 days by the `logs:prune` job (stdout in development). Every request has a `requestId` (also in the `X-Request-Id` header and in error bodies).
+- *(2026-12-24)* A request leaves its ID, method, address, IP, browser, status and time in the log. Never headers or bodies: they hold session cookies and passwords.
 - 500 responses never include stack traces.
 
 ### 5.7 PDFs and Excel

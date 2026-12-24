@@ -3,7 +3,7 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { env } from './config/env';
-import { logger } from './lib/logger';
+import { logger, requestLogSerializers } from './lib/logger';
 import { requireCsrfHeader } from './middlewares/csrf';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler';
 import { requestId } from './middlewares/request-id';
@@ -23,6 +23,7 @@ export function createApp(): Express {
   app.use(
     pinoHttp({
       logger: logger(),
+      serializers: requestLogSerializers,
       genReqId: (_req, res) => res.getHeader('X-Request-Id')?.toString() ?? '',
       autoLogging: e.NODE_ENV !== 'test',
     }),

@@ -11,3 +11,8 @@ export const IDEMPOTENCY_TTL_SECONDS = 48 * 60 * 60;
 export const CSRF_HEADER = 'x-requested-with';
 export const CSRF_VALUE = 'bec';
 export const LOG_RETENTION_DAYS = 14;
+export const BACKUP_KEEP_DAYS = 30;
+/** Written into each backup, so one app's can't be restored into the other. */
+export const APP_NAME = 'inventory';
+/** The API's address as browsers see it. API_PREFIX can differ: some web servers strip `/api` before Node. */
+export const PUBLIC_API_PATH = '/api';

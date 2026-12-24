@@ -24,6 +24,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
+  process.stderr.write(`Failed to start: ${err instanceof Error ? err.message : String(err)}\n`);
   logger().fatal({ err }, 'failed to start');
   process.exit(1);
 });

@@ -48,8 +48,8 @@ A classic SRS (IEEE 830 / ISO 29148) has the chapters on the left. In this proje
 | [NFR-3](trd.md#4-non-functional-requirements) | Create sale (≤ 30 lines) incl. stock, ledger and number, p95 < 1 s | M2 | `server/test/m2-gate.test.ts` "NFR-3 sale speed" (20 sales of 30 lines, in-memory DB; measured again on the host at deploy) |
 | [NFR-4](trd.md#4-non-functional-requirements) | PDF documents < 1.5 s | M2 | `server/test/m2-gate.test.ts` "NFR-4 PDF speed" (8 documents, 5 runs each; measured again on the host at deploy) |
 | [NFR-5](trd.md#4-non-functional-requirements) | Reports and Excel (≤ 20k rows) < 10 s, streamed | M6 | Engineering: `engineering/server/test/m6-gate.test.ts` (NFR-5: the expenses report and its Excel on 20,000 rows); Inventory: `inventory/server/test/m6-gate.test.ts` (NFR-5: the sales report and its Excel on 20,000 rows) |
-| [NFR-6](trd.md#4-non-functional-requirements) | Cold start after idle < 4 s | Deploy | — |
-| [NFR-7](trd.md#4-non-functional-requirements) | API memory < 300 MB RSS | Deploy | — |
+| [NFR-6](trd.md#4-non-functional-requirements) | Cold start after idle < 4 s | Deploy | Rehearsed only: `tools/rehearse-release.mjs` (both apps, Linux in Docker). Still to check on the client's host |
+| [NFR-7](trd.md#4-non-functional-requirements) | API memory < 300 MB RSS | Deploy | Rehearsed only: `tools/rehearse-release.mjs` (both apps). Still to check on the client's host |
 | [NFR-8](trd.md#4-non-functional-requirements) | Initial web bundle < 250 KB gzip, feature routes lazy | M7 | Both apps: `tools/check-bundle.mjs` in CI after the client build |
 | [NFR-9](trd.md#4-non-functional-requirements) | 2–5 counters at once, zero oversell (race test) | M2 | `server/test/sales.test.ts` "NFR-9 / FR-A4-03 …" (two sales of the last unit at once: exactly one succeeds, no drift); `server/test/m7-gate.test.ts` "SC-2 …" (five counters at once) |
 | [NFR-10](trd.md#4-non-functional-requirements) | Chrome/Edge at 1366 px; Android Chrome ≥ 360 px | M7 | Both apps: `client/e2e/screens.spec.ts` (NFR-10, every page as every role, in Chromium at both widths) |

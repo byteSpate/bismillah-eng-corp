@@ -179,3 +179,16 @@ test('Users list filters live in the URL', async ({ page }) => {
   await expect(page.getByRole('combobox', { name: 'Filter by role' })).toHaveText(/Manager/);
   await expect(page.getByRole('row')).not.toHaveCount(1);
 });
+
+test('a tab from before an upgrade reloads once when a page script is gone', async ({ page }) => {
+  await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  // The next script the app asks for is missing, as after an upgrade.
+  let missing = 0;
+  await page.route('**/static/*.js', (route) => { missing += 1; return route.fulfill({ status: 404 }); }, { times: 1 });
+  await page.getByRole('link', { name: 'Users', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
+  expect(missing).toBe(1);
+  expect(await page.evaluate(() => sessionStorage.getItem('bec:reloaded-at'))).not.toBeNull();
+});

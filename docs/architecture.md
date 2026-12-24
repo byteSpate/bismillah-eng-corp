@@ -47,7 +47,7 @@ https://<domain>   reserved for a possible e-commerce app (not designed yet)
 
 - **Client-side rendering only (SPA)** in both apps. There is no SSR and no server components. "Server" means an app's `server/`, "client" its `client/`.
 - **Route-level code splitting:** each top-level area is a lazy route chunk. Login + shell load first. In Engineering, the Payroll and Assets chunks are never requested by non-Admin users.
-- **Caching:** `/assets/*` (hashed) is `immutable, max-age=1y`. `index.html` is `no-cache`.
+- **Caching:** `/static/*` (hashed) is `immutable, max-age=1y`. `index.html` is `no-cache`.
 - **Documents are rendered on the server** (pdfkit) and opened in a new tab for print or download. Excel files are streamed from the server.
 
 ## 4. Where code goes
@@ -83,19 +83,21 @@ Paths are relative to the app folder (`inventory/` or `engineering/`).
 
 ## 6. Background jobs
 
-Cron (cPanel or system) runs `node dist/cli.js <job>` in each app's server folder. Jobs are idempotent and log to that app's daily log in `APP_DATA_DIR/logs` (`app-YYYY-MM-DD.log`).
+Cron (cPanel or system) runs `node server/job.cjs <job>` in each app's folder ([deploy.md §6](deploy.md#6-scheduled-jobs)); it loads the app's `.env` and then `dist/cli.js`. Jobs are idempotent and log to that app's daily log in `APP_DATA_DIR/logs` (`app-YYYY-MM-DD.log`).
 
 | App | Job | When (Asia/Dhaka) | Does |
 |---|---|---|---|
 | Inventory | `seed` | once, at install (safe to rerun) | Indexes, default settings, and the first Admin from `SEED_ADMIN_*` (must change the password at first login) |
 | Inventory | `logs:prune` | daily 03:00 | Deletes log files older than 14 days |
+| Inventory | `backup` | daily 02:30 | *(2026-12-24)* Saves the whole database at one moment and new uploads to `BACKUP_DIR` (default `APP_DATA_DIR/backups`), in plain Node since shared hosts have no `mongodump`; keeps 30 days |
+| Inventory | `restore <folder>` | by hand | *(2026-12-24)* Puts a backup into an **empty** database after checking every file. Never overwrites data, nor takes the other app's backup |
 | Inventory | `stock:integrity` | daily 02:00 | Checks `product.stockQty == Σ movements`; notifies Admin on drift |
 | Inventory | `keep-warm` | every 5 min, 08:00–21:00 | Pings `/api/health` so the first sale of the morning isn't a cold start (only needed on hosts that idle the process) |
 | Engineering | `attendance:close-day` | daily 23:55 | Absent for workdays with no punch/leave; flags missing check-outs. *(2026-12-19)* Every active employee on the books that day, self check-in or not; Weekend/Holiday days get a record too. Takes an optional `YYYY-MM-DD` to close a past day |
 | Engineering | `leave:year-rollover` | 1 Jan 00:10 | New-year balances + carry-forward. *(2026-12-19)* Built: `leave:year-rollover [YYYY]` sets `carriedIn` from last year's unused days for types that carry forward (Earned), capped by `maxAccrual`; other balances need no row, since accrual is computed. Safe to rerun |
 | Engineering | `stock:integrity` | daily 02:00 | As in Inventory, for Engineering's own stock |
 | Engineering | `keep-warm` | every 5 min, 08:00–21:00 | As above |
-| Engineering | `seed`, `logs:prune` | as in Inventory | As above (its seed also adds the leave types) |
+| Engineering | `seed`, `logs:prune`, `backup`, `restore` | as in Inventory | As above (its seed also adds the leave types) |
 
 ## 7. Deployment target
 
@@ -105,15 +107,15 @@ The client chooses the host. Each app is deployed on its own.
 |---|---|---|
 | Domain | `inventory.<domain>` (name to confirm), SSL | `eng.<domain>` (name to confirm), SSL |
 | Web | that subdomain's web root ← `inventory/client/dist/*` (+ `.htaccess` on cPanel) | ← `engineering/client/dist/*` |
-| Server | Node 22 app at `/api`, startup `dist/server.js`, prod deps from its own `package.json` | same, its own folder |
+| Server | Node 22 app at `/api`, startup `server/start.cjs`, its packages in the release | same, its own folder |
 | Database | `bec_inventory` (replica set) | `bec_engineering` (replica set) |
-| Env vars | `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `APP_DATA_DIR`, `TZ=Asia/Dhaka`, `API_PREFIX`, `TRUST_PROXY`, `LOG_LEVEL`; `KEEP_WARM_URL` for the keep-warm job; `SEED_ADMIN_*` for the first seed; `SMTP_*` once a feature sends mail | the same names (own values) |
-| Files | own `APP_DATA_DIR/{uploads,logs}` | own |
-| Backups | daily `mongodump` of its database (or the host's DB backups) + file backups, with a copy off the server | same |
+| Env vars | `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `APP_DATA_DIR`, `TZ=Asia/Dhaka`, `API_PREFIX`, `TRUST_PROXY`, `LOG_LEVEL`; `KEEP_WARM_URL` for the keep-warm job; `SEED_ADMIN_*` for the first seed; `BACKUP_DIR` (optional); `SMTP_*` once a feature sends mail | the same names (own values) |
+| Files | own `APP_DATA_DIR/{uploads,logs,backups}` | own |
+| Backups | the daily `backup` job, with a copy off the server ([deploy.md §7](deploy.md#7-backup-and-restore)) | same |
 
 `<domain>` itself is reserved for a possible e-commerce app; until then it can show a simple holding page.
 
-**Release (per app, local script):** build `client` and `server` → upload the client dist and server dist + `package.json` → install prod deps on the server → restart that app's Node process → smoke test `/api/health` + login. On the first deploy of each app, check whether the web server passes the `/api` prefix to Express; `API_PREFIX` handles both cases.
+**Release (per app):** `node tools/release.mjs <app>` builds two archives: the app (the server bundled with its packages, pdfkit and the fonts beside it, config files) and the web root. The server needs no install step. `node tools/rehearse-release.mjs <app>` installs them in Docker and checks them. Steps, settings and the go-live list are in [deploy.md](deploy.md). `API_PREFIX` handles web servers that strip `/api`; the refresh cookie's path is always the public `/api/auth`.
 
 **Local development:** MongoDB as a single-node replica set (`docker run mongo --replSet rs0` + `rs.initiate()`), since transactions need a replica set. Both databases live in it. Run each app's server and client on their own ports; Engineering runs without Inventory running.
 

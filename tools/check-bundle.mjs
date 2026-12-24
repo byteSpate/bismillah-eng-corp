@@ -17,7 +17,7 @@ if (!dist || !fs.existsSync(path.join(dist, 'index.html'))) {
 }
 
 const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-const queue = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+const queue = [...html.matchAll(/(?:src|href)="\/(static\/[^"]+\.js)"/g)].map((m) => m[1]);
 const sizes = new Map();
 while (queue.length > 0) {
   const file = queue.pop();
