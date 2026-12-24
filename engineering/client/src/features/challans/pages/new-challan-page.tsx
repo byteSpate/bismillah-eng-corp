@@ -156,7 +156,7 @@ function ChallanForm({ order }: { order: NonNullable<ReturnType<typeof useCustom
                 {errors.lines}
               </p>
             ) : null}
-            <section className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-3">
+            <section className="grid gap-4 panel py-4 md:grid-cols-3">
               <Field label="Date" htmlFor="challan-date" error={errors.date}>
                 <DatePicker id="challan-date" value={date} onValueChange={setDate} />
               </Field>

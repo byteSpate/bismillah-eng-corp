@@ -13,7 +13,7 @@ function Form({ initial }: { initial: PayrollSetting }) {
   const save = useSaveSetting('payroll');
   const [value, setValue] = useState(initial.absenceDeduction);
   return (
-    <div className="flex max-w-xl flex-col gap-4">
+    <div className="flex max-w-xl flex-col gap-4 panel py-4">
       <Field
         label="Absence"
         htmlFor="pay-absence"

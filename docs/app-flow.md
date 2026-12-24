@@ -18,7 +18,7 @@ Each app has its **own login, users and session**. Signing in to one doesn't sig
 
 | Role | Inventory app landing | Engineering app landing |
 |---|---|---|
-| Admin | `/dashboard` (showroom: today's sales and purchases, customer and supplier dues, low stock, this month's top products; each card links to its list; a banner says "Opening balance not locked" until it is. *2026-12-22*) | `/dashboard` (jobs, receivables, payables, today's attendance and approvals waiting; owner 2026-12-21. Each card links to its list. A banner says "Opening balance not locked" until opening is locked) |
+| Admin | `/dashboard` (showroom: today's sales and purchases, customer and supplier dues, low stock, this month's top products, daily sales for 14 days, this month's profit and best categories; each block links to its list; a banner says "Opening balance not locked" until it is. *2026-12-22*) | `/dashboard` (jobs, receivables, payables, today's attendance and approvals waiting; owner 2026-12-21. Each card links to its list. A banner says "Opening balance not locked" until opening is locked) |
 | Manager | `/dashboard` (showroom, as Admin) | `/me` + team widgets (pending leave and check-ins) |
 | Showroom staff | `/pos` (new sale) | `/me` (check-in/out card, leave balance, my requests) |
 | Employee | no account | `/me` |

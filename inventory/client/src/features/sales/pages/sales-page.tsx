@@ -154,7 +154,7 @@ export function TodaySalesPage() {
   const summary = useTodaySummary().data;
   const value = (pick: (s: NonNullable<typeof summary>) => string) => (summary ? money(pick(summary)) : '—');
   return (
-    <>
+    <div className="flex flex-col gap-6">
       <PageHeader title="Today's sales" description={summary ? formatBizDate(summary.date) : undefined} actions={can('sales.create') ? posLink : null} />
       <Facts
         items={[
@@ -167,6 +167,6 @@ export function TodaySalesPage() {
         ]}
       />
       <SalesTable today={todayBizDate()} />
-    </>
+    </div>
   );
 }

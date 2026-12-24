@@ -59,10 +59,10 @@ export function Select<V extends string>({
               <BaseSelect.Item
                 key={o.value}
                 value={o.value}
-                className="flex h-8 cursor-default items-center justify-between gap-4 rounded-sm px-2 text-sm outline-none select-none data-highlighted:bg-muted"
+                className="flex h-9 cursor-default items-center justify-between gap-4 rounded-sm px-2 text-sm outline-none select-none data-highlighted:bg-muted data-selected:font-semibold"
               >
                 <BaseSelect.ItemText>{o.label}</BaseSelect.ItemText>
-                <BaseSelect.ItemIndicator>
+                <BaseSelect.ItemIndicator className="text-primary">
                   <RiCheckLine size={16} />
                 </BaseSelect.ItemIndicator>
               </BaseSelect.Item>

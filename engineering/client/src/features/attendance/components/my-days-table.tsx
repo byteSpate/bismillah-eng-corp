@@ -25,7 +25,7 @@ const COLUMNS: Column<AttendanceView>[] = [
     key: 'status',
     header: 'Status',
     cell: (d) => (
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         {d.status ? <StatusBadge status={d.status} /> : null}
         {d.approval !== 'NOT_REQUIRED' ? <StatusBadge status={d.approval} /> : null}
         {d.missingCheckOut ? <Badge tone="warning">Missing check-out</Badge> : null}

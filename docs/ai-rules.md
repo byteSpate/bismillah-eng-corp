@@ -76,7 +76,7 @@ Hosting is the client's choice, and the code must still run on the smallest opti
 - **Data:** all server data goes through TanStack Query hooks. **No `fetch` in components.** Filters, search and pagination live in URL search params. Forms use React Hook Form with the **same zod schema** as the API.
 - **UI:** build pages from `@ui` (`import { Button, DataTable } from '@ui'`). A component needed by two or more features moves to `@ui` (and is copied to the other client) and gets documented in [design-system.md](design-system.md).
 - **Follow [design-system.md](design-system.md) strictly:**
-  - dark only
+  - every screen works in the light and the dark theme
   - token colors only
   - no arbitrary Tailwind values and no `dark:`
   - use the three page patterns

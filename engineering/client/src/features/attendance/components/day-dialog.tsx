@@ -127,7 +127,7 @@ export function DayDialog({
             <>
               <Field label="Employee" htmlFor="day-employee" error={errors.employeeId?.message}>
                 {employeeName ? (
-                  <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+                  <div className="flex items-center justify-between gap-3 picked px-3 py-1.5 text-sm">
                     <span className="font-semibold">{employeeName}</span>
                     {!day ? (
                       <Button

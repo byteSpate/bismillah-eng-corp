@@ -1,4 +1,4 @@
-import { RiAddLine, RiCheckLine, RiDeleteBinLine, RiPrinterLine, RiUserAddLine } from '@remixicon/react';
+import { RiAddLine, RiCheckLine, RiDeleteBinLine, RiPrinterLine, RiShoppingCartLine, RiUserAddLine } from '@remixicon/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -71,9 +71,9 @@ const cartCustomer = (c: CustomerView): CartCustomer => ({
 
 function Row({ label, children, strong = false }: { label: string; children: ReactNode; strong?: boolean }) {
   return (
-    <div className={strong ? 'flex justify-between border-t border-border pt-2 text-base font-semibold' : 'flex justify-between'}>
-      <dt className={strong ? undefined : 'text-muted-foreground'}>{label}</dt>
-      <dd>{children}</dd>
+    <div className={strong ? 'flex items-baseline justify-between border-t border-border pt-2 font-semibold' : 'flex justify-between'}>
+      <dt className={strong ? 'text-base' : 'text-muted-foreground'}>{label}</dt>
+      <dd className={strong ? 'text-3xl' : undefined}>{children}</dd>
     </div>
   );
 }
@@ -83,7 +83,7 @@ function SaleDone({ sale, change, onNext }: { sale: SaleView; change: number; on
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
       <PageHeader title="Sale complete" description={`${sale.saleNo}${sale.customer ? ` · ${sale.customer.name}` : ''}`} />
-      <dl className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 text-sm" aria-label="Sale totals">
+      <dl className="flex flex-col gap-2 panel py-4 text-sm" aria-label="Sale totals">
         <Row label="Total" strong>
           <Money paisa={toPaisa(sale.total)} />
         </Row>
@@ -273,7 +273,7 @@ export function PosPage() {
   const paymentsError = errors.payments ?? (totals.problem && totals.tendered > totals.total ? totals.problem : undefined);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <PageHeader
         title="POS"
         description="Search or scan a product, take the money, complete the sale."
@@ -292,15 +292,15 @@ export function PosPage() {
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4" aria-label="Customer">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <div className="flex flex-col gap-4 lg:col-span-2">
+          <section className="flex flex-col gap-4 panel py-4" aria-label="Customer">
             {cart.customer ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="flex flex-col">
                   <span className="flex items-center gap-2 font-semibold">
                     {cart.customer.name}
-                    <Badge tone="info">{TIER_LABEL[tier]}</Badge>
+                    <Badge>{TIER_LABEL[tier]}</Badge>
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {[cart.customer.code, cart.customer.phone].filter((v) => v).join(' · ')} · owes <Money paisa={toPaisa(cart.customer.balance)} />
@@ -346,13 +346,22 @@ export function PosPage() {
                 onRemove={(i) => edit({ lines: cart.lines.filter((_, j) => j !== i) }, 'items')}
               />
             ) : (
-              <p className="rounded-lg border border-border bg-card p-6 text-center text-sm text-muted-foreground">The cart is empty.</p>
+              <div className="panel flex flex-col items-center gap-1 px-6 py-12 text-center">
+                <RiShoppingCartLine size={28} aria-hidden className="text-muted-foreground" />
+                <p className="pt-2 font-semibold">The cart is empty.</p>
+                <p className="text-sm text-muted-foreground">Scan a barcode, or type a code or name above.</p>
+              </div>
             )}
           </section>
+
+          <Field label="Note" htmlFor="pos-note" hint="Optional">
+            <Textarea id="pos-note" rows={2} value={cart.note} onChange={(e) => edit({ note: e.target.value })} />
+          </Field>
         </div>
 
-        <div className="flex flex-col gap-4">
-          <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4" aria-label="Charges">
+        {/* Stays on screen while a long cart scrolls: the total and Complete sale are always in reach. */}
+        <div className="tally divide-y divide-border lg:sticky lg:top-18">
+          <section className="flex flex-col gap-3 p-4" aria-label="Charges">
             <div className="grid grid-cols-3 gap-3">
               <Field label="Discount" htmlFor="pos-discount" error={errors.discount}>
                 <Input id="pos-discount" inputMode="decimal" className="text-right tabular-nums" value={cart.discount} onChange={(e) => edit({ discount: e.target.value }, 'discount')} />
@@ -364,7 +373,7 @@ export function PosPage() {
                 <Input id="pos-charges" inputMode="decimal" className="text-right tabular-nums" value={cart.extraCharges} onChange={(e) => edit({ extraCharges: e.target.value }, 'extraCharges')} />
               </Field>
             </div>
-            <dl className="flex flex-col gap-2 text-sm" aria-label="Totals">
+            <dl className="flex flex-col gap-1.5 text-sm" aria-label="Totals">
               <Row label="Subtotal">
                 <Money paisa={totals.subtotal} />
               </Row>
@@ -377,9 +386,9 @@ export function PosPage() {
             </dl>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" aria-label="Payment">
+          <section className="flex flex-col gap-2.5 p-4" aria-label="Payment">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold">Payment</h2>
+              <h2 className="section-title">Payment</h2>
               <Button variant="ghost" size="sm" onClick={() => edit({ payments: [newPayment('CASH', fromPaisa(totals.total))] }, 'payments')}>
                 Paid in full
               </Button>
@@ -422,7 +431,7 @@ export function PosPage() {
                 {paymentsError}
               </p>
             ) : null}
-            <dl className="flex flex-col gap-2 border-t border-border pt-3 text-sm" aria-label="Payment totals">
+            <dl className="flex flex-col gap-1.5 text-sm" aria-label="Payment totals">
               <Row label="Paid">
                 <Money paisa={totals.paid} />
               </Row>
@@ -441,9 +450,6 @@ export function PosPage() {
                 This passes {cart.customer?.name}&apos;s credit limit.{staff ? ' Ask a Manager to complete it.' : ''}
               </p>
             ) : null}
-            <Field label="Note" htmlFor="pos-note" hint="Optional">
-              <Textarea id="pos-note" value={cart.note} onChange={(e) => edit({ note: e.target.value })} />
-            </Field>
             <Button size="lg" disabled={create.isPending} onClick={() => complete(false)}>
               <RiCheckLine size={18} />
               {create.isPending ? 'Saving…' : 'Complete sale'}

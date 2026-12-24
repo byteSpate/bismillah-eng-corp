@@ -82,7 +82,7 @@ export function OpeningLineDialog({
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
           {product ? (
             <Field label="Product" htmlFor="opening-product">
-              <div id="opening-product" className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+              <div id="opening-product" className="flex items-center justify-between gap-3 picked px-3 py-1.5 text-sm">
                 <span className="flex flex-col">
                   <span className="font-semibold">{product.name}</span>
                   <span className="font-mono text-xs text-muted-foreground">{product.code}</span>

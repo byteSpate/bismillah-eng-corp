@@ -13,7 +13,6 @@ const OFFSET = { top: 8 };
 export function Toaster() {
   return createPortal(
     <Sonner
-      theme="dark"
       position="top-center"
       offset={OFFSET}
       mobileOffset={OFFSET}

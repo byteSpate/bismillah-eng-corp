@@ -48,13 +48,13 @@ export function PageHeader({
   meta?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4 pb-6">
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex items-center gap-2">
+    <div className="page-header flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+      <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1">
+        <div className="flex items-center gap-3">
           <h1 className="truncate text-xl font-semibold">{title}</h1>
           {meta}
         </div>
-        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+        {description ? <p className="text-sm text-pretty text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
@@ -78,8 +78,8 @@ export function EmptyState({
 }) {
   return (
     <div className={cn('flex flex-col items-center justify-center gap-2 px-6 py-12 text-center', className)}>
-      {icon ? <div className="pb-2 text-muted-foreground">{icon}</div> : null}
-      <p className="text-base font-semibold">{title}</p>
+      {icon ? <div className="mb-1 text-muted-foreground">{icon}</div> : null}
+      <p className="section-title">{title}</p>
       {message ? <p className="max-w-sm text-sm text-muted-foreground">{message}</p> : null}
       {action ? <div className="pt-2">{action}</div> : null}
     </div>
@@ -190,7 +190,7 @@ export function DataTable<T>({
   return (
     <div className="flex flex-col gap-4">
       {search || toolbar ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           {search ? (
             <div className="relative w-full max-w-xs">
               <RiSearchLine
@@ -213,8 +213,9 @@ export function DataTable<T>({
           {toolbar}
         </div>
       ) : null}
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
-        <Table>
+      <div className="panel overflow-hidden">
+        {/* A wide table scrolls sideways on a phone rather than squeezing names to one word a line. */}
+        <Table className={cn(columns.length > 6 ? 'min-w-4xl' : columns.length > 4 && 'min-w-xl')}>
           <TableHeader>
             <TableRow>
               {columns.map((c) => (
@@ -239,7 +240,7 @@ export function DataTable<T>({
                   <TableRow
                     key={rowKey(row)}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    className={cn(onRowClick && 'cursor-pointer hover:bg-muted/50')}
+                    className={cn('transition-colors hover:bg-muted motion-reduce:transition-none', onRowClick && 'cursor-pointer')}
                   >
                     {columns.map((c) => (
                       <TableCell
@@ -254,9 +255,8 @@ export function DataTable<T>({
           </TableBody>
         </Table>
         {!loading && rows.length === 0 ? empty : null}
-      </div>
       {pagination && pagination.total > 0 ? (
-        <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+        <div className="flex items-center justify-between gap-2 border-t border-border py-1.5 pl-2 text-sm text-muted-foreground">
           <span className="tabular-nums">
             {(pagination.page - 1) * pagination.limit + 1}–{Math.min(pagination.page * pagination.limit, pagination.total)}{' '}
             of {pagination.total}
@@ -286,6 +286,7 @@ export function DataTable<T>({
           </div>
         </div>
       ) : null}
+      </div>
     </div>
   );
 }
@@ -325,7 +326,7 @@ export function LineItems<T>({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
+      <div className="panel overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -381,11 +382,11 @@ export function LineItems<T>({
 /** The facts grid of a detail page: label over value, 2–4 columns by width. */
 export function Facts({ items }: { items: readonly { label: string; value: ReactNode }[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-lg border border-border bg-card p-4 md:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 panel py-4 md:grid-cols-4">
       {items.map((item) => (
-        <div key={item.label} className="flex min-w-0 flex-col gap-1">
+        <div key={item.label} className="flex min-w-0 flex-col gap-0.5">
           <dt className="text-xs text-muted-foreground">{item.label}</dt>
-          <dd className="truncate text-sm font-semibold">{item.value}</dd>
+          <dd className="wrap-break-word text-sm font-semibold">{item.value}</dd>
         </div>
       ))}
     </dl>
@@ -394,4 +395,4 @@ export function Facts({ items }: { items: readonly { label: string; value: React
 
 /** A text link inside a table or text (e.g. a name that opens its detail page). */
 export const linkClass =
-  'font-semibold text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring';
+  'font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring';

@@ -6,8 +6,9 @@ export const Tabs = BaseTabs.Root;
 
 export function TabsList({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <BaseTabs.List className={cn('inline-flex h-9 items-center gap-1 rounded-md bg-muted/50 p-1', className)}>
+    <BaseTabs.List className={cn('relative flex items-center gap-6 border-b border-border', className)}>
       {children}
+      <BaseTabs.Indicator className="absolute bottom-0 left-0 h-0.5 w-(--active-tab-width) translate-x-(--active-tab-left) bg-primary transition duration-200 ease-out motion-reduce:transition-none" />
     </BaseTabs.List>
   );
 }
@@ -15,7 +16,7 @@ export function TabsTab({ value, children }: { value: string; children: ReactNod
   return (
     <BaseTabs.Tab
       value={value}
-      className="inline-flex h-7 items-center rounded-sm px-3 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-active:bg-background data-active:text-foreground motion-reduce:transition-none"
+      className="inline-flex h-10 items-center text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-active:font-semibold data-active:text-foreground motion-reduce:transition-none"
     >
       {children}
     </BaseTabs.Tab>

@@ -229,7 +229,7 @@ export function ExchangePage() {
         }
       />
       {x.void ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+        <p role="status" className="panel py-4 text-sm">
           Voided by {x.void.by} on {formatDateTime(x.void.at)}: {x.void.reason}
         </p>
       ) : null}
@@ -279,14 +279,14 @@ export function ExchangePage() {
       />
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">Came back</h2>
+        <h2 className="section-title">Came back</h2>
         <DataTable columns={RETURN_COLUMNS} rows={x.returnLines} rowKey={(l) => l.saleItemId} empty={null} />
       </section>
       {x.issueLines.length ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">Given in exchange</h2>
+          <h2 className="section-title">Given in exchange</h2>
           <DataTable columns={ISSUE_COLUMNS} rows={x.issueLines} rowKey={(l) => l.product.id} empty={null} />
-          <dl className="ml-auto grid w-full max-w-xs grid-cols-2 gap-y-1 text-sm">
+          <dl className="totals">
             <dt className="text-muted-foreground">Subtotal</dt>
             <dd className="text-right">{money(x.issueSubtotal)}</dd>
             <dt className="text-muted-foreground">VAT {x.vatRate}%</dt>
@@ -299,7 +299,7 @@ export function ExchangePage() {
 
       {x.payments.length ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">Money receipts</h2>
+          <h2 className="section-title">Money receipts</h2>
           <DataTable
             columns={[
               {

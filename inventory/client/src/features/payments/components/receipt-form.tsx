@@ -175,9 +175,9 @@ export function ReceiptForm({ dues, presetSaleId, onChangeCustomer }: Props) {
 
   return (
     <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-6">
-      <section className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-3">
+      <section className="grid gap-4 panel py-4 md:grid-cols-3">
         <Field label="Customer" htmlFor="receipt-customer">
-          <div id="receipt-customer" className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+          <div id="receipt-customer" className="flex items-center justify-between gap-3 picked px-3 py-1.5 text-sm">
             <span className="flex flex-col">
               <span className="font-semibold">{dues.customer.name}</span>
               <span className="font-mono text-xs text-muted-foreground">
@@ -216,7 +216,7 @@ export function ReceiptForm({ dues, presetSaleId, onChangeCustomer }: Props) {
 
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold">Pay against</h2>
+          <h2 className="section-title">Pay against</h2>
           {rows.length ? (
             <Button
               variant="outline"
@@ -234,7 +234,7 @@ export function ReceiptForm({ dues, presetSaleId, onChangeCustomer }: Props) {
         {rows.length ? (
           <DataTable columns={columns} rows={rows} rowKey={(r) => `${r.docType}:${r.docId}`} empty={null} />
         ) : (
-          <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
+          <p className="panel py-4 text-sm text-muted-foreground">
             This customer owes nothing. The whole amount will be credit, used later against their sales.
           </p>
         )}
@@ -245,7 +245,7 @@ export function ReceiptForm({ dues, presetSaleId, onChangeCustomer }: Props) {
         <Field label="Note" htmlFor="receipt-note" hint="Optional">
           <Textarea id="receipt-note" {...form.register('note')} />
         </Field>
-        <dl className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 text-sm" aria-label="Receipt summary">
+        <dl className="flex flex-col gap-2 panel py-4 text-sm" aria-label="Receipt summary">
           <div className="flex justify-between text-base font-semibold">
             <dt>Amount</dt>
             <dd>

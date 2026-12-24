@@ -188,10 +188,10 @@ export function NewSupplierReturnPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="New supplier return" description="Send held damage back. Replace: the goods come back into stock when they arrive. Credit: what we owe the supplier goes down now, at our cost." />
-      <div className="grid max-w-3xl gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-2">
+      <div className="grid max-w-3xl gap-4 panel py-4 md:grid-cols-2">
         <Field label="Supplier" htmlFor="return-supplier" error={errors.supplierId}>
           {supplier ? (
-            <div id="return-supplier" className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+            <div id="return-supplier" className="flex items-center justify-between gap-3 picked px-3 py-1.5 text-sm">
               <span className="flex flex-col">
                 <span className="font-semibold">{supplier.name}</span>
                 <span className="font-mono text-xs text-muted-foreground">{supplier.code}</span>
@@ -295,14 +295,18 @@ export function SupplierReturnsPage() {
           </Link>
         }
       />
-      <DateRangeFilter from={dates.raw.from} to={dates.raw.to} error={dates.error} onChange={dates.set} />
       <DataTable
         columns={COLUMNS}
         rows={list.data?.rows ?? []}
         rowKey={(r) => r.id}
         loading={list.isPending}
         search={{ value: search, onChange: setSearch, placeholder: 'Search return no.' }}
-        toolbar={<Select aria-label="Filter by state" className="w-48" value={state ?? ANY} options={STATE_OPTIONS} onValueChange={(v) => params.update({ state: v === ANY ? undefined : v })} />}
+        toolbar={
+          <>
+            <Select aria-label="Filter by state" className="w-48" value={state ?? ANY} options={STATE_OPTIONS} onValueChange={(v) => params.update({ state: v === ANY ? undefined : v })} />
+            <DateRangeFilter from={dates.raw.from} to={dates.raw.to} error={dates.error} onChange={dates.set} />
+          </>
+        }
         pagination={list.data ? { ...list.data.meta, onPageChange: (page) => params.update({ page }) } : undefined}
         empty={
           <EmptyState
@@ -413,17 +417,17 @@ export function SupplierReturnPage() {
         ]}
       />
       {r.void ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+        <p role="status" className="panel py-4 text-sm">
           Voided by {r.void.by} on {formatDateTime(r.void.at)}: {r.void.reason}
         </p>
       ) : null}
       <DataTable columns={LINE_COLUMNS} rows={r.lines} rowKey={(l) => l.damage.id} empty={<EmptyState title="No lines" />} />
       {r.settlements.length ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">History</h2>
+          <h2 className="section-title">History</h2>
           <ul className="flex flex-col gap-2 text-sm">
             {r.settlements.map((s) => (
-              <li key={s.at} className="rounded-lg border border-border bg-card p-3">
+              <li key={s.at} className="panel p-3">
                 <span className="font-semibold">{s.kind === 'REPLACEMENT' ? 'Replacement received' : 'Switched to credit'}</span> on {formatBizDate(s.date)}:{' '}
                 {s.lines.map((x) => `${x.productCode} × ${x.qty}`).join(', ')}
                 {s.kind === 'CREDIT' ? (

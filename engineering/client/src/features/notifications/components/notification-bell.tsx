@@ -38,7 +38,7 @@ export function NotificationBell() {
       />
       <PopoverContent label="Notifications" align="end" className="w-80 p-0">
         <div className="flex h-12 items-center justify-between gap-2 border-b border-border px-4">
-          <h2 className="text-sm font-semibold">Notifications</h2>
+          <h2 className="section-title">Notifications</h2>
           {unread > 0 ? (
             <Button
               variant="ghost"

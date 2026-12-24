@@ -52,7 +52,7 @@ function Frame<T>({
     );
   }
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="panel overflow-x-auto">
       <Table>{children(query.data)}</Table>
     </div>
   );

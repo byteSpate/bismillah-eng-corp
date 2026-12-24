@@ -84,7 +84,7 @@ export function ChallanPage() {
         ]}
       />
       {c.void ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+        <p role="status" className="panel py-4 text-sm">
           Voided by {c.void.by} on {formatDateTime(c.void.at)}: {c.void.reason}
         </p>
       ) : null}

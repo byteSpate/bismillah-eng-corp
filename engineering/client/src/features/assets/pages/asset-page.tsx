@@ -107,7 +107,7 @@ export function AssetPage() {
       />
       {a.notes ? <p className="text-sm text-muted-foreground">{a.notes}</p> : null}
       <section className="flex flex-col gap-4">
-        <h2 className="text-base font-semibold">Who has had it</h2>
+        <h2 className="section-title">Who has had it</h2>
         <DataTable
           columns={HISTORY}
           rows={a.history}

@@ -39,7 +39,7 @@ export { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 export { Badge, badgeVariants, type BadgeTone } from './components/badge';
 export { Skeleton } from './components/skeleton';
 export { Toaster, toast } from './components/toaster';
-export { AppShell, Sidebar, type NavItem, type NavSection } from './components/app-shell';
+export { AppShell, Brand, Sidebar, type NavItem, type NavSection } from './components/app-shell';
 export { ImportDialog } from './components/import-dialog';
 export {
   Money,
@@ -54,3 +54,5 @@ export {
   type Column,
   type LineColumn,
 } from './components/custom';
+export { ColumnChart, CountUp, MoneyFigure, ShareBar, type ColumnPoint } from './components/chart';
+export { Circuit } from './components/circuit';

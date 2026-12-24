@@ -71,8 +71,8 @@ export function ReportTable<R extends { id: string }>({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      {caption ? <h2 className="text-sm font-semibold text-muted-foreground">{caption}</h2> : null}
-      <div className="overflow-x-auto rounded-lg border border-border">
+      {caption ? <h2 className="section-title">{caption}</h2> : null}
+      <div className="panel overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>

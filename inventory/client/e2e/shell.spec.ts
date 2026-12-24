@@ -161,3 +161,18 @@ test('a tab from before an upgrade reloads once when a page script is gone', asy
   expect(missing).toBe(1);
   expect(await page.evaluate(() => sessionStorage.getItem('bec:reloaded-at'))).not.toBeNull();
 });
+
+test('the theme starts light, switches in the user menu and is remembered', async ({ page }) => {
+  await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: /Admin/ }).click();
+  await page.getByRole('menuitem', { name: 'Dark theme' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: /Admin/ }).click();
+  await page.getByRole('menuitem', { name: 'Light theme' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+});

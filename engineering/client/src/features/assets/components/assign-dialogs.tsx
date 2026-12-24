@@ -43,7 +43,7 @@ export function AssignDialog({ asset, onClose }: { asset: AssetView; onClose: ()
         <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
           <Field label="Employee" htmlFor="assign-employee" error={errors.employeeId?.message ?? (errors.employeeId ? 'Pick an employee' : undefined)}>
             {picked ? (
-              <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+              <div className="flex items-center justify-between gap-3 picked px-3 py-1.5 text-sm">
                 <span className="font-semibold">{picked.name}</span>
                 <Button
                   variant="ghost"

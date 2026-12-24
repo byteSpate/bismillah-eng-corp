@@ -21,12 +21,9 @@ export function TodayCard() {
     });
 
   return (
-    <section
-      aria-labelledby="today-title"
-      className="flex max-w-xl flex-col gap-4 rounded-lg border border-border bg-card p-5"
-    >
+    <section aria-labelledby="today-title" className="flex max-w-xl flex-col gap-4 panel py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="today-title" className="text-lg font-semibold">
+        <h2 id="today-title" className="section-title">
           Today · {formatBizDate(t.date)}
         </h2>
         {t.dayKind !== 'WORKDAY' ? <StatusBadge status={t.dayKind} /> : null}
@@ -34,10 +31,7 @@ export function TodayCard() {
       {t.holidayName ? <p className="text-sm text-muted-foreground">{t.holidayName}</p> : null}
 
       {!t.linked ? (
-        <p
-          role="status"
-          className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-warning"
-        >
+        <p role="status" className="notice px-4 py-3 text-sm text-warning">
           Your login isn’t linked to an employee yet; ask Admin.
         </p>
       ) : !t.selfCheckInAllowed ? (
@@ -62,7 +56,7 @@ export function TodayCard() {
           </div>
           <div className="flex flex-col items-start gap-1">
             <dt className="text-muted-foreground">Status</dt>
-            <dd className="flex flex-wrap gap-1">
+            <dd className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               {day.status ? <StatusBadge status={day.status} /> : null}
               {day.approval !== 'NOT_REQUIRED' ? <StatusBadge status={day.approval} /> : null}
             </dd>

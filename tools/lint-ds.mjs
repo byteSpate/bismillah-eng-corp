@@ -19,7 +19,7 @@ const UTILITY =
   'bg|text|border|border-[trblxy]|ring|ring-offset|outline|fill|stroke|from|via|to|divide|placeholder|accent|caret|decoration|shadow';
 
 const RULES = [
-  { id: 'dark-only', message: 'No `dark:` classes: the app is dark only', pattern: /(^|[\s"'`])dark:/ },
+  { id: 'no-dark-classes', message: 'No `dark:` classes: the tokens change with the theme', pattern: /(^|[\s"'`])dark:/ },
   {
     id: 'token-colors',
     message: 'Use token colors (bg-card, text-success), not the Tailwind palette',

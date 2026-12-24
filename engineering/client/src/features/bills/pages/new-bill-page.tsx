@@ -127,6 +127,7 @@ function BillForm({ po }: { po: VendorOrderView | null }) {
     <div className="flex flex-col gap-1">
       <Input
         aria-label={`Line ${String(i + 1)}: ${label}`}
+        placeholder={label.charAt(0).toUpperCase() + label.slice(1)}
         inputMode={numeric ? 'decimal' : undefined}
         className={numeric ? 'text-right tabular-nums' : undefined}
         aria-invalid={Boolean(err(`${r.key}.${name}`))}
@@ -158,12 +159,12 @@ function BillForm({ po }: { po: VendorOrderView | null }) {
           />
         ) : null}
 
-        <section className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-2">
+        <section className="grid gap-4 panel py-4 md:grid-cols-2">
           {po ? null : (
             <>
               <Field label="Supplier or subcontractor" htmlFor="bill-supplier" error={err('supplierId')}>
                 {supplier ? (
-                  <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2">
+                  <div className="flex items-center justify-between gap-3 picked px-3 py-1.5">
                     <span className="flex flex-col">
                       <span className="font-semibold">{supplier.name}</span>
                       <span className="font-mono text-xs text-muted-foreground">{supplier.code}</span>
@@ -178,7 +179,7 @@ function BillForm({ po }: { po: VendorOrderView | null }) {
               </Field>
               <Field label="For job (optional)" htmlFor="bill-job" error={err('orderId')}>
                 {job ? (
-                  <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2">
+                  <div className="flex items-center justify-between gap-3 picked px-3 py-1.5">
                     <span className="flex flex-col">
                       <span className="font-semibold">{job.title}</span>
                       <span className="font-mono text-xs text-muted-foreground">{job.orderNo}</span>
@@ -207,24 +208,32 @@ function BillForm({ po }: { po: VendorOrderView | null }) {
         </section>
 
         <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">Lines</h2>
-          {rows.map((r, i) => (
-            <div key={r.key} className="grid items-start gap-2 rounded-lg border border-border bg-card p-3 md:grid-cols-12">
-              <div className="flex flex-col gap-1 md:col-span-6">
-                {cell(r, i, 'description', 'description')}
-                <span className="text-xs text-muted-foreground">{r.left ? `On the PO: ${r.left} left to bill` : 'Not on a PO'}</span>
-                {err(`${r.key}.vendorOrderLineId`) ? <span className="text-xs text-danger">{err(`${r.key}.vendorOrderLineId`)}</span> : null}
-              </div>
-              <div className="md:col-span-2">{cell(r, i, 'qty', 'quantity', true)}</div>
-              <div className="md:col-span-2">{cell(r, i, 'rate', 'rate', true)}</div>
-              <div className="flex items-center justify-end gap-2 md:col-span-2">
-                {amounts[i] === null || amounts[i] === undefined ? <span className="text-muted-foreground">—</span> : <Money paisa={amounts[i]} />}
-                <Button variant="ghost" size="icon" aria-label={`Remove line ${String(i + 1)}`} disabled={rows.length === 1} onClick={() => setRows(rows.filter((x) => x.key !== r.key))}>
-                  <RiDeleteBinLine size={16} />
-                </Button>
-              </div>
+          <h2 className="section-title">Lines</h2>
+          <div className="panel divide-y divide-border">
+            <div aria-hidden className="hidden gap-2 px-3 py-2 text-xs text-muted-foreground md:grid md:grid-cols-12">
+              <span className="md:col-span-6">Description</span>
+              <span className="text-right md:col-span-2">Quantity</span>
+              <span className="text-right md:col-span-2">Rate</span>
+              <span className="text-right md:col-span-2">Amount</span>
             </div>
-          ))}
+            {rows.map((r, i) => (
+              <div key={r.key} className="grid items-start gap-2 p-3 md:grid-cols-12">
+                <div className="flex flex-col gap-1 md:col-span-6">
+                  {cell(r, i, 'description', 'description')}
+                  <span className="text-xs text-muted-foreground">{r.left ? `On the PO: ${r.left} left to bill` : 'Not on a PO'}</span>
+                  {err(`${r.key}.vendorOrderLineId`) ? <span className="text-xs text-danger">{err(`${r.key}.vendorOrderLineId`)}</span> : null}
+                </div>
+                <div className="md:col-span-2">{cell(r, i, 'qty', 'quantity', true)}</div>
+                <div className="md:col-span-2">{cell(r, i, 'rate', 'rate', true)}</div>
+                <div className="flex items-center justify-end gap-2 md:col-span-2">
+                  {amounts[i] === null || amounts[i] === undefined ? <span className="text-muted-foreground">—</span> : <Money paisa={amounts[i]} />}
+                  <Button variant="ghost" size="icon" aria-label={`Remove line ${String(i + 1)}`} disabled={rows.length === 1} onClick={() => setRows(rows.filter((x) => x.key !== r.key))}>
+                    <RiDeleteBinLine size={16} />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
           {err('lines') ? (
             <p role="alert" className="text-xs text-danger">
               {err('lines')}
@@ -238,14 +247,14 @@ function BillForm({ po }: { po: VendorOrderView | null }) {
           </div>
         </section>
 
-        <section className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-3">
+        <section className="grid gap-4 panel py-4 md:grid-cols-3">
           <Field label="VAT amount" htmlFor="bill-vat" error={err('vatAmount')} hint="As on the supplier's bill">
             <Input id="bill-vat" inputMode="decimal" className="text-right tabular-nums" value={vatAmount} onChange={(e) => setVatAmount(e.target.value)} />
           </Field>
         </section>
 
         <div className="flex flex-wrap items-center justify-end gap-4">
-          <span className="text-sm text-muted-foreground">
+          <span className="text-base font-semibold">
             Total {total === null ? '—' : <Money paisa={total} />}
           </span>
           <Link to={po ? `/purchasing/orders/${po.id}` : '/purchasing/bills'} className={buttonVariants({ variant: 'outline' })}>
