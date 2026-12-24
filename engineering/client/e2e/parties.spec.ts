@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { ADMIN_LOGIN, ADMIN_PASSWORD, CSRF, RUN, choose, login, managerUser, requireAdmin } from './helpers';
 
 /**
@@ -92,3 +92,67 @@ test('Opening a customer right after typing in the search does not carry the sea
   await expect(page.getByRole('heading', { name })).toBeVisible();
   expect(new URL(page.url()).search).toBe('');
 });
+
+for (const { name, width, height } of [
+  { name: 'desktop', width: 1366, height: 768 },
+  { name: 'phone', width: 375, height: 812 },
+]) {
+  test(`Messages block no button on a ${name}: Add supplier works right after saving two`, async ({ page }) => {
+    await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
+    await page.setViewportSize({ width, height });
+    await page.goto('/suppliers');
+    // Hidden from roles while a dialog is open, but still measured then.
+    const add = page.locator('main').getByRole('button', { name: 'Add supplier', includeHidden: true });
+    const dialog = page.getByRole('dialog');
+    const save = dialog.getByRole('button', { name: 'Add supplier' });
+    const messages = page.locator('[data-sonner-toast]').filter({ hasText: 'Supplier added' });
+    for (const nth of [1, 2]) {
+      await add.click();
+      await dialog.getByLabel('Name', { exact: true }).fill(`Message ${name} ${nth} ${RUN}`);
+      await save.click();
+      await expect(messages).toHaveCount(nth);
+    }
+
+    // The pointer resting on the messages spreads them out and keeps them open. Phones have no pointer.
+    if (name === 'desktop') {
+      await messages.first().hover();
+      await expect(messages.first()).toHaveAttribute('data-expanded', 'true');
+    }
+    // The timeouts are shorter than a message stays up: waiting for it to go is a failure.
+    await add.click({ timeout: 2_000 });
+    await expect(save).toBeVisible();
+    await expect(messages).toHaveCount(2);
+    const boxes = await settledBoxes(messages);
+    const [saveBox, addBox] = [...(await settledBoxes(save)), ...(await settledBoxes(add))];
+    expect(boxes.filter((b) => overlap(b, saveBox) || overlap(b, addBox))).toEqual([]);
+    // An error in a dialog has to be read: messages lie above the dialog and its overlay.
+    if (name === 'desktop') await messages.first().hover({ timeout: 2_000 });
+
+    // On a phone the messages lie over the menu button, so a tap goes through them.
+    if (name === 'phone') {
+      await dialog.getByRole('button', { name: 'Close' }).click();
+      await expect(dialog).toHaveCount(0);
+      await page.getByRole('button', { name: 'Open menu' }).click({ timeout: 2_000 });
+      await expect(dialog.getByRole('link', { name: 'Customers', exact: true })).toBeVisible();
+      await expect(messages.first()).toBeVisible();
+    }
+  });
+}
+
+type Box = { left: number; right: number; top: number; bottom: number };
+
+/** Where the elements are once their slide or fade has ended. Read together: a message is gone after 4 s. */
+function settledBoxes(els: Locator): Promise<Box[]> {
+  return els.evaluateAll(async (nodes) => {
+    await Promise.allSettled(nodes.flatMap((node) => node.getAnimations().map((a) => a.finished)));
+    return nodes.map((node) => {
+      const { left, right, top, bottom } = node.getBoundingClientRect();
+      return { left, right, top, bottom };
+    });
+  });
+}
+
+function overlap(a: Box, b?: Box): boolean {
+  if (!b) throw new Error('The button is not on the page');
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}

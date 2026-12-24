@@ -109,5 +109,6 @@ Every page is one of three types, so all screens look alike:
 - **Text:** sentence case everywhere; buttons start with a verb ("Record purchase", "Approve").
 - **Dates:** `03 Dec 2026`, times `9:07 AM`. Document numbers in mono (`SAL-2026-000318`).
 - **States:** every list has an empty state, loading uses skeleton rows, and errors show as a toast (with field errors under the field).
+- **Toasts:** top centre, 8 px from the top, over the middle of the sticky top bar. That strip never holds page actions, POS totals or dialog buttons. Keep a message to two lines on a phone (about 80 characters); a longer one reaches into the page header. Toasts lie above open dialogs. Below 640 px they span the bar's menu and bell, so taps go through them: don't put a button in a toast.
 - **Responsive:** design for a 1366 px counter PC first. `/me` (check-in, leave) and approvals must work at 375 px.
 - **Accessibility:** every input has a label, focus rings stay visible, and badges always carry text (color is never the only signal).
