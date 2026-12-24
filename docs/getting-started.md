@@ -38,6 +38,8 @@ docker exec bec-mongo mongosh --eval "rs.initiate()"
 
 Connection strings: `mongodb://localhost:27017/bec_inventory?replicaSet=rs0&directConnection=true` for Inventory and `…/bec_engineering?…` for Engineering. Both databases live in the one local replica set.
 
+To put an app on a server, see [deploy.md](deploy.md).
+
 ## 3. Run it (after M0)
 
 There is no root workspace and no root `package.json`. Each `server/` and `client/` is its own pnpm project ([ai-rules.md §3](ai-rules.md#3-repository-rules)). For Inventory:

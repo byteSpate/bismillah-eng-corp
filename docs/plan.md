@@ -6,6 +6,40 @@
 
 ---
 
+## 2026-12-24: Release preparation
+
+**Decided**
+1. **`node tools/release.mjs <app>` builds what is uploaded:** one archive with the server, one with the web root, plus config for cPanel (`.htaccess`), nginx, systemd and cron. [deploy.md](deploy.md) is the install, upgrade and go-live guide.
+2. **The server is bundled with its packages in a release.** Loaded as about 10,000 separate files, one rehearsal took 4.8 to 5.1 s to start, over NFR-6's 4 s. Bundled it takes about 1.5 s, and the server needs no install step. pdfkit and the fonts stay as packages, since they read their own data files. Development and tests run unbundled as before.
+3. **`backup` and `restore` are jobs of each server,** in plain Node, because shared hosts have no `mongodump`. A backup is the database at one moment plus the uploads, kept for 30 days. A restore only goes into an empty database. The copy off the server is the host's or client's to set up.
+4. **Settings are one `.env` file in the app's folder on cPanel too** (outside the web root), because cron jobs don't see what is typed into cPanel's Node page. trd.md §5.5 is updated.
+5. **`node tools/rehearse-release.mjs <app>`** installs a release on Linux behind Apache in Docker and checks it.
+6. **Fixed on the way:**
+   - The production log held the session cookies of every request. It now keeps only named fields, never headers.
+   - The server wrote to the log file of the day it started, for as long as it ran, and `logs:prune` would delete that file after 14 days. It now starts a new file each day.
+   - On a host that strips `/api`, the refresh cookie got the wrong path and sessions would have ended after 15 minutes. `keep-warm` had the same mistake.
+   - The build's script folder was `/assets`, the address of Engineering's Assets page, so opening or reloading that page on a real web server gave a 404. The folder is now `/static` in both apps.
+   - A tab left open during an upgrade failed on its next page. It now reloads once.
+
+**Verified (rehearsal on a developer's computer, not the client's host)**
+| | Inventory | Engineering |
+|---|---|---|
+| First start (NFR-6, < 4 s) | 1.4 to 1.6 s | 1.3 to 1.7 s |
+| Memory after 30 report files (NFR-7, < 300 MB) | 150 MB | 154 MB |
+| Highest memory in a full browser test run | 164 MB | 163 MB |
+
+The browser tests also pass against the installed releases. A backup of the Engineering database they left (37 collections, 821 documents) came back identical. Passwords hash slowly by design (trd.md §5.5): with four browsers logging in at once on a slow computer, a password change took up to 25 s, so check logins on the client's host too.
+
+**Next**
+- Merge to `main`, then install on the client's host when it is known.
+
+**Open**
+- The client's host, domain names and logo; where the off-server backup copy goes.
+- SC-6, NFR-6 and NFR-7 still have to be checked on the client's host.
+- The two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
 ## 2026-12-24: M7 of both apps meets on `inventory`
 
 **Decided**

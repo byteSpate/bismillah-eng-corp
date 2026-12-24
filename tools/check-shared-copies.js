@@ -32,6 +32,11 @@ const COPIED = [
   // lint configs
   'server/eslint.config.js',
   'client/eslint.config.js',
+  // backups, logging and upgrades
+  'server/src/lib/backup.ts',
+  'server/src/lib/logger.ts',
+  'server/test/backup.test.ts',
+  'client/src/lib/reload-on-update.ts',
   // the design system (@ui)
   'client/src/ui/',
 ];

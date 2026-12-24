@@ -12,3 +12,4 @@ test-results/
 .vite/
 *.tsbuildinfo
 .test-app-data/
+/release/

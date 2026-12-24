@@ -9,6 +9,8 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
   APP_DATA_DIR: z.string().default('./app-data'),
+  /** Where the `backup` job writes. Default: APP_DATA_DIR/backups. */
+  BACKUP_DIR: z.string().min(1).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** Set when the app runs behind a proxy (LiteSpeed/Nginx) so req.ip is the client's address. */
   TRUST_PROXY: z.coerce.number().int().min(0).default(1),

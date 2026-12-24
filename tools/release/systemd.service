@@ -1,0 +1,20 @@
+# {{title}} on a VPS: /etc/systemd/system/bec-{{app}}.service
+[Unit]
+Description={{title}}
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=bec-{{app}}
+WorkingDirectory=/srv/bec-{{app}}
+ExecStart=/usr/bin/node server/start.cjs
+Restart=always
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/srv/bec-{{app}}/app-data
+
+[Install]
+WantedBy=multi-user.target
