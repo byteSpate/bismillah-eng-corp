@@ -9,6 +9,7 @@ export function AuthCard({ title, description, children }: { title: string; desc
         <Brand appName="Bismillah Engineering" />
         <Circuit className="hidden min-h-0 w-full max-w-lg flex-1 py-8 lg:block" />
         <div className="hidden px-2 lg:block">
+          <img src="/logo.svg" alt="" className="mb-6 w-64 bg-sidebar-strong p-3" />
           <p className="max-w-sm text-3xl font-semibold text-balance text-sidebar-strong">Bismillah Engineering Corporation</p>
           <p className="pt-2 text-base">Jobs, purchasing, attendance and payroll.</p>
         </div>

@@ -37,6 +37,8 @@ const COPIED = [
   'server/src/lib/logger.ts',
   'server/test/backup.test.ts',
   'client/src/lib/reload-on-update.ts',
+  // the logo and the theme script
+  'client/public/',
   // the design system (@ui)
   'client/src/ui/',
 ];

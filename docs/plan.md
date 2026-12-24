@@ -6,6 +6,17 @@
 
 ---
 
+## 2026-12-25: The company's logo, and one color set for both apps
+
+**Decided** (by the owner)
+1. **The logo on the shop's signboard is used in both apps,** in place of the "B" mark. In the photo it is only about 70 pixels wide, so it was redrawn as a vector: `logo.svg` (login page) and `logo-mark.svg` (sidebar, browser tab: no small text), both in `client/public`. `docs/brand/bec-logo.png` is the copy to upload under Settings → Company, for printed documents.
+2. **Engineering uses Inventory's colors.** This replaces "Engineering is blue" in the entry below. The name in the sidebar and the browser tab tells the apps apart.
+
+**Open**
+- The small emblem above "BEC" can't be made out in the photo, so its details are a guess. If the client has the original file (AI, PDF or a large PNG), it replaces the redrawn one.
+
+---
+
 ## 2026-12-24: Both apps redesigned, with a light and a dark theme
 
 **Decided** (by the owner, from three directions shown as mock-ups)

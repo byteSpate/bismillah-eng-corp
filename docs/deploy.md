@@ -162,7 +162,7 @@ To go back: put `old/` and the previous web archive back, and restart. If the ne
 - [ ] Logging in takes no more than 2 to 3 s, also when several people do it at once
 - [ ] Restarting this app leaves the other one running (SC-6)
 - [ ] First Admin's password changed, `SEED_ADMIN_*` removed, `.env` is readable by the app's user only
-- [ ] Settings: company name, address, BIN, logo, VAT rates
+- [ ] Settings: company name, address, BIN, logo (`docs/brand/bec-logo.png`), VAT rates
 - [ ] Users created with the right roles
 - [ ] Opening stock and balances entered and checked against the client's books
 - [ ] A printed invoice looks right on the client's printer

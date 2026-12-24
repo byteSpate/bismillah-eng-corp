@@ -1,8 +1,8 @@
 # Design System
 
-> **Status:** v5, 2026-12-24: the "account book": light and dark themes, one accent per app, Anek Bangla, ruled blocks instead of cards, charts. v4 2026-12-09 (built in M0, dark only). v3 2026-12-08: one design system, two clients ([ADR-0006](adr/0006-two-standalone-apps.md)).
+> **Status:** v5.1, 2026-12-25: the company's logo, and one color set for both apps. v5 2026-12-24: the "account book": light and dark themes, one accent per app, Anek Bangla, ruled blocks instead of cards, charts. v4 2026-12-09 (built in M0, dark only). v3 2026-12-08: one design system, two clients ([ADR-0006](adr/0006-two-standalone-apps.md)).
 > Inventory and Engineering use the same tokens and components. Each client holds its own copy in `client/src/ui` (imported as `@ui`); Inventory's copy is the original, and `tools/check-shared-copies` keeps them equal.
-> **Look:** a well-kept account book. A near-black sidebar and one plain sheet, where blocks are ruled off by lines, not put in boxes. Figures are large, one button is strong. **Inventory is green, Engineering is blue**, so someone with both open knows which one they are in.
+> **Look:** a well-kept account book. A near-black sidebar and one plain sheet, where blocks are ruled off by lines, not put in boxes. Figures are large, one button is strong. **Both apps are green** (owner, 2026-12-25; Engineering was blue in v5). The app's name in the sidebar and the browser tab tells them apart.
 > Kept small on purpose: few tokens, few components, a few hard rules. If a screen needs something not listed here, add it here first, then use it.
 
 ---
@@ -18,8 +18,7 @@ A small lint script (`pnpm lint:ds`, i.e. `tools/lint-ds.mjs`) checks rules 1, 3
 
 ## 2. Colors and themes
 
-All colors live in one file, `client/src/ui/styles/tokens.css` (the same file in both clients). Two attributes on `<html>` pick the values:
-- `data-app` (`inventory` or `engineering`, fixed in each `index.html`) sets the accent and the hue the greys lean to.
+All colors live in one file, `client/src/ui/styles/tokens.css` (the same file in both clients, with the same colors). One attribute on `<html>` picks the values:
 - `data-theme` (`light` or `dark`) is the user's choice. **Light is the default.** The switch is in the user menu and is remembered on that device (`localStorage`, key `bec-theme`). `public/theme.js` sets it before the first paint, so the page never flashes the other theme.
 
 | Token | Light | Dark | Use |
@@ -30,8 +29,7 @@ All colors live in one file, `client/src/ui/styles/tokens.css` (the same file in
 | `muted` | `oklch(0.962 0.004 tint)` | `oklch(0.235 0.008 tint)` | Row hover, picked values, `tally`, the empty part of a bar |
 | `border` / `input` | `0.9` / `0.72` | `0.3` / `0.47` | Lines / input borders; `input` is also the quiet grey in charts |
 | `foreground` / `muted-foreground` | `0.2` / `0.47` | `0.95` / `0.745` | Main text and the line that opens a block / labels, hints |
-| `primary`, `ring`: Inventory | `#0d6b56` | `#56c9a7` | Main button, links, focus |
-| `primary`, `ring`: Engineering | `#1d5fa6` | `#82b8f5` | Main button, links, focus |
+| `primary`, `ring` | `#0d6b56` | `#56c9a7` | Main button, links, focus |
 | `success` | `#17693f` | `#62d29d` | Paid, approved, present |
 | `warning` | `#805300` | `#eec468` | Partial, pending, late, low stock |
 | `danger` | `#b3261e` | `#ff9b91` | Due, rejected, absent, delete |
@@ -39,7 +37,7 @@ All colors live in one file, `client/src/ui/styles/tokens.css` (the same file in
 | `sidebar`, `sidebar-foreground`, `sidebar-muted`, `sidebar-active` (hover), `sidebar-current` (where you are), `sidebar-strong` | dark in both themes | | Sidebar and the login page's brand side |
 | `overlay` | | | Behind a dialog |
 
-`tint` is 172 (Inventory) or 255 (Engineering). `notice` thins a status color to 10% for its background.
+`tint`, the hue the greys lean to, is 172. `notice` thins a status color to 10% for its background.
 
 **A new color needs both values** and 4.5:1 contrast for text in both themes.
 
@@ -90,7 +88,7 @@ All colors live in one file, `client/src/ui/styles/tokens.css` (the same file in
 **Our own:**
 | Component | What it does |
 |---|---|
-| `Brand` | The "B" mark and the app's name: sidebar and login page. The mark stands in until the client sends a logo |
+| `Brand` | The company's mark (`public/logo-mark.svg`) and the app's name: sidebar and login page. The full logo (`public/logo.svg`) needs about 240 px of width to be readable, so it is only on the login page, always on white |
 | `AppShell` | Dark sidebar + top bar (where you are, notification bell, user menu with the theme switch) + content. The bell comes in through `notifications` (`NotificationBell`, notifications feature, not `@ui`). Load it with `lazy()`: its popover is 10 KB gzip of the first load (NFR-8) |
 | `PageHeader` | Page title + action buttons on the right |
 | `DataTable` | Table with search, pagination, and empty/loading states built in |

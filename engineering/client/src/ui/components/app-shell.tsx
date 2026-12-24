@@ -28,13 +28,11 @@ export interface NavSection {
 
 /* ---------- Brand ---------- */
 
-/** The mark and the app's name. A "B" stands in until the client sends a logo. */
+/** The company's mark (its logo without the small text, `public/logo-mark.svg`) and the app's name. */
 export function Brand({ appName }: { appName: string }) {
   return (
     <div className="flex items-center gap-2.5 px-2 py-1 text-sm font-semibold whitespace-nowrap text-sidebar-strong">
-      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center bg-primary text-primary-foreground">
-        B
-      </span>
+      <img src="/logo-mark.svg" alt="" className="size-10 shrink-0" />
       {appName}
     </div>
   );

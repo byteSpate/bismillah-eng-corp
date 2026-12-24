@@ -4,8 +4,7 @@
  * simply don't exist. Every color has a light value (here) and a dark one (below): components
  * name the token and never ask which theme is on.
  *
- * `--tint` is the hue the greys lean to. With the accent it is all that differs between the two
- * apps, so someone with both open always knows which one they are in.
+ * `--tint` is the hue the greys lean to. Both apps use the same colors.
  */
 @theme {
   --color-*: initial;
@@ -79,10 +78,6 @@
   --accent: #0d6b56;
   --accent-foreground: #ffffff;
 }
-:root[data-app='engineering'] {
-  --tint: 255;
-  --accent: #1d5fa6;
-}
 
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -112,8 +107,4 @@
   --color-sidebar-active: oklch(0.23 0.01 var(--tint));
 
   --shadow-lg: 0 12px 32px -8px oklch(0 0 0 / 60%);
-}
-:root[data-app='engineering'][data-theme='dark'] {
-  --accent: #82b8f5;
-  --accent-foreground: #06203c;
 }
