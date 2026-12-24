@@ -15,6 +15,20 @@
 
 ---
 
+## 2026-12-24: The client's trial scripts
+
+**Decided**
+1. **[docs/uat/](uat/README.md) holds one printable script per app,** in Bangla (owner's choice), with English labels as on screen: 31 tasks for Inventory, 29 for Engineering. Each has steps, the expected result, pass/fail and a remark. Problems and the client's result go at the end.
+2. **Each script is one continuous story,** so its closing table (stock, dues, profit) checks everything before it. It runs on an empty trial database, not the live one.
+3. The amounts come from walking both stories through the real screens in a browser, not from the docs.
+4. The Engineering script asks prd.md §10 items 1 and 8 (approval of self check-ins; one Manager or one per team).
+
+**Found on the way, not changed**
+- A success message at the top right covers a page's main button (such as Add supplier) for a few seconds, and stays while the pointer is on it. The scripts tell testers to wait.
+
+**Next**
+- Install a trial copy of both apps when the host is known, and send the PDFs.
+
 ## 2026-12-24: Release preparation
 
 **Decided**

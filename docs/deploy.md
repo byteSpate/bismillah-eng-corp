@@ -154,6 +154,8 @@ To go back: put `old/` and the previous web archive back, and restart. If the ne
 
 ## 11. Go-live checklist (each app)
 
+- [ ] The client finished the [trial script](uat/README.md) on a trial database, and no blocking problem is open
+- [ ] The live database is new and empty, not the trial one
 - [ ] `/api/health` is ok over https, and http goes to https
 - [ ] First request after 30 idle minutes takes under 4 s (NFR-6)
 - [ ] Memory stays under 300 MB after a day's use (NFR-7)
