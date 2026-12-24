@@ -5,7 +5,7 @@ import { publicRoute } from '../../middlewares/route-markers';
 
 export const healthRouter = Router();
 
-const VERSION = process.env.npm_package_version ?? '0.1.0';
+const VERSION = process.env.APP_VERSION ?? process.env.npm_package_version ?? '0.1.0';
 
 healthRouter.get('/', publicRoute, (_req, res) => {
   const db = mongoose.connection.readyState === mongoose.ConnectionStates.connected ? 'up' : 'down';

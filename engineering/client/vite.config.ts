@@ -19,5 +19,6 @@ export default defineConfig({
     port: 5174,
     proxy: { '/api': { target: API_TARGET, changeOrigin: false } },
   },
-  build: { sourcemap: true },
+  // Not Vite's default "assets": Engineering has a page at /assets, and web servers would look in the folder.
+  build: { sourcemap: true, assetsDir: 'static' },
 });
