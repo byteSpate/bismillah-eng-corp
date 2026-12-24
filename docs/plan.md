@@ -6,6 +6,84 @@
 
 ---
 
+## 2026-12-24: M7 of both apps meets on `inventory`
+
+**Decided**
+1. **`main` (1546b72, Engineering's M7) is merged into `inventory`.** Only docs conflicted; both sides are kept, and the entries below are in the order the work was merged.
+2. **Inventory now runs with the three shared fixes from Engineering's browser tests** (the `Table` wrapper, `query-client.ts` and `useListParams`).
+3. **Verified:** Inventory server typecheck, lint and suite (239 of 239, 41 files); client typecheck, lint, design lint and unit tests; all 39 Inventory Playwright tests in one run; first load 239,077 B; shared copies match. Engineering is identical to `main`, where its CI passed.
+
+**Next**
+- `inventory` → `main`, then fast-forward `engineering`.
+
+**Open**
+- The client's logo file.
+- SC-6, NFR-6 and NFR-7 need the client's host; the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
+## 2026-12-23: Engineering notification bell built
+
+**Decided**
+1. **Engineering has the bell that app-flow.md §3 describes**, copied from Inventory's (PR #53) on `feat/m7-eng-notifications` from `engineering` (d8aee0e). Its leave, attendance and stock drift notifications were saved but nobody could read them. Those already saved show up too, as unread.
+   - Same four routes, for every role, own only; the same rules: the latest 25, "99+", asked every 60 s, nothing deleted.
+   - It loads lazily: the first load is 242,062 B of NFR-8's 250,000 B.
+2. **A leave request sent to Admin now opens HR → Leave.** It pointed to the Manager's page (Team → Leave approvals), which is not in Admin's menu. Requests saved before this keep the old link, which Admin can still open.
+3. **`@ui`:** `PopoverContent` takes a required `label` and an optional `align`, the same change as on `inventory`, made in both apps here so the copies stay equal.
+4. The server sweep covers the four routes.
+5. **Verified:** server typecheck, lint and the full suite (270 of 270, 40 files); client typecheck, lint, design lint and unit tests; all 39 Engineering Playwright tests; Inventory client typecheck, lint and unit tests; shared copies match.
+
+**Next**
+- PR `feat/m7-eng-notifications` → `engineering`, then both app branches into `main`. Run Inventory's Playwright there: three shared fixes came from Engineering.
+
+**Open**
+- The client's logo file.
+- Unchanged: SC-6, NFR-6 and NFR-7 need the client's host; the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
+## 2026-12-23: M7 Engineering server sweep; the company logo built
+
+**Decided**
+1. **The Engineering server half of the M7 gate passes** with `engineering/server/test/m7-gate.test.ts`, on `feat/m7-eng-gate` from `engineering` (7a845ba, M7 PR 3 merged):
+   - **Role sweep:** every route as Admin, Manager and Employee, without a login (401) and without the CSRF header (403), against a table written by hand from trd.md §6.4 and app-flow.md §2. No route was open to the wrong role. Payroll, salaries and assets answer only an Admin (SC-4).
+   - **SC-2:** five jobs delivering 12 pieces at once deliver exactly 12. A challan and the void of the receipt that brought the same last piece: one gets it.
+   - **SC-1, SC-3:** 160 mixed steps (orders, challans, invoices, goods received, POs, bills, payments, stock counts, voids) in a repeatable random order. Every 20 steps, stock equals its movements, balances equal their ledgers, and nothing is below zero.
+   - **SC-5:** every PDF route, every report and the attendance report are A4 on every page and have the logo.
+2. **Engineering had the same gap as Inventory: no document could print a logo.** Built the same way, with the same limits (PNG or JPG, 1 MB, 1000 px a side): `POST /settings/company/logo`, the Logo field on Settings → Company, and the logo on every PDF. `GET /files/:id` now serves the logo to Admins.
+3. **Verified:** server typecheck, lint and the full suite (264 of 264, 39 files); client typecheck, lint, design lint and unit tests; all 38 Engineering Playwright tests; first load 240.8 KB of 250 KB; shared copies match.
+
+**Next**
+- PR `feat/m7-eng-gate` → `engineering`. Then Engineering's notification bell, and both app branches into `main`.
+
+**Open**
+- The client's logo file.
+- Unchanged: SC-6, NFR-6 and NFR-7 need the client's host; the two leave choices (FR-B5-04's month report; leave crossing 31 December is split).
+
+---
+
+## 2026-12-23: M7 Engineering browser tests in CI
+
+**Decided**
+1. **Engineering gets the same browser setup as Inventory** (M7 PR 3 of 4), on `feat/m7-eng-e2e` from `main` (8e88529): `pnpm test:e2e` starts its own API, in-memory database and built client, on ports of its own so both apps can be tested at once. CI runs it in two shards, and `tools/check-bundle.mjs` holds Engineering to the first-load limit (NFR-8).
+2. **Page sweep (NFR-10):** every page as Admin, Manager and Employee at 1366 px and 360 px, with records that have long names. It found two problems, both fixed:
+   - **The PO edit page scrolled sideways on a phone.** The hidden "Remove" column title widened the page. Fixed in the shared `Table`, in both apps.
+   - **New challan and New invoice had no page title** when opened without an order.
+3. **The sweep checks the page's real scroll width**, and does not count the inside of a table that scrolls in its own box.
+4. **Two timing bugs found by the full runs, fixed in both apps:**
+   - **A list could keep showing a record as it was before a save** (an expense just voided still said "Active") when the list was loading for the first time as the save finished. Every query now goes through `client/src/lib/query-client.ts`, which starts such a load again.
+   - **Opening a row right after typing in a search** could add the search to the new page's address. `useListParams` now changes the address only of its own page.
+5. **Two tests fixed:** the holiday test uses next year instead of a fixed 2027, and the stock receipt test checks the product's history instead of text left from the page before.
+6. **Verified:** all 37 Engineering Playwright tests: 36 in one full run on a fresh database, and the receipt test on a rerun after its fix. Both clients: typecheck, lint, design lint and unit tests; first load 240,707 B (Engineering) and 237,824 B (Inventory). Engineering server typecheck and lint; shared copies match. Inventory's own Playwright run comes when this meets the `inventory` branch.
+
+**Next**
+- PR `feat/m7-eng-e2e` → `engineering`, then Engineering's server sweep and company logo.
+
+**Open**
+- The notification bell in Engineering is not planned into a PR yet.
+
+---
+
 ## 2026-12-23: Inventory notification bell built
 
 **Decided**

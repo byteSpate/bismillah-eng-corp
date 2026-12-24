@@ -35,12 +35,12 @@ function header(run: RunView): [string, string][] {
 }
 
 export async function paySheetPdf(run: RunView): Promise<Buffer> {
-  const company = await settings.get('company');
+  const letterhead = await settings.letterhead();
   const pdf = new PdfKit({
     title: 'Pay sheet',
     number: monthLabel(run.month),
     date: paySheetDate(run),
-    company,
+    ...letterhead,
   });
   pdf.facts([...header(run), ['Employees', String(run.lines.length)]]);
   pdf.table(
@@ -78,12 +78,12 @@ export async function paySheetPdf(run: RunView): Promise<Buffer> {
 
 /** One slip per page. */
 export async function payslipsPdf(run: RunView): Promise<Buffer> {
-  const company = await settings.get('company');
+  const letterhead = await settings.letterhead();
   const pdf = new PdfKit({
     title: 'Pay slips',
     number: monthLabel(run.month),
     date: paySheetDate(run),
-    company,
+    ...letterhead,
   });
   run.lines.forEach((l, i) => {
     if (i > 0) {

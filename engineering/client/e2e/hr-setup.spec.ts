@@ -35,7 +35,8 @@ test('FR-B4-03 Admin links a login to an employee, adds a holiday and sets atten
   await expect(page.getByRole('row', { name: new RegExp(person) }).getByText(/EMP-\d{6}/)).toBeVisible();
 
   // Holidays: a day next year that depends on the run, so reruns rarely clash
-  const day = `2027-0${String((Number(digits.slice(-1)) % 9) + 1)}-${String((Number(digits.slice(-3, -1)) % 28) + 1).padStart(2, '0')}`;
+  const nextYear = String(new Date().getFullYear() + 1);
+  const day = `${nextYear}-0${String((Number(digits.slice(-1)) % 9) + 1)}-${String((Number(digits.slice(-3, -1)) % 28) + 1).padStart(2, '0')}`;
   await page.goto('/hr/holidays');
   await page.getByRole('button', { name: 'Add holiday' }).click();
   await page.getByLabel('Date').fill(day);
@@ -45,7 +46,7 @@ test('FR-B4-03 Admin links a login to an employee, adds a holiday and sets atten
   // On a rerun the day may be taken already; close the dialog either way
   await page.keyboard.press('Escape');
   await page.getByRole('combobox', { name: 'Year' }).click();
-  await page.getByRole('option', { name: '2027' }).click();
+  await page.getByRole('option', { name: nextYear }).click();
   await expect(page.getByRole('row').nth(1)).toBeVisible();
 
   // Attendance rules: change the grace so the form is dirty on every run

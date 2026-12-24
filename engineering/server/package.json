@@ -16,7 +16,8 @@
     "lint": "eslint . && eslint ../shared",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"../shared/**/*.ts\"",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "e2e:server": "tsx --tsconfig tsconfig.json test/e2e-server.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

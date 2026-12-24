@@ -60,7 +60,7 @@ Engineering works the same way from `engineering/server` and `engineering/client
 
 Checks, inside each project: `pnpm typecheck`, `pnpm lint`, `pnpm test`; in each client also `pnpm lint:ds`. From the repo root: `node tools/check-shared-copies`. The server's `pnpm lint` and `pnpm test` also cover `../shared`.
 
-UI smoke (Playwright). In Inventory it starts its own server, client and in-memory database, so nothing needs to be running:
+UI smoke (Playwright). It starts its own server, client and in-memory database, so nothing needs to be running. The same in `engineering/client`:
 
 ```bash
 cd inventory/client

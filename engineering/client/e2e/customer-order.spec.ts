@@ -24,7 +24,7 @@ test('FR-B1-01 Admin records a customer PO with goods and a service, attaches th
   await api.dispose();
 
   await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
-  await page.getByRole('link', { name: 'PO received' }).click();
+  await page.getByRole('link', { name: 'PO received', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'PO received' })).toBeVisible();
   await page.getByRole('link', { name: 'New order' }).first().click();
   await expect(page.getByRole('heading', { name: 'New order' })).toBeVisible();
@@ -75,7 +75,7 @@ test('FR-B1-01 Admin records a customer PO with goods and a service, attaches th
   await page.getByRole('button', { name: 'Print summary' }).click();
   expect((await download).suggestedFilename()).toMatch(/^JOB-\d{4}-\d{6}\.pdf$/);
 
-  await page.getByRole('link', { name: 'PO received' }).click();
+  await page.getByRole('link', { name: 'PO received', exact: true }).click();
   await choose(page, 'Filter by kind', 'Customer PO');
   await page.getByPlaceholder('Search order or PO number, or title').fill(`PO-${RUN}`);
   await expect(page.getByRole('row', { name: new RegExp(`Panel wiring, block B ${RUN}`) })).toBeVisible();
@@ -88,7 +88,7 @@ test('PO received is Admin only: Manager sees no link and no page', async ({ pag
   await api.dispose();
 
   await login(page, manager.phone, manager.password);
-  await expect(page.getByRole('link', { name: 'PO received' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'PO received', exact: true })).toHaveCount(0);
   await page.goto('/jobs/orders');
   await expect(page.getByText("You don't have access to this page")).toBeVisible();
 });

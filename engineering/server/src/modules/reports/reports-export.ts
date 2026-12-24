@@ -289,13 +289,13 @@ export async function sendReport(
     res.end();
     return;
   }
-  const company = await settings.get('company');
+  const letterhead = await settings.letterhead();
   const period = `${formatBizDate(range.from)} to ${formatBizDate(range.to)}`;
   const kit = new PdfKit({
     title: `${ENG_REPORT_LABELS[name]} report`,
     number: period,
     date: range.to,
-    company,
+    ...letterhead,
   });
   kit.facts([['Period', period]]);
   layout.pdf(kit);

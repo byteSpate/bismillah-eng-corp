@@ -8,8 +8,8 @@ import * as settings from '../settings/settings.service';
  * to sign. No prices or costs: the invoice carries the money.
  */
 export async function challanPdf(c: ChallanView): Promise<Buffer> {
-  const company = await settings.get('company');
-  const pdf = new PdfKit({ title: c.status === 'VOIDED' ? 'Delivery challan (VOIDED)' : 'Delivery challan', number: c.challanNo, date: c.date, company });
+  const letterhead = await settings.letterhead();
+  const pdf = new PdfKit({ title: c.status === 'VOIDED' ? 'Delivery challan (VOIDED)' : 'Delivery challan', number: c.challanNo, date: c.date, ...letterhead });
   pdf.facts([
     ['Customer', `${c.customer.name} (${c.customer.code})`],
     ['Order', `${c.order.orderNo}${c.order.customerPoNo ? `, PO ${c.order.customerPoNo}` : ''}`],

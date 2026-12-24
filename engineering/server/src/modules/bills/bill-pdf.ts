@@ -9,8 +9,8 @@ const money = (d: string): string => pdfMoney(toPaisa(d));
 
 /** Supplier bill as we recorded it (FR-B2-04): lines, VAT, total, paid and due. */
 export async function billPdf(bill: BillView): Promise<Buffer> {
-  const company = await settings.get('company');
-  const pdf = new PdfKit({ title: bill.status === 'VOIDED' ? 'Supplier bill (VOIDED)' : 'Supplier bill', number: bill.billNo, date: bill.date, company });
+  const letterhead = await settings.letterhead();
+  const pdf = new PdfKit({ title: bill.status === 'VOIDED' ? 'Supplier bill (VOIDED)' : 'Supplier bill', number: bill.billNo, date: bill.date, ...letterhead });
   pdf.facts([
     ['Supplier', `${bill.supplier.name} (${bill.supplier.code})`],
     ...(bill.supplierBillNo ? [["Supplier's bill no.", bill.supplierBillNo] as [string, string]] : []),

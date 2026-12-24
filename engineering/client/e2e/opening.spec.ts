@@ -25,7 +25,7 @@ test('FR-B8-02 Admin adds, edits and removes an opening stock line', async ({ pa
   await api.dispose();
 
   await login(page, ADMIN_LOGIN, ADMIN_PASSWORD);
-  await page.getByRole('link', { name: 'Opening' }).click();
+  await page.getByRole('link', { name: 'Opening', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Opening balance' })).toBeVisible();
   await expect(page.getByText('Draft', { exact: true })).toBeVisible();
 
@@ -72,7 +72,7 @@ test('a Manager cannot open the opening balance', async ({ page, playwright, bas
   await api.dispose();
 
   await login(page, manager.phone, manager.password);
-  await expect(page.getByRole('link', { name: 'Opening' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Opening', exact: true })).toHaveCount(0);
   await page.goto('/stock/opening');
   await expect(page.getByText("You don't have access to this page")).toBeVisible();
 });

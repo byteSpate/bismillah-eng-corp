@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { useDebounced } from './use-debounced';
 
 type Patch<K extends string> = Partial<Record<K | 'page', string | number | undefined>>;
@@ -10,6 +10,7 @@ type Patch<K extends string> = Partial<Record<K | 'page', string | number | unde
  */
 export function useListParams<K extends string>() {
   const [params, setParams] = useSearchParams();
+  const { pathname } = useLocation();
 
   const get = useCallback((key: K): string => params.get(key) ?? '', [params]);
   const pageValue = Number(params.get('page') ?? '1');
@@ -17,6 +18,8 @@ export function useListParams<K extends string>() {
 
   const update = useCallback(
     (patch: Patch<K>) => {
+      // A search still settling when a row is opened must not land on the page being opened.
+      if (window.location.pathname !== pathname) return;
       setParams(
         () => {
           // Start from the live URL, not React Router's `prev`: that is the query string of the last
@@ -33,7 +36,7 @@ export function useListParams<K extends string>() {
         { replace: true },
       );
     },
-    [setParams],
+    [setParams, pathname],
   );
 
   return { get, page, update };

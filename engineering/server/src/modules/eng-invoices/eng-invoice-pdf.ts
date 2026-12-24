@@ -9,8 +9,8 @@ const money = (d: string): string => pdfMoney(toPaisa(d));
 
 /** Engineering invoice (FR-B1-05, FR-B1-08): lines, discount, VAT and total, with what is paid and due. */
 export async function engInvoicePdf(inv: EngInvoiceView): Promise<Buffer> {
-  const company = await settings.get('company');
-  const pdf = new PdfKit({ title: inv.status === 'VOIDED' ? 'Invoice (VOIDED)' : 'Invoice', number: inv.invoiceNo, date: inv.date, company });
+  const letterhead = await settings.letterhead();
+  const pdf = new PdfKit({ title: inv.status === 'VOIDED' ? 'Invoice (VOIDED)' : 'Invoice', number: inv.invoiceNo, date: inv.date, ...letterhead });
   pdf.facts([
     ['Customer', `${inv.customer.name} (${inv.customer.code})`],
     ['Order', `${inv.order.orderNo}${inv.order.customerPoNo ? `, PO ${inv.order.customerPoNo}` : ''}`],

@@ -71,7 +71,7 @@ indexes: { user:1 }, { familyId:1 }
 _id: String               // Inventory: 'company' | 'vat' · Engineering: 'company' | 'vat' | 'attendance' | 'payroll'
 value: Mixed!
 updatedBy: → User?   updatedAt: Date
-// company    { name, address, phone, email, binNo, logoFile }   // logoFile: the files _id of the logo, or null; set only by its upload (2026-12-23, Inventory)
+// company    { name, address, phone, email, binNo, logoFile }   // logoFile: the files _id of the logo, or null; set only by its upload (2026-12-23)
 // attendance { officeStart:'09:00', officeEnd:'18:00', graceMinutes:15, weekendDays:[5], requireSelfApproval:true }   // built M5; weekendDays 0=Sunday…6=Saturday
 // vat        { defaultRate:1500, allowedRates:[0,500,750,1000,1500] }
 // payroll    { absenceDeduction:'PER_DAY_OF_GROSS'|'NONE' }   // built M5; default PER_DAY_OF_GROSS (owner 2026-12-21)
@@ -106,7 +106,7 @@ indexes: { entity:1, entityId:1 }, { actor:1, createdAt:-1 }, { createdAt:-1 }, 
 user: → User!   kind: String!   title: String!   body: String?   link: String?   readAt: Date?
 // link: a path in the same app, opened from the bell. readAt: when its user first opened it or marked all read
 // Inventory kinds so far: REFUND_REQUESTED (to each active Admin) · REFUND_DECIDED (to the requester) · STOCK_DRIFT (to each active Admin)
-// Engineering kinds so far: ATTENDANCE_REJECTED · LEAVE_REQUESTED (to the manager's login, else each active Admin) · LEAVE_DECIDED (to the employee)
+// Engineering kinds so far: ATTENDANCE_REJECTED · LEAVE_REQUESTED (to the manager's login, else each active Admin) · LEAVE_DECIDED (to the employee) · STOCK_DRIFT (to each active Admin)
 indexes: { user:1, readAt:1, createdAt:-1 }
 ```
 
@@ -116,7 +116,7 @@ ownerType: String!  // CUSTOMER_ORDER | BILL | VENDOR_ORDER | COMPANY_LOGO | IMP
 ownerId: ObjectId?   originalName: String!   storedName: String! unique   mimeType: String!   size: Number!
 indexes: { ownerType:1, ownerId:1 }
 ```
-*(2026-12-17, Engineering)* `storedName` is 32 random hex characters plus the extension, written to `APP_DATA_DIR/uploads`; the file is removed again if the owning record's write fails. *(2026-12-23)* Inventory keeps only `COMPANY_LOGO` (`ownerId` null). A replaced logo's file stays, since the audit log names it.
+*(2026-12-17, Engineering)* `storedName` is 32 random hex characters plus the extension, written to `APP_DATA_DIR/uploads`; the file is removed again if the owning record's write fails. *(2026-12-23)* A `COMPANY_LOGO` has no `ownerId`; it is the only kind Inventory keeps. A replaced logo's file stays, since the audit log names it.
 
 ---
 
