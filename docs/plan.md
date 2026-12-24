@@ -12,6 +12,7 @@
 1. **Toasts moved from the top right to the top centre of both apps,** over the empty middle of the top bar ([design-system.md §7](design-system.md#7-small-conventions)). At the top right, two messages in a row spread over the page's main button (such as Add supplier) while the pointer was on them, and stayed open.
 2. **On a phone, taps go through a toast,** because it spans the menu button and the bell. It can't be swiped away there; it closes after 4 seconds.
 3. **Fixed on the way:** a toast was drawn behind an open dialog and its overlay, so an error in a dialog was dimmed, or hidden on a phone. Toasts now lie above dialogs.
+4. **This settles the "Found on the way" point of the trial scripts entry below.** The scripts now say where the message appears and no longer tell testers to wait, and both PDFs are rebuilt.
 
 ---
 
