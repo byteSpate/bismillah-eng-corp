@@ -18,6 +18,7 @@ Before any task, read the docs that apply. **Do not work from memory or general 
 | [docs/architecture.md](docs/architecture.md) | Boundaries, where code goes, state management, jobs, deployment |
 | [docs/deploy.md](docs/deploy.md) | Building a release, installing or upgrading it on a server, backup and restore, go-live checklist |
 | [docs/uat/](docs/uat/README.md) | The client's trial scripts (Bangla, printable). A renamed label or a changed calculation must be changed there too |
+| [handover/](handover/README.md) | The client's videos and user manuals (Bangla), and how to make them again after a screen changes |
 | [docs/schema.md](docs/schema.md) | Every Mongoose model, field, index and integrity rule |
 | [docs/app-flow.md](docs/app-flow.md) | User journeys, role permissions, edge cases |
 | [docs/design-system.md](docs/design-system.md) | Any UI work: tokens, components, page patterns |
