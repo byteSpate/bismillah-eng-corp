@@ -13,7 +13,7 @@ export function BalanceCards() {
       {rows
         .filter((b) => b.available !== null)
         .map((b) => (
-          <div key={b.leaveType.id} className="rounded-md border border-border bg-card p-4">
+          <div key={b.leaveType.id} className="panel py-4">
             <p className="text-sm text-muted-foreground">{b.leaveType.name}</p>
             <p className="text-xl font-semibold tabular-nums">{daysText(b.available ?? 0)} left</p>
             <p className="text-xs text-muted-foreground tabular-nums">

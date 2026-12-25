@@ -198,7 +198,7 @@ export function OrderForm({
 
   return (
     <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-6">
-      <section className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-3">
+      <section className="grid gap-4 panel py-4 md:grid-cols-3">
         <Field label="Kind" htmlFor="order-kind" error={errors.kind?.message}>
           <Select<OrderKind> id="order-kind" value={kind} options={KIND_OPTIONS} onValueChange={(v) => form.setValue('kind', v)} />
         </Field>
@@ -217,7 +217,7 @@ export function OrderForm({
         <div className="md:col-span-3">
           <Field label="Customer" htmlFor="order-customer" error={errors.customerId?.message}>
             {customer ? (
-              <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2">
+              <div className="flex items-center justify-between gap-3 picked px-3 py-1.5">
                 <span className="flex flex-col">
                   <span className="font-semibold">{customer.name}</span>
                   <span className="font-mono text-xs text-muted-foreground">{customer.code}</span>
@@ -265,7 +265,7 @@ export function OrderForm({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">Lines</h2>
+        <h2 className="section-title">Lines</h2>
         {rows.length ? (
           <LineItems
             columns={columns}
@@ -317,7 +317,7 @@ export function OrderForm({
 
       <div className="flex flex-wrap items-center justify-end gap-4">
         {rows.length ? (
-          <span className="text-sm text-muted-foreground">
+          <span className="text-base font-semibold">
             Total before VAT {total === null ? '—' : <Money paisa={total} />}
           </span>
         ) : null}

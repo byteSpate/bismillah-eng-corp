@@ -59,7 +59,7 @@ export function LoginPage() {
           />
         </Field>
         {formError ? (
-          <p role="alert" className="rounded-md bg-danger/15 px-3 py-2 text-sm text-danger">
+          <p role="alert" className="notice px-4 py-3 text-sm text-danger">
             {formError}
           </p>
         ) : null}

@@ -82,14 +82,14 @@ export function ReportDamagePage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Report damage" description="Broken, faulty, expired or lost goods leave saleable stock and are held until Admin decides what happens to them." />
       {last ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+        <p role="status" className="panel py-4 text-sm">
           Reported {last}.
         </p>
       ) : null}
-      <form noValidate onSubmit={(e) => void submit(e)} className="flex max-w-2xl flex-col gap-4 rounded-lg border border-border bg-card p-4">
+      <form noValidate onSubmit={(e) => void submit(e)} className="flex max-w-2xl flex-col gap-4 panel py-4">
         <Field label="Product" htmlFor="damage-product" error={errors.productId?.message}>
           {product ? (
-            <div id="damage-product" className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+            <div id="damage-product" className="flex items-center justify-between gap-3 picked px-3 py-1.5 text-sm">
               <span className="flex flex-col">
                 <span className="font-semibold">{product.name}</span>
                 <span className="font-mono text-xs text-muted-foreground">
@@ -212,7 +212,6 @@ export function DamagesPage() {
           </>
         }
       />
-      <DateRangeFilter from={dates.raw.from} to={dates.raw.to} error={dates.error} onChange={dates.set} />
       <DataTable
         columns={COLUMNS}
         rows={list.data?.rows ?? []}
@@ -223,6 +222,7 @@ export function DamagesPage() {
           <>
             <Select aria-label="Filter by type" className="w-40" value={type ?? ANY} options={TYPE_FILTER} onValueChange={(v) => params.update({ type: v === ANY ? undefined : v })} />
             <Select aria-label="Filter by state" className="w-48" value={state ?? ANY} options={STATE_OPTIONS} onValueChange={(v) => params.update({ state: v === ANY ? undefined : v })} />
+            <DateRangeFilter from={dates.raw.from} to={dates.raw.to} error={dates.error} onChange={dates.set} />
           </>
         }
         pagination={list.data ? { ...list.data.meta, onPageChange: (page) => params.update({ page }) } : undefined}
@@ -300,7 +300,7 @@ export function DamagePage() {
         ]}
       />
       {d.decision ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+        <p role="status" className="panel py-4 text-sm">
           {statusOf(d.state).label} by {d.decision.by} on {formatDateTime(d.decision.at)}
           {d.decision.note ? `: ${d.decision.note}` : ''}
         </p>

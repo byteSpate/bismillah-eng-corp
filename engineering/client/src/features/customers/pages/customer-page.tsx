@@ -64,7 +64,7 @@ export function CustomerPage() {
         ]}
       />
       <section className="flex flex-col gap-4">
-        <h2 className="text-base font-semibold">Ledger</h2>
+        <h2 className="section-title">Ledger</h2>
         <DateRangeFilter from={dates.raw.from} to={dates.raw.to} error={dates.error} onChange={dates.set} />
         <LedgerTable view={ledger.data} loading={ledger.isPending} balanceLabel="Due" />
       </section>

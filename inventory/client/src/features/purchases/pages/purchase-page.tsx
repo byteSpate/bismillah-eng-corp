@@ -94,7 +94,7 @@ export function PurchasePage() {
         }
       />
       {p.void ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+        <p role="status" className="panel py-4 text-sm">
           Voided by {p.void.by} on {formatDateTime(p.void.at)}: {p.void.reason}
         </p>
       ) : null}
@@ -121,9 +121,9 @@ export function PurchasePage() {
       />
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">Items</h2>
+        <h2 className="section-title">Items</h2>
         <DataTable columns={ITEM_COLUMNS} rows={p.items} rowKey={(i) => i.id} empty={null} />
-        <dl className="ml-auto grid w-full max-w-xs grid-cols-2 gap-y-1 text-sm">
+        <dl className="totals">
           <dt className="text-muted-foreground">Subtotal</dt>
           <dd className="text-right">{money(p.subtotal)}</dd>
           <dt className="text-muted-foreground">Discount</dt>
@@ -139,7 +139,7 @@ export function PurchasePage() {
 
       {p.receipts.length ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">Goods receipts</h2>
+          <h2 className="section-title">Goods receipts</h2>
           <DataTable
             columns={[
               { key: 'no', header: 'Receipt', className: 'whitespace-nowrap', cell: (r) => <span className="font-mono text-xs">{r.receiptNo}</span> },
@@ -156,7 +156,7 @@ export function PurchasePage() {
 
       {p.payments.length ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">Payments</h2>
+          <h2 className="section-title">Payments</h2>
           <DataTable
             columns={[
               {

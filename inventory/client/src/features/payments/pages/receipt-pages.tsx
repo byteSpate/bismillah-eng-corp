@@ -129,7 +129,7 @@ export function NewReceiptPage() {
         }
       />
       {customerId === '' ? (
-        <section className="rounded-lg border border-border bg-card p-4 md:max-w-md">
+        <section className="panel py-4 md:max-w-md">
           <Field label="Customer" htmlFor="receipt-customer-search">
             <CustomerPicker id="receipt-customer-search" onPick={(c) => setCustomerId(c.id)} />
           </Field>
@@ -200,7 +200,7 @@ export function ReceiptPage() {
         }
       />
       {p.void ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+        <p role="status" className="panel py-4 text-sm">
           Voided by {p.void.by} on {formatDateTime(p.void.at)}: {p.void.reason}
         </p>
       ) : null}
@@ -230,7 +230,7 @@ export function ReceiptPage() {
 
       {p.allocations.length ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">Paid against</h2>
+          <h2 className="section-title">Paid against</h2>
           <DataTable columns={ALLOCATION_COLUMNS} rows={p.allocations} rowKey={(a) => `${a.docType}:${a.docId}`} empty={null} />
         </section>
       ) : null}

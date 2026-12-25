@@ -137,7 +137,7 @@ function ExpensesTable() {
               error={dates.error}
               onChange={dates.set}
             />
-            <Button onClick={() => setAdding(true)}>
+            <Button className="ml-auto" onClick={() => setAdding(true)}>
               <RiAddLine size={16} /> New expense
             </Button>
           </>

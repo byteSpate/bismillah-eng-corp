@@ -63,7 +63,7 @@ function columns(onAction: (a: Action, s: SupplierView) => void): Column<Supplie
     {
       key: 'kind',
       header: 'Kind',
-      cell: (s) => <Badge tone={s.isSubcontractor ? 'info' : 'neutral'}>{s.isSubcontractor ? 'Subcontractor' : 'Supplier'}</Badge>,
+      cell: (s) => <Badge>{s.isSubcontractor ? 'Subcontractor' : 'Supplier'}</Badge>,
     },
     { key: 'phone', header: 'Phone', className: 'whitespace-nowrap tabular-nums', cell: (s) => s.phone ?? '—' },
     { key: 'balance', header: 'We owe', align: 'right', cell: (s) => <Money paisa={toPaisa(s.balance)} /> },

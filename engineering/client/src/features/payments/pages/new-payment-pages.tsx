@@ -63,7 +63,7 @@ export function NewReceiptPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Receive money" description="Money from a customer. Anything not put against an invoice stays with them as credit." actions={cancel} />
       {customerId === '' ? (
-        <section className="rounded-lg border border-border bg-card p-4 md:max-w-md">
+        <section className="panel py-4 md:max-w-md">
           <Field label="Customer" htmlFor="payment-party-search">
             <CustomerPicker id="payment-party-search" onPick={(c) => setCustomerId(c.id)} />
           </Field>
@@ -95,7 +95,7 @@ export function NewPaymentPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Pay supplier" description="Money paid to a supplier. Anything not put against a bill stays with them as an advance." actions={cancel} />
       {supplierId === '' ? (
-        <section className="rounded-lg border border-border bg-card p-4 md:max-w-md">
+        <section className="panel py-4 md:max-w-md">
           <Field label="Supplier" htmlFor="payment-party-search">
             <SupplierPicker id="payment-party-search" onPick={(s) => setSupplierId(s.id)} />
           </Field>

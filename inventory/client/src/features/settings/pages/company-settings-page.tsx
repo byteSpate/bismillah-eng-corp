@@ -38,7 +38,7 @@ export function CompanySettingsPage() {
       {query.isPending ? (
         <FormSkeleton />
       ) : (
-        <div className="flex max-w-xl flex-col gap-6">
+        <div className="flex max-w-xl flex-col gap-6 panel py-4">
         <LogoField fileId={query.data?.logoFile ?? null} />
         <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
           <Field label="Company name" htmlFor="company-name" error={errors.name?.message}>

@@ -1,13 +1,9 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource/noto-sans-bengali/400.css';
-@import '@fontsource/noto-sans-bengali/600.css';
+/* One family for English and Bangla, so a Bangla name sits in a table like any other. */
+@import '@fontsource-variable/anek-bangla';
 @import './tokens.css';
 
 @layer base {
-  :root {
-    color-scheme: dark;
-  }
   *,
   ::before,
   ::after {
@@ -25,12 +21,158 @@
     line-height: var(--text-sm--line-height);
     -webkit-font-smoothing: antialiased;
   }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
   /* Base UI portals stack above the app without z-index fights. */
   #root {
     isolation: isolate;
     min-height: 100dvh;
   }
   ::selection {
-    background-color: var(--color-muted);
+    background-color: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+  * {
+    scrollbar-color: var(--color-input) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+/* ---------- Building blocks for page files (design-system.md §5) ---------- */
+
+/*
+ * The page is one sheet, like an account book: a block is ruled off, not boxed. A dark line opens it,
+ * a light one closes it. No side borders, no fill, no rounded corners.
+ */
+@utility panel {
+  border-top: 1px solid var(--color-foreground);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* The one filled block on a page: the money side of a form (totals, payment, the main button). */
+@utility tally {
+  background-color: var(--color-muted);
+}
+
+/* The heading of a block on a page. */
+@utility section-title {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* A picked party or product inside a form: the value that replaced its search field. */
+@utility picked {
+  border-radius: var(--radius-md);
+  background-color: var(--color-muted);
+}
+
+/* The matches under a search field. Lies over the page, so the form doesn't jump while typing. */
+@utility picker-list {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 20;
+  margin-top: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-popover);
+  box-shadow: var(--shadow-lg);
+}
+
+/* A message about the page's state, tinted by `text-*` (warning, danger); the words stay readable. */
+@utility notice {
+  background-color: color-mix(in oklab, currentcolor 10%, var(--color-card));
+}
+
+/* PageHeader's own space below, unless the page is a column that already has a gap. */
+@utility page-header {
+  padding-bottom: 1.5rem;
+  .flex.flex-col > & {
+    padding-bottom: 0;
+  }
+}
+
+/* Money totals under a document's lines: a two-column <dl> whose last pair is the grand total. */
+@utility totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 0.375rem;
+  width: 100%;
+  max-width: 20rem;
+  margin-left: auto;
+  padding-inline: 0.5rem;
+  font-size: var(--text-sm);
+  & > dt:last-of-type,
+  & > dd:last-of-type {
+    margin-top: 0.375rem;
+    border-top: 1px solid var(--color-border);
+    padding-top: 0.625rem;
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+}
+
+/* ---------- Motion (design-system.md §4): shown once, when figures arrive ---------- */
+
+@utility grow-up {
+  transform-origin: bottom;
+  animation: grow-up 600ms var(--ease-out) backwards;
+}
+@utility grow-right {
+  transform-origin: left;
+  animation: grow-right 700ms var(--ease-out) backwards;
+}
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-right {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The other theme opens from the top right, where its switch is (lib/theme.ts). */
+::view-transition-old(root) {
+  animation: none;
+}
+::view-transition-new(root) {
+  animation: theme-reveal 450ms var(--ease-out);
+}
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at 100% 0);
+  }
+  to {
+    clip-path: circle(150% at 100% 0);
+  }
+}
+
+/* The circuit on the login page: current runs along each wire twice, then rests, so an idle page costs nothing. */
+@utility current {
+  stroke-dasharray: 5 105;
+  stroke-dashoffset: 7;
+  animation: current 2.5s linear 2;
+}
+@keyframes current {
+  from {
+    stroke-dashoffset: 7;
+  }
+  to {
+    stroke-dashoffset: -102;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grow-up,
+  .grow-right,
+  .current,
+  ::view-transition-new(root) {
+    animation: none;
   }
 }

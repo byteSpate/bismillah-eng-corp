@@ -45,7 +45,7 @@ const COLUMNS: Column<PurchaseListItem>[] = [
       p.status === 'VOIDED' ? (
         <StatusBadge status="VOIDED" />
       ) : (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <StatusBadge status={p.paymentStatus} />
           <StatusBadge status={p.receiveStatus} />
         </div>

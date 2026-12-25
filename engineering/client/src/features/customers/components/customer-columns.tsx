@@ -44,7 +44,7 @@ export function customerColumns(opts: {
     {
       key: 'type',
       header: 'Type',
-      cell: (c) => <Badge tone={c.type === 'CORPORATE' ? 'info' : 'neutral'}>{CUSTOMER_TYPE_LABELS[c.type]}</Badge>,
+      cell: (c) => <Badge>{CUSTOMER_TYPE_LABELS[c.type]}</Badge>,
     },
     { key: 'phone', header: 'Phone', className: 'whitespace-nowrap tabular-nums', cell: (c) => c.phone ?? '—' },
     { key: 'balance', header: 'Due', align: 'right', cell: (c) => <Money paisa={toPaisa(c.balance)} /> },

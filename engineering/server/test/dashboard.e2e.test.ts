@@ -34,6 +34,8 @@ const DAY = (() => {
   while (d.getUTCDay() !== 3);
   return d.toISOString().slice(0, 10);
 })();
+/** The Tuesday before it, another past workday. Today won't do for a leave request: it may be the weekend. */
+const DAY_BEFORE = new Date(Date.parse(`${DAY}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 /** Noon in Dhaka on DAY. */
 const NOON = new Date(`${DAY}T06:00:00.000Z`);
 const at = (utc: string): string => `${DAY}T${utc}:00.000Z`;
@@ -204,7 +206,7 @@ describe('M6 Engineering dashboard', () => {
         await rafiq
           .post('/api/leave-requests')
           .set(CSRF)
-          .send({ leaveTypeId: sick, startDate: todayBizDate(), endDate: todayBizDate() })
+          .send({ leaveTypeId: sick, startDate: DAY_BEFORE, endDate: DAY_BEFORE })
       ).status,
     ).toBe(201);
     // One check-in waiting for its manager

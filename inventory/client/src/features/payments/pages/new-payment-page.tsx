@@ -26,7 +26,7 @@ export function NewPaymentPage() {
         }
       />
       {supplierId === '' ? (
-        <section className="rounded-lg border border-border bg-card p-4 md:max-w-md">
+        <section className="panel py-4 md:max-w-md">
           <Field label="Supplier" htmlFor="payment-supplier-search">
             <SupplierPicker id="payment-supplier-search" invalid={false} onPick={(s) => setSupplierId(s.id)} />
           </Field>

@@ -198,9 +198,9 @@ function InvoiceForm({ order, vat, challanIds }: { order: CustomerOrderView; vat
         />
 
         <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">Challans to bill</h2>
+          <h2 className="section-title">Challans to bill</h2>
           {challanIds.length ? (
-            <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+            <ul className="flex flex-col divide-y divide-border panel">
               {challanViews.map((q, i) => {
                 const c = q.data;
                 const id = challanIds[i] ?? '';
@@ -234,38 +234,48 @@ function InvoiceForm({ order, vat, challanIds }: { order: CustomerOrderView; vat
         </section>
 
         <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">Services</h2>
-          {services.map((s, i) => (
-            <div key={s.key} className="grid items-start gap-2 rounded-lg border border-border bg-card p-3 md:grid-cols-12">
-              <div className="flex items-center gap-2 md:col-span-5">
-                {s.orderLineId ? <Checkbox aria-label={`Bill service ${String(i + 1)}`} checked={s.include} onCheckedChange={(on) => setService(s.key, { include: on })} /> : null}
-                <div className="flex w-full flex-col gap-1">
-                  <Input aria-label={`Service ${String(i + 1)}: description`} value={s.description} disabled={!s.include} onChange={(e) => setService(s.key, { description: e.target.value })} />
-                  {err(`${s.key}.description`) ? <span className="text-xs text-danger">{err(`${s.key}.description`)}</span> : null}
-                  <span className="text-xs text-muted-foreground">{s.left ? `On the order: ${s.left} ${s.unitLabel} left to bill` : 'Extra service, not on the order'}</span>
+          <h2 className="section-title">Services</h2>
+          {services.length > 0 ? (
+            <div className="panel divide-y divide-border">
+              <div aria-hidden className="hidden gap-2 px-3 py-2 text-xs text-muted-foreground md:grid md:grid-cols-12">
+                <span className="md:col-span-5">Description</span>
+                <span className="md:col-span-2">Unit</span>
+                <span className="text-right md:col-span-2">Quantity</span>
+                <span className="text-right md:col-span-2">Rate</span>
+              </div>
+              {services.map((s, i) => (
+                <div key={s.key} className="grid items-start gap-2 p-3 md:grid-cols-12">
+                  <div className="flex items-center gap-2 md:col-span-5">
+                    {s.orderLineId ? <Checkbox aria-label={`Bill service ${String(i + 1)}`} checked={s.include} onCheckedChange={(on) => setService(s.key, { include: on })} /> : null}
+                    <div className="flex w-full flex-col gap-1">
+                      <Input aria-label={`Service ${String(i + 1)}: description`} value={s.description} disabled={!s.include} onChange={(e) => setService(s.key, { description: e.target.value })} />
+                      {err(`${s.key}.description`) ? <span className="text-xs text-danger">{err(`${s.key}.description`)}</span> : null}
+                      <span className="text-xs text-muted-foreground">{s.left ? `On the order: ${s.left} ${s.unitLabel} left to bill` : 'Extra service, not on the order'}</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1 md:col-span-2">
+                    <Input aria-label={`Service ${String(i + 1)}: unit`} value={s.unitLabel} disabled={!s.include || s.orderLineId !== null} onChange={(e) => setService(s.key, { unitLabel: e.target.value })} />
+                    {err(`${s.key}.unitLabel`) ? <span className="text-xs text-danger">{err(`${s.key}.unitLabel`)}</span> : null}
+                  </div>
+                  <div className="flex flex-col gap-1 md:col-span-2">
+                    <Input aria-label={`Service ${String(i + 1)}: quantity`} inputMode="decimal" className="text-right tabular-nums" value={s.qty} disabled={!s.include} onChange={(e) => setService(s.key, { qty: e.target.value })} />
+                    {err(`${s.key}.qty`) ? <span className="text-xs text-danger">{err(`${s.key}.qty`)}</span> : null}
+                  </div>
+                  <div className="flex flex-col gap-1 md:col-span-2">
+                    <Input aria-label={`Service ${String(i + 1)}: rate`} inputMode="decimal" className="text-right tabular-nums" value={s.rate} disabled={!s.include} onChange={(e) => setService(s.key, { rate: e.target.value })} />
+                    {err(`${s.key}.rate`) ? <span className="text-xs text-danger">{err(`${s.key}.rate`)}</span> : null}
+                  </div>
+                  <div className="md:col-span-1">
+                    {s.orderLineId ? null : (
+                      <Button variant="ghost" size="icon" aria-label={`Remove service ${String(i + 1)}`} onClick={() => setServices(services.filter((x) => x.key !== s.key))}>
+                        <RiDeleteBinLine size={16} />
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div className="flex flex-col gap-1 md:col-span-2">
-                <Input aria-label={`Service ${String(i + 1)}: unit`} value={s.unitLabel} disabled={!s.include || s.orderLineId !== null} onChange={(e) => setService(s.key, { unitLabel: e.target.value })} />
-                {err(`${s.key}.unitLabel`) ? <span className="text-xs text-danger">{err(`${s.key}.unitLabel`)}</span> : null}
-              </div>
-              <div className="flex flex-col gap-1 md:col-span-2">
-                <Input aria-label={`Service ${String(i + 1)}: quantity`} inputMode="decimal" className="text-right tabular-nums" value={s.qty} disabled={!s.include} onChange={(e) => setService(s.key, { qty: e.target.value })} />
-                {err(`${s.key}.qty`) ? <span className="text-xs text-danger">{err(`${s.key}.qty`)}</span> : null}
-              </div>
-              <div className="flex flex-col gap-1 md:col-span-2">
-                <Input aria-label={`Service ${String(i + 1)}: rate`} inputMode="decimal" className="text-right tabular-nums" value={s.rate} disabled={!s.include} onChange={(e) => setService(s.key, { rate: e.target.value })} />
-                {err(`${s.key}.rate`) ? <span className="text-xs text-danger">{err(`${s.key}.rate`)}</span> : null}
-              </div>
-              <div className="md:col-span-1">
-                {s.orderLineId ? null : (
-                  <Button variant="ghost" size="icon" aria-label={`Remove service ${String(i + 1)}`} onClick={() => setServices(services.filter((x) => x.key !== s.key))}>
-                    <RiDeleteBinLine size={16} />
-                  </Button>
-                )}
-              </div>
+              ))}
             </div>
-          ))}
+          ) : null}
           <div>
             <Button
               variant="outline"
@@ -278,7 +288,7 @@ function InvoiceForm({ order, vat, challanIds }: { order: CustomerOrderView; vat
           </div>
         </section>
 
-        <section className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-4">
+        <section className="grid gap-4 panel py-4 md:grid-cols-4">
           <Field label="Date" htmlFor="inv-date" error={err('date')}>
             <DatePicker id="inv-date" value={date} onValueChange={setDate} />
           </Field>

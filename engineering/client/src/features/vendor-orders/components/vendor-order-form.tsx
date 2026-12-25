@@ -210,10 +210,10 @@ export function VendorOrderForm({
 
   return (
     <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-6">
-      <section className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-2">
+      <section className="grid gap-4 panel py-4 md:grid-cols-2">
         <Field label="Supplier or subcontractor" htmlFor="po-supplier" error={errors.supplierId?.message}>
           {supplier ? (
-            <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2">
+            <div className="flex items-center justify-between gap-3 picked px-3 py-1.5">
               <span className="flex flex-col">
                 <span className="font-semibold">{supplier.name}</span>
                 <span className="font-mono text-xs text-muted-foreground">{supplier.code}</span>
@@ -243,7 +243,7 @@ export function VendorOrderForm({
         </Field>
         <Field label="For job (optional)" htmlFor="po-job" error={errors.orderId?.message}>
           {job ? (
-            <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2">
+            <div className="flex items-center justify-between gap-3 picked px-3 py-1.5">
               <span className="flex flex-col">
                 <span className="font-semibold">{job.title}</span>
                 <span className="font-mono text-xs text-muted-foreground">{job.orderNo}</span>
@@ -278,7 +278,7 @@ export function VendorOrderForm({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">Lines</h2>
+        <h2 className="section-title">Lines</h2>
         {rows.length ? (
           <LineItems columns={columns} rows={rows} rowKey={(r) => r.key} minRows={0} addLabel="Add product" onAdd={() => setPickingProduct(true)} onRemove={removeRow} footer={addButtons} />
         ) : (
@@ -305,7 +305,7 @@ export function VendorOrderForm({
         ) : null}
       </section>
 
-      <section className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-3">
+      <section className="grid gap-4 panel py-4 md:grid-cols-3">
         <Field label="VAT amount" htmlFor="po-vat" error={errors.vatAmount?.message} hint="As the supplier charges it">
           <Input id="po-vat" inputMode="decimal" className="text-right tabular-nums" aria-invalid={Boolean(errors.vatAmount)} {...form.register('vatAmount')} />
         </Field>
@@ -318,7 +318,7 @@ export function VendorOrderForm({
 
       <div className="flex flex-wrap items-center justify-end gap-4">
         {rows.length ? (
-          <span className="text-sm text-muted-foreground">
+          <span className="text-base font-semibold">
             Total {total === null ? '—' : <Money paisa={total} />}
           </span>
         ) : null}

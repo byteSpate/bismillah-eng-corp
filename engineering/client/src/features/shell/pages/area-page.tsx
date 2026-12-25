@@ -8,7 +8,7 @@ export function AreaPage({ areaKey }: { areaKey: AreaKey }) {
   return (
     <>
       <PageHeader title={area.title} />
-      <div className="rounded-lg border border-border bg-card">
+      <div className="panel">
         <EmptyState
           icon={<Icon size={32} aria-hidden />}
           title="Not built yet"

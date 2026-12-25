@@ -143,14 +143,14 @@ export function CustomerOrderPage() {
         ]}
       />
       <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">Lines</h2>
+        <h2 className="section-title">Lines</h2>
         <DataTable columns={COLUMNS} rows={o.lines} rowKey={(l) => l.id} empty={<EmptyState title="No lines on this order" />} />
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">Challans</h2>
+        <h2 className="section-title">Challans</h2>
         {challans.data?.rows.length ? (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+          <ul className="flex flex-col divide-y divide-border panel">
             {challans.data.rows.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
                 <span className="flex items-center gap-3">
@@ -169,9 +169,9 @@ export function CustomerOrderPage() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">Invoices</h2>
+        <h2 className="section-title">Invoices</h2>
         {invoices.data?.rows.length ? (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+          <ul className="flex flex-col divide-y divide-border panel">
             {invoices.data.rows.map((inv) => (
               <li key={inv.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
                 <span className="flex items-center gap-3">
@@ -192,7 +192,7 @@ export function CustomerOrderPage() {
 
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-base font-semibold">PO issued for this job</h2>
+          <h2 className="section-title">PO issued for this job</h2>
           {o.status === 'ACTIVE' ? (
             <Link to={`/purchasing/orders/new?orderId=${o.id}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
               <RiShoppingBag3Line size={18} />
@@ -201,7 +201,7 @@ export function CustomerOrderPage() {
           ) : null}
         </div>
         {purchases.data?.rows.length ? (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+          <ul className="flex flex-col divide-y divide-border panel">
             {purchases.data.rows.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
                 <span className="flex items-center gap-3">
@@ -222,7 +222,7 @@ export function CustomerOrderPage() {
 
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-base font-semibold">PO files</h2>
+          <h2 className="section-title">PO files</h2>
           {canAttach ? (
             <>
               <input
@@ -249,7 +249,7 @@ export function CustomerOrderPage() {
           ) : null}
         </div>
         {o.attachments.length ? (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+          <ul className="flex flex-col divide-y divide-border panel">
             {o.attachments.map((f) => (
               <li key={f.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
                 <button

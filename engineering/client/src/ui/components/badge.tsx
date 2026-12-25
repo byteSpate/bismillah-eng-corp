@@ -2,16 +2,19 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type { ComponentProps } from 'react';
 import { cn } from '../lib/cn';
 
+/** A mark in the status color before its word. Neutral says a kind, not a state, so it has no mark. */
+const mark = 'before:size-2 before:shrink-0 before:rounded-full before:bg-current';
+
 export const badgeVariants = cva(
-  'inline-flex h-5 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-semibold whitespace-nowrap',
+  'inline-flex shrink-0 items-center gap-1.5 text-sm font-medium whitespace-nowrap',
   {
     variants: {
       tone: {
-        neutral: 'bg-muted text-muted-foreground',
-        success: 'bg-success/15 text-success',
-        warning: 'bg-warning/15 text-warning',
-        danger: 'bg-danger/15 text-danger',
-        info: 'bg-info/15 text-info',
+        neutral: 'text-muted-foreground',
+        success: ['text-success', mark],
+        warning: ['text-warning', mark],
+        danger: ['text-danger', mark],
+        info: ['text-info', mark],
       },
     },
     defaultVariants: { tone: 'neutral' },

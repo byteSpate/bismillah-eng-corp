@@ -105,7 +105,7 @@ export function AttendanceBoard() {
       header: 'Status',
       cell: (d) =>
         d.status ? (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <StatusBadge status={d.status} />
             {d.lateMinutes > 0 ? (
               <span className="text-xs text-warning">{durationText(d.lateMinutes)}</span>

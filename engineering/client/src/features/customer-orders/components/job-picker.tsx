@@ -17,10 +17,10 @@ export function JobPicker({ id, onPick, invalid }: { id: string; onPick: (job: P
   const rows = q === '' ? [] : (list.data?.rows ?? []).filter((o) => o.status === 'ACTIVE');
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="relative">
       <Input id={id} value={text} autoComplete="off" placeholder="Type a job number or title" aria-invalid={invalid} onChange={(e) => setText(e.target.value)} />
       {q !== '' ? (
-        <ul aria-label="Matching jobs" className="flex max-h-56 flex-col overflow-y-auto rounded-md border border-border">
+        <ul aria-label="Matching jobs" className="picker-list flex max-h-56 flex-col overflow-y-auto">
           {rows.map((o) => (
             <li key={o.id}>
               <button

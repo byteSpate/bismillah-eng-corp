@@ -147,7 +147,7 @@ export function RunPage() {
         }
       />
       {draft && (r.pendingApprovals > 0 || r.skipped.length > 0) ? (
-        <div role="status" className="flex flex-col gap-1 rounded-lg border border-warning p-4 text-sm">
+        <div role="status" className="flex flex-col gap-1 notice px-4 py-3 text-sm text-warning">
           {r.pendingApprovals > 0 ? (
             <p>{String(r.pendingApprovals)} check-ins this month are still pending; they count as present.</p>
           ) : null}

@@ -98,7 +98,7 @@ export function EmployeeFormDialog({ employee, onClose }: { employee: EmployeeVi
           </div>
           <Field label="Manager (optional)" htmlFor="employee-manager" error={errors.managerId?.message}>
             {manager ? (
-              <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+              <div className="flex items-center justify-between gap-3 picked px-3 py-1.5 text-sm">
                 <span className="font-semibold">{manager.name}</span>
                 <Button
                   variant="ghost"

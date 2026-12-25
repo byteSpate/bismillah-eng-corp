@@ -173,7 +173,7 @@ export function NewRefundPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Refund credit" description="Ask Admin to pay a customer's credit back in cash. Until it is decided, the amount is held." />
-      <section className="flex max-w-xl flex-col gap-4 rounded-lg border border-border bg-card p-4">
+      <section className="flex max-w-xl flex-col gap-4 panel py-4">
         {customer ? (
           <div className="flex items-center justify-between gap-3">
             <span className="flex flex-col">
@@ -317,7 +317,7 @@ export function RefundPage() {
         }
       />
       {waiting && !decider ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+        <p role="status" className="panel py-4 text-sm">
           Waiting for Admin. Until then the amount is held from the customer&apos;s credit.
         </p>
       ) : null}

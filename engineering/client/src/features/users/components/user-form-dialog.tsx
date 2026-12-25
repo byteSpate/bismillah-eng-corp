@@ -128,7 +128,7 @@ export function UserFormDialog({
             hint="The staff member this login belongs to. Check-in, leave and the team view need it."
           >
             {employee ? (
-              <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+              <div className="flex items-center justify-between gap-3 picked px-3 py-1.5 text-sm">
                 <span>
                   <span className="font-semibold">{employee.name}</span>{' '}
                   <span className="font-mono text-xs text-muted-foreground">{employee.code}</span>

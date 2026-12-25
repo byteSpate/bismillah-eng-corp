@@ -92,7 +92,7 @@ export function StockReceiptPage() {
         ]}
       />
       {r.void ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+        <p role="status" className="panel py-4 text-sm">
           Voided by {r.void.by} on {formatDateTime(r.void.at)}: {r.void.reason}
         </p>
       ) : null}

@@ -76,7 +76,7 @@ export function MonthReport() {
           message="Employees show here once they’re on the books."
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <div className="panel overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>

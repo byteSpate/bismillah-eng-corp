@@ -67,7 +67,7 @@ export function LeaveCalendar() {
           message="Approved and pending leave shows here."
         />
       ) : (
-        <div className="overflow-x-auto rounded-md border border-border">
+        <div className="panel overflow-x-auto">
           <Table aria-label={`Leave in ${monthText(month)}`}>
             <TableHeader>
               <TableRow>

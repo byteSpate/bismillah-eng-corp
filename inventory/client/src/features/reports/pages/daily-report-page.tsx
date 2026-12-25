@@ -12,7 +12,7 @@ import { presetRange } from '../range';
 
 function Figure({ label, value, note }: { label: string; value: ReactNode; note: string }) {
   return (
-    <section aria-label={label} className="flex flex-col gap-1 rounded-lg border border-border bg-card p-4">
+    <section aria-label={label} className="flex flex-col gap-1 py-4 lg:px-6 lg:first:pl-0 lg:last:pr-0">
       <h2 className="text-sm text-muted-foreground">{label}</h2>
       <p className="text-2xl font-semibold tabular-nums">{value}</p>
       <p className="text-sm text-muted-foreground">{note}</p>
@@ -88,7 +88,7 @@ export function DailyReportPage() {
       <ReportFrame query={query} isEmpty={() => false} emptyTitle="">
         {(r) => (
           <div className="flex flex-col gap-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="panel grid sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-border">
               <Figure
                 label="Sales"
                 value={money(r.sales.total)}

@@ -42,7 +42,7 @@ export function ProductPicker({
   const rows: ProductLookupRow[] = q === '' ? [] : (lookup.data ?? []);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="relative">
       <Input
         id={id}
         value={text}
@@ -70,7 +70,7 @@ export function ProductPicker({
         }}
       />
       {q !== '' ? (
-        <ul aria-label="Matching products" className="flex max-h-56 flex-col overflow-y-auto rounded-md border border-border">
+        <ul aria-label="Matching products" className="picker-list flex max-h-56 flex-col overflow-y-auto">
           {rows.map((p) => (
             <li key={p.id}>
               <button

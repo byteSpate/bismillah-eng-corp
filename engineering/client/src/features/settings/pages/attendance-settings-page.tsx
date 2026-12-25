@@ -60,7 +60,7 @@ function AttendanceForm({ initial }: { initial: AttendanceSetting }) {
   });
 
   return (
-    <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex max-w-xl flex-col gap-4">
+    <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex max-w-xl flex-col gap-4 panel py-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Office starts" htmlFor="att-start" error={errors.officeStart?.message}>
           <Input

@@ -107,12 +107,12 @@ export function EngInvoicePage() {
         ]}
       />
       {inv.void ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+        <p role="status" className="panel py-4 text-sm">
           Voided by {inv.void.by} on {formatDateTime(inv.void.at)}: {inv.void.reason}
         </p>
       ) : null}
       <DataTable columns={COLUMNS} rows={inv.lines} rowKey={(l) => l.id} empty={<EmptyState title="No lines" />} />
-      <dl className="ml-auto grid w-full max-w-xs grid-cols-2 gap-y-1 text-sm">
+      <dl className="totals">
         <dt className="text-muted-foreground">Subtotal</dt>
         <dd className="text-right">
           <Money paisa={toPaisa(inv.subtotal)} />

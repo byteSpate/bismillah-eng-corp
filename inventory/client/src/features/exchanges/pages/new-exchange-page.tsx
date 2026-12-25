@@ -77,12 +77,12 @@ function SaleFinder({ initial, onPick }: { initial: string; onPick: (s: Returnab
   const found = useReturnable(q);
   const rows = q.length >= 3 ? (found.data ?? []) : [];
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" aria-label="Find the sale">
+    <section className="flex flex-col gap-3 panel py-4" aria-label="Find the sale">
       <Field label="Sale number or customer phone" htmlFor="exchange-sale" hint="At least 3 characters">
         <Input id="exchange-sale" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
       {rows.length ? (
-        <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+        <ul className="flex flex-col divide-y divide-border panel">
           {rows.map((s) => {
             const phone = s.customer?.phone ?? s.walkIn.phone;
             return (
@@ -326,7 +326,7 @@ export function NewExchangePage() {
   return (
     <div className="flex flex-col gap-6">
       {header}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4" aria-label="Sale">
+      <section className="flex flex-wrap items-center justify-between gap-3 panel py-4" aria-label="Sale">
         <span className="flex flex-col">
           <span className="font-semibold">{sale.saleNo}</span>
           <span className="text-xs text-muted-foreground">
@@ -341,7 +341,7 @@ export function NewExchangePage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-semibold">Coming back</h2>
+            <h2 className="section-title">Coming back</h2>
             <DataTable columns={returnColumns} rows={returns.map((r, i) => ({ ...r, i }))} rowKey={(r) => r.saleItemId} empty={null} />
             {errors.returnLines ? (
               <p role="alert" className="text-sm text-danger">
@@ -350,7 +350,7 @@ export function NewExchangePage() {
             ) : null}
           </section>
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-semibold">Given in exchange</h2>
+            <h2 className="section-title">Given in exchange</h2>
             <Field
               label="Add a product"
               htmlFor={PRODUCT_SEARCH_ID}
@@ -376,7 +376,7 @@ export function NewExchangePage() {
         </div>
 
         <div className="flex flex-col gap-4">
-          <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" aria-label="Difference">
+          <section className="flex flex-col gap-3 panel py-4" aria-label="Difference">
             <dl className="flex flex-col gap-2 text-sm" aria-label="Totals">
               <Row label="Coming back">
                 <Money paisa={totals.returnTotal} />
@@ -424,7 +424,7 @@ export function NewExchangePage() {
             {settlement === 'CUSTOMER_PAYS' ? (
               <div className="flex flex-col gap-3 border-t border-border pt-3" aria-label="Payment">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-base font-semibold">Payment</h2>
+                  <h2 className="section-title">Payment</h2>
                   <Button variant="ghost" size="sm" onClick={() => setPayments([newPayment('CASH', fromPaisa(totals.difference))])}>
                     Paid in full
                   </Button>

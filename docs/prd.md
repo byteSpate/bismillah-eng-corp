@@ -169,7 +169,6 @@ The firm sells **services** (building services, electrical work and similar) and
 - Customer or supplier portals, e-commerce, SMS gateways.
 - Employee self-service for payroll or assets (excluded deliberately, see B3 and B6).
 - A native mobile app. The web app is responsive, so staff use the phone browser.
-- A light theme. **The app is dark mode only** (see [design-system.md](design-system.md)).
 - Asset purchase data and depreciation.
 - Single sign-on between the Inventory and Engineering apps, and any syncing of users between them.
 - Any runtime link between the two apps: API calls, a shared database, or syncing of products, stock or parties *(added 2026-12-09)*.
@@ -199,7 +198,7 @@ The binding stack, its reasoning and the directory layout are in [trd.md §1–3
 | 3 | PO | "You only record it; you don't create it" | **Both directions.** We record POs **received** from customers *and* create POs **issued** to suppliers or subcontractors. |
 | 4 | Sales vs engineering billing | One block | **Two separate apps** (changed 2026-12-08, [ADR-0006](adr/0006-two-standalone-apps.md)): showroom sales in the Inventory app (Part A) and engineering PO → challan → invoice in the Engineering app (Part B). Each keeps its own customers, suppliers, ledger and (since 2026-12-09) its own stock; they share nothing at runtime. |
 | 5 | Payroll visibility | Admin only | Confirmed. No employee access at all, **no email or notification** of pay slips. |
-| 6 | Theme | n/a | Dark mode only. |
+| 6 | Theme | n/a | Light and dark, light by default, switched in the user menu (changed 2026-12-24; was dark mode only). |
 | 7 | Inventory base | n/a | Behaviour follows our existing inventory app (`NOMAN1802/production`, `KS-KB-INV` variant), extended for retail + distributor. It is re-implemented on this stack, not copied. |
 | 8 | HR base | n/a | Attendance, leave and payroll behaviour follows our HRMS (`HR-MNG-V1`), trimmed as above. HRMS sales and accounting are **not** reused. |
 | 9 | App shape | One system | **Two standalone apps on separate subdomains** (Inventory, Engineering), each with its own client, server, database and login; HR for all staff in Engineering; the main domain kept for a possible e-commerce app (decided 2026-12-08). |

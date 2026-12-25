@@ -198,10 +198,10 @@ export function NewPurchasePage() {
         }
       />
 
-      <section className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-3">
+      <section className="grid gap-4 panel py-4 md:grid-cols-3">
         {supplier ? (
           <Field label="Supplier" htmlFor="purchase-supplier">
-            <div id="purchase-supplier" className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+            <div id="purchase-supplier" className="flex items-center justify-between gap-3 picked px-3 py-1.5 text-sm">
               <span className="flex flex-col">
                 <span className="font-semibold">{supplier.name}</span>
                 <span className="font-mono text-xs text-muted-foreground">{supplier.code}</span>
@@ -239,7 +239,7 @@ export function NewPurchasePage() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">Items</h2>
+        <h2 className="section-title">Items</h2>
         {rows.length ? (
           <LineItems
             columns={columns}
@@ -266,8 +266,8 @@ export function NewPurchasePage() {
         ) : null}
       </section>
 
-      <section className="grid gap-6 md:grid-cols-2">
-        <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+      <section className="grid items-start gap-4 md:grid-cols-2">
+        <div className="flex flex-col gap-4 panel py-4">
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Discount" htmlFor="purchase-discount" error={errors.discount?.message}>
               <Input id="purchase-discount" inputMode="decimal" className="text-right tabular-nums" aria-invalid={Boolean(errors.discount)} {...form.register('discount')} />
@@ -302,16 +302,16 @@ export function NewPurchasePage() {
           </Field>
         </div>
 
-        <dl className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 text-sm" aria-label="Totals">
+        <dl className="flex flex-col gap-2 tally p-4 text-sm md:sticky md:top-18" aria-label="Totals">
           <div className="flex justify-between">
             <dt className="text-muted-foreground">Subtotal</dt>
             <dd>
               <Money paisa={preview?.subtotal ?? 0} />
             </dd>
           </div>
-          <div className="flex justify-between border-t border-border pt-2 text-base font-semibold">
+          <div className="flex justify-between items-baseline border-t border-border pt-2 text-base font-semibold">
             <dt>Total</dt>
-            <dd>{preview ? <Money paisa={preview.total} /> : '—'}</dd>
+            <dd className="text-3xl">{preview ? <Money paisa={preview.total} /> : '—'}</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-muted-foreground">Paid now</dt>

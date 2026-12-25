@@ -34,7 +34,7 @@ Before any task, read the docs that apply. **Do not work from memory or general 
 - **In each app, only its `StockService` changes its stock and only its `LedgerService` writes its ledger entries.** Multi-collection writes run in `withTx`.
 - **Documents with stock or money effect are voided, never edited or deleted.**
 - **Payroll and assets are Admin-only.** Never notify an employee about salary.
-- **UI:** dark only, token colors only, no arbitrary Tailwind values, build from the client's `@ui`.
+- **UI:** light and dark themes through tokens (no `dark:`), token colors only, no arbitrary Tailwind values, build from the client's `@ui`.
 - **TypeScript strict, never `any`.**
 
 ## Keep the docs current

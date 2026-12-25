@@ -133,14 +133,14 @@ export function VendorOrderPage() {
         ]}
       />
       {po.cancel ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+        <p role="status" className="panel py-4 text-sm">
           Cancelled by {po.cancel.by} on {formatDateTime(po.cancel.at)}: {po.cancel.reason}
         </p>
       ) : null}
       <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">Lines</h2>
+        <h2 className="section-title">Lines</h2>
         <DataTable columns={COLUMNS} rows={po.lines} rowKey={(l) => l.id} empty={<EmptyState title="No lines" />} />
-        <dl className="ml-auto grid w-full max-w-xs grid-cols-2 gap-y-1 text-sm">
+        <dl className="totals">
           <dt className="text-muted-foreground">Subtotal</dt>
           <dd className="text-right">
             <Money paisa={toPaisa(po.subtotal)} />
@@ -157,9 +157,9 @@ export function VendorOrderPage() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">Bills</h2>
+        <h2 className="section-title">Bills</h2>
         {bills.data?.rows.length ? (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+          <ul className="flex flex-col divide-y divide-border panel">
             {bills.data.rows.map((b) => (
               <li key={b.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
                 <span className="flex items-center gap-3">
@@ -180,9 +180,9 @@ export function VendorOrderPage() {
 
       {can('stock.manage') ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">Stock receipts</h2>
+          <h2 className="section-title">Stock receipts</h2>
           {receipts.data?.rows.length ? (
-            <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+            <ul className="flex flex-col divide-y divide-border panel">
               {receipts.data.rows.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
                   <span className="flex items-center gap-3">

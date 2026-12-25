@@ -6,6 +6,33 @@
 
 ---
 
+## 2026-12-25: The company's logo, and one color set for both apps
+
+**Decided** (by the owner)
+1. **The logo on the shop's signboard is used in both apps,** in place of the "B" mark. In the photo it is only about 70 pixels wide, so it was redrawn as a vector: `logo.svg` (login page) and `logo-mark.svg` (sidebar, browser tab: no small text), both in `client/public`. `docs/brand/bec-logo.png` is the copy to upload under Settings → Company, for printed documents.
+2. **Engineering uses Inventory's colors.** This replaces "Engineering is blue" in the entry below. The name in the sidebar and the browser tab tells the apps apart.
+
+**Open**
+- The small emblem above "BEC" can't be made out in the photo, so its details are a guess. If the client has the original file (AI, PDF or a large PNG), it replaces the redrawn one.
+
+---
+
+## 2026-12-24: Both apps redesigned, with a light and a dark theme
+
+**Decided** (by the owner, from three directions shown as mock-ups)
+1. **The colors of "Showroom daylight":** Inventory is green, Engineering is blue, the sidebar is dark. The font is Anek Bangla, which draws English and Bangla alike.
+   The owner turned down its first version the same day: every card, button, field and table had the same rounded corners, and the dashboards looked generated. **Both apps now look like an account book:** a plain sheet, blocks ruled off by lines instead of boxed, and slight rounding only on what you press or type in. Details in [design-system.md](design-system.md) (v5).
+2. **A light and a dark theme, light by default,** with a switch in the user menu, remembered per device. This replaces "dark mode only" ([prd.md §9](prd.md), row 6, and §6).
+3. **No logo exists yet,** so a "B" mark stands in for it on screen.
+4. **Both dashboards are rebuilt around charts.** Inventory: sales per day for 14 days, this month's profit, best categories, who owes most. Engineering: revenue against costs for 6 months, this month's profit, who we owe most. They read the existing reports; the server is unchanged.
+5. **Motion in the style of React Bits** (owner's suggestion), written in plain CSS and React, so no animation library joins the stack. Only on the dashboards, the login page and the theme switch.
+6. **Otherwise only the look changed.** Routes, permissions, calculations, API calls, labels and messages are the same. On the POS the Note field moved under the cart, and the total and Complete sale stay on screen while a long cart scrolls.
+
+**Open**
+- The client's logo (already on the waiting list) replaces the "B" mark.
+
+---
+
 ## 2026-12-24: Messages no longer cover buttons
 
 **Decided**

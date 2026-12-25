@@ -11,7 +11,7 @@ export function TempPasswordDialog({ issued, onClose }: { issued: UserWithTempPa
         <DialogDescription>
           Give this to them now. It is shown only once; they must change it when they log in with {issued?.user.phone}.
         </DialogDescription>
-        <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/50 px-3 py-2">
+        <div className="flex items-center justify-between gap-2 bg-muted px-3 py-2">
           <span className="font-mono text-base tracking-wide">{issued?.temporaryPassword}</span>
           <Button
             variant="ghost"

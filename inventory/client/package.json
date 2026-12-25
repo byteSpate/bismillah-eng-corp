@@ -21,8 +21,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@date-fns/tz": "^1.5.0",
-    "@fontsource-variable/inter": "^5.3.1",
-    "@fontsource/noto-sans-bengali": "^5.3.1",
+    "@fontsource-variable/anek-bangla": "^5.3.1",
     "@hookform/resolvers": "^7.0.12",
     "@remixicon/react": "^4.9.0",
     "@tanstack/react-query": "^5.108.6",

@@ -76,7 +76,7 @@ export function PaymentPage() {
         }
       />
       {p.void ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+        <p role="status" className="panel py-4 text-sm">
           Voided by {p.void.by} on {formatDateTime(p.void.at)}: {p.void.reason}
         </p>
       ) : null}
@@ -108,7 +108,7 @@ export function PaymentPage() {
 
       {p.allocations.length ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold">{out ? 'Paid against' : 'Received against'}</h2>
+          <h2 className="section-title">{out ? 'Paid against' : 'Received against'}</h2>
           <DataTable columns={ALLOCATION_COLUMNS} rows={p.allocations} rowKey={(a) => `${a.docType}:${a.docId}`} empty={null} />
         </section>
       ) : null}

@@ -42,7 +42,7 @@ export function VatSettingsPage() {
       {query.isPending ? (
         <FormSkeleton rows={2} />
       ) : (
-        <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex max-w-xl flex-col gap-4">
+        <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex max-w-xl flex-col gap-4 panel py-4">
           <Field
             label="Allowed rates (%)"
             htmlFor="vat-allowed"

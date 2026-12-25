@@ -172,10 +172,7 @@ importers:
       '@date-fns/tz':
         specifier: ^1.5.0
         version: 1.5.0
-      '@fontsource-variable/inter':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/noto-sans-bengali':
+      '@fontsource-variable/anek-bangla':
         specifier: ^5.3.1
         version: 5.3.1
       '@hookform/resolvers':
@@ -429,11 +426,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource-variable/inter@5.3.1':
-    resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
-
-  '@fontsource/noto-sans-bengali@5.3.1':
-    resolution: {integrity: sha512-9KoQXdtIILSdY0nj3aGKQm7cA+u63uQWyvDmNt7Ce75B1jszNlW3e4xmu8SHe07cJ2SqqYV0ZCN8GtsZJ4Lgow==}
+  '@fontsource-variable/anek-bangla@5.3.1':
+    resolution: {integrity: sha512-kSHmEFRDcEFzOrytG9kNvt7nhTd3bEKVlzG1BrlfD05/GaRU9j6zW/9DRps/JK7tMSA+KwXnPOHmS2/XcPg2Lg==}
 
   '@hookform/resolvers@7.0.12':
     resolution: {integrity: sha512-2sEml326+/Ha5OuiqXQOfpTxIAx2Y+FDhvgoI9cbiNjb6aWqBkj0KWnhP0DHuj5VoG/WXtNabWjykknfLCIy5Q==}
@@ -1800,9 +1794,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/inter@5.3.1': {}
-
-  '@fontsource/noto-sans-bengali@5.3.1': {}
+  '@fontsource-variable/anek-bangla@5.3.1': {}
 
   '@hookform/resolvers@7.0.12(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)':
     dependencies:

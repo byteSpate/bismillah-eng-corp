@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '../lib/cn';
 
 export const fieldClass =
-  'w-full min-w-0 rounded-md border border-input bg-muted/50 px-3 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:ring-danger/30 motion-reduce:transition-none';
+  'w-full min-w-0 rounded-md border border-input bg-field px-3 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:ring-danger/30 motion-reduce:transition-none';
 
 export function Input({ className, type = 'text', ...props }: ComponentProps<'input'>) {
   return <input type={type} className={cn(fieldClass, 'h-9', className)} {...props} />;
@@ -36,7 +36,7 @@ export function DatePicker({
 }
 
 export function Label({ className, ...props }: ComponentProps<'label'>) {
-  return <label className={cn('text-sm text-muted-foreground', className)} {...props} />;
+  return <label className={cn('text-sm font-medium text-foreground', className)} {...props} />;
 }
 
 /** A label + control + error message, the one field layout for every form. */
@@ -56,7 +56,7 @@ export function Field({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
+    <div className={cn('flex flex-col gap-1.5', className)}>
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error ? (

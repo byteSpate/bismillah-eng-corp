@@ -90,7 +90,7 @@ function ReceiveForm({ purchase, onClose }: { purchase: PurchaseView; onClose: (
       <Field label="Date received" htmlFor="receive-date" error={errors.date?.message}>
         <DatePicker id="receive-date" className="w-44" value={date} onValueChange={(v) => form.setValue('date', v)} />
       </Field>
-      <div className="overflow-hidden rounded-lg border border-border">
+      <div className="panel overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>

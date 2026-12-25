@@ -1,42 +1,110 @@
 /*
  * Design tokens: the only colors, sizes and weights the app may use (docs/design-system.md).
  * Tailwind's own palette, text sizes and weights are cleared, so bg-zinc-800 or text-[13px]
- * simply don't exist. Dark only: these values are the theme.
+ * simply don't exist. Every color has a light value (here) and a dark one (below): components
+ * name the token and never ask which theme is on.
+ *
+ * `--tint` is the hue the greys lean to. Both apps use the same colors.
  */
 @theme {
   --color-*: initial;
-  --color-background: oklch(0.145 0 0);
-  --color-card: oklch(0.205 0 0);
-  --color-popover: oklch(0.235 0 0);
-  --color-muted: oklch(0.269 0 0);
-  --color-border: oklch(1 0 0 / 10%);
-  --color-input: oklch(1 0 0 / 15%);
-  --color-foreground: oklch(0.985 0 0);
-  --color-muted-foreground: oklch(0.708 0 0);
-  --color-primary: oklch(0.922 0 0);
-  --color-primary-foreground: oklch(0.205 0 0);
-  --color-ring: oklch(0.556 0 0);
-  --color-success: #4cc38a;
-  --color-warning: #e5b567;
-  --color-danger: #ff8a80;
-  --color-info: #7aa7e0;
+  --color-background: oklch(1 0 0);
+  --color-card: oklch(1 0 0);
+  --color-popover: oklch(1 0 0);
+  --color-field: oklch(1 0 0);
+  --color-muted: oklch(0.962 0.004 var(--tint));
+  --color-border: oklch(0.9 0.006 var(--tint));
+  --color-input: oklch(0.72 0.012 var(--tint));
+  --color-foreground: oklch(0.2 0.014 var(--tint));
+  --color-muted-foreground: oklch(0.47 0.014 var(--tint));
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-foreground);
+  --color-ring: var(--accent);
+  --color-overlay: oklch(0.2 0.02 var(--tint) / 40%);
 
-  --font-sans: 'Inter Variable', 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif;
+  --color-success: #17693f;
+  --color-warning: #805300;
+  --color-danger: #b3261e;
+  --color-info: #1d5a9c;
+
+  --color-sidebar: oklch(0.19 0.012 var(--tint));
+  --color-sidebar-foreground: oklch(0.82 0.01 var(--tint));
+  --color-sidebar-muted: oklch(0.64 0.012 var(--tint));
+  --color-sidebar-active: oklch(0.27 0.016 var(--tint));
+  --color-sidebar-current: var(--accent);
+  --color-sidebar-strong: oklch(0.99 0.004 var(--tint));
+
+  --font-sans: 'Anek Bangla Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   --text-*: initial;
-  --text-xs: 0.75rem;
-  --text-xs--line-height: 1rem;
-  --text-sm: 0.875rem;
-  --text-sm--line-height: 1.25rem;
-  --text-base: 1rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1.0625rem;
   --text-base--line-height: 1.5rem;
-  --text-xl: 1.25rem;
-  --text-xl--line-height: 1.75rem;
-  --text-3xl: 1.875rem;
-  --text-3xl--line-height: 2.25rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.875rem;
+  --text-xl--letter-spacing: -0.01em;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 2.125rem;
+  --text-3xl--letter-spacing: -0.015em;
+  --text-5xl: 2.75rem;
+  --text-5xl--line-height: 3rem;
+  --text-5xl--letter-spacing: -0.025em;
 
   --font-weight-*: initial;
   --font-weight-normal: 400;
+  --font-weight-medium: 500;
   --font-weight-semibold: 600;
+
+  --radius-*: initial;
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+
+  --shadow-*: initial;
+  --shadow-lg: 0 12px 32px -8px oklch(0.2 0.03 var(--tint) / 24%);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: var(--ease-out);
+}
+
+:root {
+  color-scheme: light;
+  --tint: 172;
+  --accent: #0d6b56;
+  --accent-foreground: #ffffff;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --accent: #56c9a7;
+  --accent-foreground: #04231a;
+
+  --color-background: oklch(0.175 0.006 var(--tint));
+  --color-card: oklch(0.175 0.006 var(--tint));
+  --color-popover: oklch(0.23 0.008 var(--tint));
+  --color-field: oklch(0.205 0.007 var(--tint));
+  --color-muted: oklch(0.235 0.008 var(--tint));
+  --color-border: oklch(0.3 0.009 var(--tint));
+  --color-input: oklch(0.47 0.012 var(--tint));
+  --color-foreground: oklch(0.95 0.006 var(--tint));
+  --color-muted-foreground: oklch(0.745 0.016 var(--tint));
+  --color-overlay: oklch(0.1 0.01 var(--tint) / 65%);
+
+  --color-success: #62d29d;
+  --color-warning: #eec468;
+  --color-danger: #ff9b91;
+  --color-info: #8bbcf4;
+
+  --color-sidebar: oklch(0.145 0.006 var(--tint));
+  --color-sidebar-foreground: oklch(0.8 0.016 var(--tint));
+  --color-sidebar-muted: oklch(0.65 0.018 var(--tint));
+  --color-sidebar-current: oklch(0.36 0.055 var(--tint));
+  --color-sidebar-active: oklch(0.23 0.01 var(--tint));
+
+  --shadow-lg: 0 12px 32px -8px oklch(0 0 0 / 60%);
 }

@@ -22,10 +22,10 @@ export function EmployeePicker({
   const rows = q === '' ? [] : (list.data?.rows ?? []).filter((e) => e.id !== exclude);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="relative">
       <Input id={id} value={text} autoComplete="off" placeholder="Type a name, phone or code" aria-invalid={invalid} onChange={(e) => setText(e.target.value)} />
       {q !== '' ? (
-        <ul aria-label="Matching employees" className="flex max-h-56 flex-col overflow-y-auto rounded-md border border-border">
+        <ul aria-label="Matching employees" className="picker-list flex max-h-56 flex-col overflow-y-auto">
           {rows.map((e) => (
             <li key={e.id}>
               <button

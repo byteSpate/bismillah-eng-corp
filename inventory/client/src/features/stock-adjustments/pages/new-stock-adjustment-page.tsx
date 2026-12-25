@@ -160,7 +160,7 @@ export function NewStockAdjustmentPage() {
         }
       />
 
-      <section className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-3">
+      <section className="grid gap-4 panel py-4 md:grid-cols-3">
         <Field label="Date" htmlFor="adj-date" error={errors.date?.message}>
           <DatePicker id="adj-date" value={date} aria-invalid={Boolean(errors.date)} onValueChange={(v) => form.setValue('date', v)} />
         </Field>
@@ -172,7 +172,7 @@ export function NewStockAdjustmentPage() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">Products</h2>
+        <h2 className="section-title">Products</h2>
         {rows.length ? (
           <LineItems
             columns={columns}

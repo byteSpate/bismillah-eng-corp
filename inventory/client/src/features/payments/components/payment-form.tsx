@@ -98,9 +98,9 @@ export function PaymentForm({ dues, presetPurchaseId, onChangeSupplier }: Props)
 
   return (
     <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-6">
-      <section className="grid gap-4 rounded-lg border border-border bg-card p-4 md:grid-cols-3">
+      <section className="grid gap-4 panel py-4 md:grid-cols-3">
         <Field label="Supplier" htmlFor="payment-supplier">
-          <div id="payment-supplier" className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+          <div id="payment-supplier" className="flex items-center justify-between gap-3 picked px-3 py-1.5 text-sm">
             <span className="flex flex-col">
               <span className="font-semibold">{dues.supplier.name}</span>
               <span className="font-mono text-xs text-muted-foreground">{dues.supplier.code}</span>
@@ -136,7 +136,7 @@ export function PaymentForm({ dues, presetPurchaseId, onChangeSupplier }: Props)
 
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold">Pay against</h2>
+          <h2 className="section-title">Pay against</h2>
           {rows.length ? (
             <Button variant="outline" size="sm" onClick={fillOldestFirst} disabled={total === 0}>
               Fill oldest first
@@ -146,7 +146,7 @@ export function PaymentForm({ dues, presetPurchaseId, onChangeSupplier }: Props)
         {rows.length ? (
           <AllocationTable rows={rows} register={form.register} errors={errors.allocations} />
         ) : (
-          <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
+          <p className="panel py-4 text-sm text-muted-foreground">
             Nothing is owed to this supplier. The whole amount will be an advance, used later against their purchases.
           </p>
         )}
@@ -157,7 +157,7 @@ export function PaymentForm({ dues, presetPurchaseId, onChangeSupplier }: Props)
         <Field label="Note" htmlFor="payment-note" hint="Optional">
           <Textarea id="payment-note" {...form.register('note')} />
         </Field>
-        <dl className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 text-sm" aria-label="Payment summary">
+        <dl className="flex flex-col gap-2 panel py-4 text-sm" aria-label="Payment summary">
           <div className="flex justify-between text-base font-semibold">
             <dt>Amount</dt>
             <dd>
