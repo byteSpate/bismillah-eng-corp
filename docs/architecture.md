@@ -99,6 +99,8 @@ Cron (cPanel or system) runs `node server/job.cjs <job>` in each app's folder ([
 | Engineering | `keep-warm` | every 5 min, 08:00–21:00 | As above |
 | Engineering | `seed`, `logs:prune`, `backup`, `restore` | as in Inventory | As above (its seed also adds the leave types) |
 
+*(2026-12-25)* On the Vercel trial there is no cron: Vercel's timer calls `GET /api/jobs/<job>` with `Authorization: Bearer <CRON_SECRET>` ([ADR-0008](adr/0008-vercel-for-the-trial.md)). Only `seed` and `stock-integrity`, and in Engineering `attendance-close-day` (closes the day before) and `leave-year-rollover`, can be started so. Without a `CRON_SECRET` of 32 characters or more, none can.
+
 ## 7. Deployment target
 
 The client chooses the host. Each app is deployed on its own.
@@ -109,7 +111,7 @@ The client chooses the host. Each app is deployed on its own.
 | Web | that subdomain's web root ← `inventory/client/dist/*` (+ `.htaccess` on cPanel) | ← `engineering/client/dist/*` |
 | Server | Node 22 app at `/api`, startup `server/start.cjs`, its packages in the release | same, its own folder |
 | Database | `bec_inventory` (replica set) | `bec_engineering` (replica set) |
-| Env vars | `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `APP_DATA_DIR`, `TZ=Asia/Dhaka`, `API_PREFIX`, `TRUST_PROXY`, `LOG_LEVEL`; `KEEP_WARM_URL` for the keep-warm job; `SEED_ADMIN_*` for the first seed; `BACKUP_DIR` (optional); `SMTP_*` once a feature sends mail | the same names (own values) |
+| Env vars | `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `APP_DATA_DIR`, `TZ=Asia/Dhaka`, `API_PREFIX`, `TRUST_PROXY`, `LOG_LEVEL`; `KEEP_WARM_URL` for the keep-warm job; `SEED_ADMIN_*` for the first seed; `BACKUP_DIR` (optional); `MONGODB_DB`, `FILE_STORE`, `LOG_TO` and `CRON_SECRET` on Vercel only; `SMTP_*` once a feature sends mail | the same names (own values) |
 | Files | own `APP_DATA_DIR/{uploads,logs,backups}` | own |
 | Backups | the daily `backup` job, with a copy off the server ([deploy.md §7](deploy.md#7-backup-and-restore)) | same |
 

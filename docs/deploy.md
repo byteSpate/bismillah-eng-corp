@@ -169,3 +169,26 @@ To go back: put `old/` and the previous web archive back, and restart. If the ne
 - [ ] Cron jobs run: this morning's backup exists, and the log has no errors
 - [ ] Backups are copied off the server, and a restore was practised
 - [ ] The client knows who to call
+
+## 12. Trial on Vercel
+
+For the trial only, with sample data ([ADR-0008](adr/0008-vercel-for-the-trial.md)). Needs the Vercel CLI, logged in.
+
+| App | Vercel project | Address |
+|---|---|---|
+| Inventory | `bec-inventory` | https://bismillah-inventory.vercel.app |
+| Engineering | `bec-engineering` | https://bismillah-engineering.vercel.app |
+
+`bec-engineering.vercel.app` belongs to someone else. Never give it out.
+
+Once per app:
+1. `vercel project add bec-<app>`, then `node tools/vercel.mjs <app>` and `vercel link --project bec-<app> --cwd release/vercel-<app>`
+2. Store `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` and `CRON_SECRET` with `vercel env add <name> production --cwd release/vercel-<app>`, each made as in `.env.example`.
+3. A free database of its own: `vercel integration add mongodbatlas --cwd release/vercel-<app>`, region Mumbai. It sets `MONGODB_URI`.
+4. `node tools/vercel-admin.mjs` asks for the first Admin and stores it for both apps.
+5. Deploy (below), then run the setup job once: `GET /api/jobs/seed` with the header `Authorization: Bearer <CRON_SECRET>`. Then `/api/health` must answer `"db":"up"`.
+6. `node tools/vercel-admin.mjs --remove`, then deploy again.
+
+To deploy a new version, from a clean commit: `node tools/vercel.mjs <app>`, then `vercel deploy --prebuilt --prod --cwd release/vercel-<app>`.
+
+The log is in Vercel under the project's Logs. There are no backups.

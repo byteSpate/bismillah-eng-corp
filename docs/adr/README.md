@@ -16,6 +16,7 @@ One file per decision that shapes the code and would be costly to reverse. Each 
 | [0005](0005-cpanel-runtime-limits.md) | Cron + CLI jobs, pure-JS dependencies, nothing important in memory | Accepted (hosting now the client's choice, see 0006) |
 | [0006](0006-two-standalone-apps.md) | Two standalone apps, no monorepo; Inventory owns stock and exposes an API | Partly superseded by 0007 |
 | [0007](0007-fully-separate-apps-own-stock.md) | The apps are fully separate: no integration API, Engineering keeps its own stock | Accepted |
+| [0008](0008-vercel-for-the-trial.md) | Vercel hosts the trial: a second entry point, uploads in the database, jobs over HTTP | Accepted, for the trial only |
 
 ## When to write one
 

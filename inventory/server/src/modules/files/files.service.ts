@@ -1,15 +1,14 @@
 /**
- * Uploaded files (schema.md §1 files, trd.md §5.5): stored under APP_DATA_DIR/uploads with a random
- * name, outside the web root, and read back only through `GET /files/:id`, which checks the owner.
+ * Uploaded files (schema.md §1 files, trd.md §5.5): stored by lib/file-store with a random name,
+ * outside the web root, and read back only through `GET /files/:id`, which checks the owner.
  */
 import { randomBytes } from 'node:crypto';
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import mongoose, { type ClientSession, type Types } from 'mongoose';
 import type { FileOwnerType } from '@shared/enums';
 import { can, type Permission } from '@shared/permissions';
-import { env } from '../../config/env';
 import { AppError, forbidden, notFound } from '../../lib/errors';
+import * as fileStore from '../../lib/file-store';
 import { logger } from '../../lib/logger';
 import type { Actor } from '../../middlewares/authenticate';
 import { kindOf, mimeOf } from '../../middlewares/upload';
@@ -26,12 +25,9 @@ export interface Upload {
   size: number;
 }
 
-const uploadsDir = (): string => path.join(env().APP_DATA_DIR, 'uploads');
-const pathOf = (storedName: string): string => path.join(uploadsDir(), storedName);
-
 /**
  * Writes the bytes, then runs `record` (which saves the File row and links it, inside the caller's
- * transaction). If `record` fails, the bytes are removed again so no orphan stays on disk.
+ * transaction). If `record` fails, the bytes are removed again so no orphan stays.
  */
 export async function store<T>(
   upload: Upload,
@@ -42,8 +38,7 @@ export async function store<T>(
   const kind = kindOf(upload.originalname);
   if (!kind) throw new AppError('VALIDATION_FAILED', 'Upload a .jpg or .png file.');
   const storedName = `${randomBytes(16).toString('hex')}.${kind}`;
-  await mkdir(uploadsDir(), { recursive: true });
-  await writeFile(pathOf(storedName), upload.buffer, { flag: 'wx' });
+  await fileStore.put(storedName, upload.buffer);
   const originalName = path.basename(upload.originalname).slice(0, 200);
   try {
     return await record(async (session) => {
@@ -55,18 +50,20 @@ export async function store<T>(
       return doc.toObject();
     });
   } catch (err) {
-    await unlink(pathOf(storedName)).catch(() => undefined);
+    await fileStore.remove(storedName).catch(() => undefined);
     throw err;
   }
 }
 
-/** The file and where it is on disk, if the actor may read what it belongs to. */
-export async function forReading(id: string, actor: Actor): Promise<{ file: FileDoc; absolutePath: string }> {
+/** The file and its bytes, if the actor may read what it belongs to. */
+export async function forReading(id: string, actor: Actor): Promise<{ file: FileDoc; bytes: Buffer }> {
   const file = await StoredFile.findById(id).lean();
   if (!file) throw notFound('File');
   const permission = READ_PERMISSION[file.ownerType];
   if (!can(actor.role, permission)) throw forbidden();
-  return { file, absolutePath: pathOf(file.storedName) };
+  const bytes = await fileStore.get(file.storedName);
+  if (!bytes) throw notFound('File');
+  return { file, bytes };
 }
 
 /**
@@ -77,7 +74,9 @@ export async function bytesForPrinting(id: string): Promise<Buffer | null> {
   const file = mongoose.isValidObjectId(id) ? await StoredFile.findById(id).lean() : null;
   try {
     if (!file) throw new Error('no file record');
-    return await readFile(pathOf(file.storedName));
+    const bytes = await fileStore.get(file.storedName);
+    if (!bytes) throw new Error('the file is gone');
+    return bytes;
   } catch (err) {
     logger().warn({ err, fileId: id }, 'stored file could not be read for printing');
     return null;
