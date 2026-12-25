@@ -118,6 +118,12 @@ indexes: { ownerType:1, ownerId:1 }
 ```
 *(2026-12-17, Engineering)* `storedName` is 32 random hex characters plus the extension, written to `APP_DATA_DIR/uploads`; the file is removed again if the owning record's write fails. *(2026-12-23)* A `COMPANY_LOGO` has no `ownerId`; it is the only kind Inventory keeps. A replaced logo's file stays, since the audit log names it.
 
+### file_contents
+```
+_id: String!  // the file's storedName   bytes: Buffer!
+```
+*(2026-12-25)* Used only with `FILE_STORE=database` ([ADR-0008](adr/0008-vercel-for-the-trial.md)); otherwise the bytes are on the disk and this stays empty.
+
 ---
 
 ## 2. Catalog and stock [Both, separate data]

@@ -3,7 +3,7 @@ import { env } from '../config/env';
 
 export async function connectDb(uri: string = env().MONGODB_URI): Promise<typeof mongoose> {
   mongoose.set('strictQuery', true);
-  return mongoose.connect(uri, { autoIndex: true, serverSelectionTimeoutMS: 10_000 });
+  return mongoose.connect(uri, { autoIndex: true, serverSelectionTimeoutMS: 10_000, dbName: env().MONGODB_DB });
 }
 
 export async function disconnectDb(): Promise<void> {

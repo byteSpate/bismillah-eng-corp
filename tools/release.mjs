@@ -94,7 +94,7 @@ async function bundle(server) {
   const esbuild = createRequire(fromServer.resolve('tsup'))('esbuild');
   const { outputFiles, metafile } = await esbuild.build({
     absWorkingDir: server,
-    entryPoints: ['dist/server.js', 'dist/cli.js'],
+    entryPoints: ['dist/server.js', 'dist/cli.js', 'dist/serverless.js'],
     outdir: 'out',
     bundle: true,
     splitting: true,

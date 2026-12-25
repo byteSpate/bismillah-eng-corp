@@ -6,6 +6,17 @@
 
 ---
 
+## 2026-12-25: The trial runs on Vercel
+
+**Decided** (by the owner)
+1. **Both apps go on Vercel for now,** so the trial doesn't wait for the client's hosting: [ADR-0008](adr/0008-vercel-for-the-trial.md), steps in [deploy.md §12](deploy.md#12-trial-on-vercel). The client's own host is still the plan for real use.
+2. **Sample data only** there: Vercel has no backup job.
+
+**Next**
+- Both apps are up, each with its own database and first Admin. Next: users and sample data, then the client's trial.
+
+---
+
 ## 2026-12-25: Videos and user manuals for the client
 
 **Decided** (by the owner)

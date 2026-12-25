@@ -120,7 +120,7 @@ The client chooses the host (a cPanel Node.js host or a VPS). These rules keep b
 2. **No in-process schedulers/queues/WebSockets.** Notifications poll every 60 s.
 3. **No headless browsers.** PDFs come from pdfkit.
 4. **Nothing important in memory**, since the process can die between requests. Login attempts and idempotency keys live in MongoDB.
-5. Files go to local disk under `APP_DATA_DIR` (outside the web root), never to Cloudinary or S3. Each app has its own `APP_DATA_DIR`.
+5. Files go to local disk under `APP_DATA_DIR` (outside the web root), never to Cloudinary or S3. Each app has its own `APP_DATA_DIR`. *(2026-12-25)* On the Vercel trial, which has no lasting disk, `FILE_STORE=database` keeps them in the app's own database ([ADR-0008](adr/0008-vercel-for-the-trial.md)).
 6. **Each app is deployed on its own:** its client's `dist/` to its subdomain's web root, its server as its own Node app at `/api` on the same subdomain.
 
 ### 5.2 Data and consistency

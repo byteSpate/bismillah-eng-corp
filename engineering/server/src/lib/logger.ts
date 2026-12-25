@@ -43,12 +43,12 @@ export const requestLogSerializers = {
   res: (res: SerializedResponse) => ({ statusCode: res.statusCode }),
 };
 
-/** Dev/test: stdout. Production: APP_DATA_DIR/logs/app-YYYY-MM-DD.log (pruned by the `logs:prune` job). */
+/** Dev/test: stdout. Production: APP_DATA_DIR/logs/app-YYYY-MM-DD.log (pruned by the `logs:prune` job), or stdout with LOG_TO=stdout. */
 export function logger(): Logger {
   if (!instance) {
     const e = env();
     instance =
-      e.NODE_ENV === 'production'
+      e.NODE_ENV === 'production' && e.LOG_TO === 'file'
         ? pino({ level: e.LOG_LEVEL }, dailyLogFile(path.join(e.APP_DATA_DIR, 'logs')))
         : pino({ level: e.LOG_LEVEL });
   }
