@@ -195,21 +195,25 @@ function SalesChart({ today }: { today: string }) {
   });
   const sales = report.data ? twoWeeks(report.data.rows, today) : null;
   return (
-    <Block title="Sales, last 7 days" to={AREAS.reports.path} link="See reports" className="xl:col-span-2">
+    <Block title="Sales, last 14 days" to={AREAS.reports.path} link="See reports" className="xl:col-span-2">
       {sales ? (
         <div className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
             <p className="text-5xl font-semibold whitespace-nowrap">
               <CountUp value={sales.week} format={(v) => <Whole paisa={v} />} />
             </p>
-            {sales.change === null ? null : (
-              <p className="text-sm text-muted-foreground">
-                <span className={cn('font-semibold', sales.change < 0 ? 'text-danger' : 'text-success')}>
-                  {sales.change < 0 ? 'Down' : 'Up'} {String(Math.abs(sales.change))}%
-                </span>{' '}
-                on the 7 days before
-              </p>
-            )}
+            <p className="text-sm text-muted-foreground">
+              In the last 7 days
+              {sales.change === null ? null : (
+                <>
+                  {', '}
+                  <span className={cn('font-semibold', sales.change < 0 ? 'text-danger' : 'text-success')}>
+                    {sales.change < 0 ? 'down' : 'up'} {String(Math.abs(sales.change))}%
+                  </span>{' '}
+                  on the 7 days before
+                </>
+              )}
+            </p>
           </div>
           <ColumnChart
             label="Sales per day, last 14 days"

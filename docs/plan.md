@@ -6,6 +6,15 @@
 
 ---
 
+## 2026-12-25: Videos and user manuals for the client
+
+**Decided** (by the owner)
+1. **Each app has a narrated video and a user manual in Bangla,** in [handover/](../handover/README.md) with the scripts that make them. They are filmed on sample data.
+2. **They are committed to this repository although it is public.** The raw recordings are not.
+3. **The Inventory sales chart is titled "Sales, last 14 days",** the days it draws. The total beside it says "In the last 7 days".
+
+---
+
 ## 2026-12-25: The company's logo, and one color set for both apps
 
 **Decided** (by the owner)

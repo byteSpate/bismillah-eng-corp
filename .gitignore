@@ -13,3 +13,7 @@ test-results/
 *.tsbuildinfo
 .test-app-data/
 /release/
+# Raw screen recordings behind the handover videos
+/handover/source/raw/
+/handover/source/*.webm
+/handover/video/
